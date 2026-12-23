@@ -1,0 +1,2 @@
+chooseFlag : {Item : Type 0} → Item → Item → Item
+chooseFlag flag fallback = {{PROOF}}

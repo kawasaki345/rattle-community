@@ -20,6 +20,10 @@ given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
+# Modified by Rattle Community to validate both dependency graphs before cleanup.
+crates compiler/cli/bootstrap > /dev/null
+crates compiler/cli/rattle > /dev/null
+
 rm -rf build/stage{1..5}
 [ "$given" ] || rm -f build/rattle
 mkdir -p build/stage{1..5}

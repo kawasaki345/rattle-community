@@ -1,0 +1,39 @@
+# Reproduce the checks
+
+Use the root README commands from a trusted checkout. A normal doctor invocation emits local JSON without invoking toolchain installers. Add `--strict` to exit 1 for missing tools, revision, platform or checkout prerequisites. The Rust and Bazel versions are repository pins. The PATH checks report presence only. Inspect memory, disk, system dependencies and the installed versions separately before starting native work.
+
+## Incremental checks
+
+```sh
+python -B -m unittest discover -s tests -p test_summary.py -v
+python -B -m unittest discover -s integration/tests -v
+python -B -m app.recheck_demo integration/examples/result.json
+```
+
+The last command is an optional **native** check for the trusted bundled fixture only. It expects antt/target/release/antt or an explicit `--antt /absolute/path/to/antt`. The task's example pins are synthetic. Check the executable's provenance yourself. Only an accepted term followed by a rejected hole in a fresh project yields exit 0. Candidate refusal yields 1. Exit 2 means no usable verdict. Never use this to check untrusted code. It cannot certify toolchain identity or arbitrary projects.
+
+## Linux bootstrap checks
+
+```sh
+python3 -B tests/bootstrap_graph.py -v
+python3 -B antt/tools/par-tests/par_tests.py --cases
+```
+
+The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second exercises the upstream test scheduler on stand-ins. Neither builds AnTT. The new bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
+
+## Native baseline still required
+
+Use a full clone on an x86-64 Linux filesystem with executable bits and symlinks. Windows cannot represent four upstream names including con.rs, Con.antt and two paths containing an asterisk. The Windows workspace intentionally omits these four paths with sparse checkout. A Linux shell over that same working tree is insufficient.
+
+Follow [upstream requirements](../rattle/README.md#building-from-source), including AVX2, 32 GiB memory for bootstrap, gcc, Bash, GNU tools, rustup and Bazelisk as bazel. Allow 100 GB for full tests. From a fresh, disposable Linux clone run
+
+```sh
+(cd antt && rustup target add x86_64-unknown-linux-musl && cargo build --locked --release -p antt -p antt-core)
+cd rattle
+./bootstrap.sh
+bazel test //tests/runner/stack:stack_test
+bazel test --define checked=off //...
+bazel test //compiler:proved //compiler:verdicts
+```
+
+Keep the last proof targets separate and mandatory. Recheck affected backend claims via [AnTT](../rattle/bootstrap/recheck/README.md). Record the revision, tool versions, stage comparison, binary digest, elapsed time, peak RSS and failures. The bootstrap script replaces build outputs. Never run it on a workspace containing irreplaceable build artifacts.

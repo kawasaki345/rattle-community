@@ -1,0 +1,7 @@
+__pycache__/
+*.py[cod]
+/.venv/
+/integration/reports/*
+!/integration/reports/README.md
+*.sqlite
+*.sqlite3

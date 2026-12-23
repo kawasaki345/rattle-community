@@ -1,3 +1,4 @@
+# Modified by Rattle Community to detect cycles and propagate manifest errors.
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
@@ -34,11 +35,18 @@ dependencies() {
 crates() (
   declare -A seen
   visit() {
-    local dependency
-    seen[$1]=yes
-    for dependency in $(dependencies "$1"); do
-      [ "${seen[$dependency]:-}" ] || visit "$dependency"
+    local dependency children
+    case ${seen[$1]:-} in
+      done) return 0 ;;
+      active) echo "error: dependency cycle at $1" >&2; return 1 ;;
+    esac
+    seen[$1]=active
+    # A command substitution in a for list would discard sed's failure status.
+    children=$(dependencies "$1") || return 1
+    for dependency in $children; do
+      visit "$dependency" || return 1
     done
+    seen[$1]=done
     echo "$1"
   }
   visit "$1"

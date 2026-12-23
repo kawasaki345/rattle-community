@@ -1,3 +1,27 @@
+# Rattle Community
+
+An independent community fork of [anthropics/rattle](https://github.com/anthropics/rattle). Unaffiliated with Anthropic. This research preview focuses on compiler maintenance, regression tests and proof engineering. For trusted inputs only.
+
+## Try the community tools
+
+Use Python 3.10+ from a repository checkout. In a fresh virtual environment run
+
+```sh
+python -m pip install --only-binary=:all: jsonschema==4.25.1
+python -B app/doctor.py
+python -B -m unittest discover -s tests -v
+python -B -m unittest discover -s integration/tests -v
+python -B -m integration.adapters.exchange export integration/examples/task.json
+```
+
+On Linux, run `python3 -B tests/bootstrap_graph.py -v` for two real crate graphs and isolated error cases. See [regression instructions](docs/REGRESSION_TESTS.md), [file exchange](integration/INTEGRATION.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). Native builds require the full Linux tree. The tools above can run without a compiled Rattle.
+
+---
+
+## Upstream README
+
+Rattle Community added the introduction above. The original research preview, its claims and its contribution policy follow.
+
 # Rattle
 
 Research preview. Not maintained and not accepting contributions.

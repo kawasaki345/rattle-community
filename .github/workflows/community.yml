@@ -1,0 +1,21 @@
+name: Community regression tests
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  host-tools:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m pip install --only-binary=:all: jsonschema==4.25.1
+      - run: python -B app/doctor.py
+      - run: python -B -m unittest discover -s tests -v
+      - run: python -B tests/bootstrap_graph.py -v
+      - run: python -B antt/tools/par-tests/par_tests.py --cases
+      - run: python -B -m unittest discover -s integration/tests -v

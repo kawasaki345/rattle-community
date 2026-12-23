@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rattle:result:v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version", "task", "candidate_proof", "validation_result",
+    "execution_time_ms", "tokens", "cost_usd"
+  ],
+  "properties": {
+    "version": {"const": "v1"},
+    "task": {"$ref": "urn:rattle:task:v1"},
+    "candidate_proof": {
+      "type": "string", "maxLength": 2048,
+      "pattern": "^[a-zA-Z(][A-Za-z0-9 ()]*$"
+    },
+    "validation_result": {"const": "unverified"},
+    "execution_time_ms": {"type": ["integer", "null"], "minimum": 0},
+    "tokens": {"type": ["integer", "null"], "minimum": 0},
+    "cost_usd": {"type": ["number", "null"], "minimum": 0}
+  }
+}

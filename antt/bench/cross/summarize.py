@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to flag unavailable baselines and label real.sh timings.
 
 """Summarize run.sh's TSV into the tables the note quotes (bench/cross/README.md).
 
@@ -11,7 +12,9 @@ the median peak RSS, and how many runs failed or timed out. The per-definition c
 as median(case) − median(base) for the same system — base is the prelude alone, so process
 start-up, library loading and prelude checking cancel. run.sh names that case "base";
 run_negpath.sh names it "<system>_base" and its cases "<system>_<form>_<n>", and each case is
-matched to the base of its own kind, so the two runners' files may be summarized together. A row
+matched to the base of its own kind, so the two runners' files may be summarized together.
+A missing or entirely failed base leaves the difference unavailable. Base rows and real.sh's
+real-* cases report whole-process medians, even when the runners share a system label. A row
 where every repetition failed says why instead of giving a number; a row where some failed gives
 the median of the rest and counts the failures. Output: a markdown table per quantity on stdout.
 """
@@ -89,7 +92,9 @@ def main():
         return "/".join(sorted(kinds))
 
     print(
-        "### Wall time per test definition, seconds: median(case) − median(base); [min–max of case] over n runs\n"
+        "### Wall time in seconds\n\n"
+        "Per definition, median(case) − median(base). Base rows and raw real-* rows "
+        "show whole-process medians. [min–max of case] covers n successful runs.\n"
     )
     print("| case | " + " | ".join(systems) + " |")
     print("|---|" + "---|" * len(systems))
@@ -98,9 +103,20 @@ def main():
     # "<family>_base", family being the case's own prefix (antt_nf_1000 → antt_base)
     negpath_case = re.compile(r"^([a-z]+)_(base|nf|conv|elab)(_|$)")
 
-    def base_of(s, c):
+    def wall_time(s, c, median):
+        if c.startswith("real-"):
+            return f"raw {median:.3f}"
+        if c == "base" or c.endswith("_base"):
+            return f"{median:.3f}"
+
         m = negpath_case.match(c)
-        return stats(s, m.group(1) + "_base") if m else stats(s, "base")
+        base = m.group(1) + "_base" if m else "base"
+        control = stats(s, base)
+        if control is None:
+            return f"no baseline ({base} missing)"
+        if control["med"] is None:
+            return f"no baseline ({base} failed)"
+        return f"{median - control['med']:.3f}"
 
     for c in cases:
         cells = []
@@ -111,12 +127,8 @@ def main():
             elif st["bad"] and not st["n"]:
                 cells.append(fail_text(st))
             else:
-                bs = base_of(s, c)
-                is_base = c == "base" or c.endswith("_base")
-                b = bs["med"] if (bs and bs["med"] is not None and not is_base) else 0.0
-                cell = (
-                    f"{st['med'] - b:.3f} [{st['lo']:.2f}–{st['hi']:.2f}] n={st['n']}"
-                )
+                cell = wall_time(s, c, st["med"])
+                cell += f" [{st['lo']:.2f}–{st['hi']:.2f}] n={st['n']}"
                 if st["bad"]:
                     cell += f" ({len(st['bad'])}× {fail_text(st)})"
                 cells.append(cell)

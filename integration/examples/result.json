@@ -1,0 +1,31 @@
+{
+  "version": "v1",
+  "task": {
+    "version": "v1",
+    "task_id": "choose-flag",
+    "project_id": "flagdemo",
+    "family": "select",
+    "source_commit": "0123456789abcdef0123456789abcdef01234567",
+    "toolchain_version": "0.1.0",
+    "compiler_version": "0.2.0",
+    "antt_version": "0.3.0",
+    "goal": "Item",
+    "context": "Item : Type 0, flag : Item, fallback : Item",
+    "allowed_edit_region": {
+      "file": "src/Lib.antt",
+      "marker": "{{PROOF}}",
+      "template_sha256": "aa2a24b1a740435e495bef62136d7dde70e17d52515457770057e764fac0ab16"
+    },
+    "diagnostic": {
+      "version": "v1",
+      "category": "hole",
+      "line": 2,
+      "column": 28
+    }
+  },
+  "candidate_proof": "flag",
+  "validation_result": "unverified",
+  "execution_time_ms": null,
+  "tokens": null,
+  "cost_usd": null
+}
