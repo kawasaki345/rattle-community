@@ -32,6 +32,9 @@ jobs:
         run: |
           rustc -Vv
           cargo build --locked -p antt -p antt-core
+      - name: Test term traces and resource handling
+        working-directory: antt
+        run: cargo test --locked -p antt-terms
       - name: Check candidate, negative controls and core terms
         run: python -B -m unittest discover -s tests -p native_antt.py -v
       - name: Run upstream file and project report regressions

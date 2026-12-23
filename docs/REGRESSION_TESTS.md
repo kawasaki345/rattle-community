@@ -30,6 +30,7 @@ Use the Python dependencies in the README, a C compiler and rustup. The prefligh
 ```sh
 python -B app/doctor.py --profile antt-build --strict
 (cd antt && rustc -Vv && cargo build --locked -j 4 -p antt -p antt-core)
+(cd antt && cargo test --locked -j 4 -p antt-terms)
 python -B -m unittest discover -s tests -p native_antt.py -v
 (cd antt && cargo test --locked -j 4 -p antt --test antt_report --test cli_report_project)
 ```
@@ -37,6 +38,10 @@ python -B -m unittest discover -s tests -p native_antt.py -v
 By default the native suite uses antt/target/debug. To reuse trusted binaries built from matching sources, set ANTT_BIN_DIR to the absolute directory containing both tools. Missing executables fail the suite. Run only on trusted inputs in a disposable environment. The [native job](../.github/workflows/native-antt.yml) runs on relevant main pushes or manual dispatch.
 
 The test compares no-cache project checks with standalone file reports. It verifies trust, declaration state, [diagnostics](../integration/DIAGNOSTICS.md) and a named term in fresh cached output. See [the checking boundary](learning/FORMAL_VERIFICATION.md). The checker tests do not run the Rattle bootstrap.
+
+### Reproduce diagnostic read order
+
+For [issue 1454](https://github.com/anthropics/rattle/issues/1454), run `cd antt && cargo test --locked -p antt-terms --lib refusal_reads`. In a disposable checkout, applying only the changes to src/tests.rs and src/tests/refusal_reads.rs under antt/crates/antt-terms to 5483b5599 reproduces all four failing cases. Reapply the changes to src/error.rs and src/trace.rs and run the full commands above. A correct result preserves the replacement diagnostic and lists each distinct dependency read at its first position.
 
 ## Full compiler baseline still required
 

@@ -77,6 +77,25 @@ pub struct Trace {
 }
 
 impl Trace {
+    /// Rattle Community: combine the reads of successive tasks in first-read order.
+    pub(crate) fn followed_by(mut self, later: Trace) -> Trace {
+        if self.reads.is_empty() {
+            return later;
+        }
+        if later.reads.is_empty() {
+            return self;
+        }
+        // Membership uses the full (table, id, kind). Only the vector supplies order.
+        let mut seen = HashSet::<Read, crate::store::FixedState>::default();
+        crate::store::table::reserve_more(&mut self.reads, later.reads.len());
+        self.reads.extend(later.reads);
+        self.reads.retain(|read| {
+            crate::store::table::room_in_set(&mut seen);
+            seen.insert(*read)
+        });
+        self
+    }
+
     /// The items for which a native extension's code answered ([`ReadKind::Answer`]).
     pub(crate) fn answers(&self) -> impl Iterator<Item = ItemRef> + '_ {
         (self.reads.iter().filter(|r| r.kind == ReadKind::Answer)).map(|r| r.item())

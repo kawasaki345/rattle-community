@@ -17,3 +17,7 @@ One correction after publication. The first workflow failed during YAML parsing.
 ## F2 · 2026-12-23
 
 The two F1 revision 2 jobs passed ([run 1](https://github.com/kawasaki345/rattle-community/actions/runs/51377508285), [run 2](https://github.com/kawasaki345/rattle-community/actions/runs/51377511063)). F2 adds Linux native tests, a narrower prerequisite check and location-only diagnostics. See the [F2 review](../audits/F2.md), [handoff](AGENT_HANDOFF.md) and [local exchange](PROOF_LAB_INTEGRATION.md). The native workflow is new. Check its hosted outcome independently.
+
+## F3 · 2026-12-23
+
+All F2 jobs passed at 5483b5599, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51393327722). F3 reproduces and fixes [issue 1454](https://github.com/anthropics/rattle/issues/1454) in this fork. The [F3 audit](../audits/F3.md) covers local tests, review and memory limits.

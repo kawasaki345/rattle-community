@@ -6,6 +6,8 @@
 mod a_draft_names_older_things;
 mod derivation;
 mod ids_end;
+// Rattle Community regression coverage for the reads of a replacement error.
+mod refusal_reads;
 mod walks;
 
 use crate::globals::{Globals, PreparedItem};

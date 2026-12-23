@@ -21,3 +21,13 @@ Starting point 3346deeb6. Preserve F1 tests, the original trust boundary and sou
 | F2-D · diagnostics | integration/adapters/diagnostics.py, integration/tests/test_diagnostics.py and integration/DIAGNOSTICS.md. D1 normalize upstream single-file AnTT report JSON to an array of v1 diagnostics with one-based spans. D2 cover actual goldens and hole, parser, type, scope and limit categories. D3 reject malformed or unlocated errors, never publish messages, paths or source. D4 test CLI success, empty diagnostics and invalid inputs via unittest. No verdict inference. |
 | F2-H · host | app/doctor.py, tests/test_doctor.py. H1 split source-build prerequisites from installed-tool inventory with an opt-in AnTT build profile. H2 report missing pins and incomplete sources without tracebacks. H3 keep default and strict interface compatible, test CLI boundary and mock a usable Linux profile without prebuilt binaries. No installer or implicit downloads. |
 | F2-A · acceptance and risk | Independently review the integrated tree, validation records and limits before public push. Lead verifies hosted results. |
+
+## F3 · diagnostic dependency trace · revision 1
+
+Baseline 5483b5599. Investigate [upstream issue 1454](https://github.com/anthropics/rattle/issues/1454). Preserve refusal semantics, resource handling and the public API.
+
+| Task and owner | Files, cases and evidence |
+| --- | --- |
+| F3-T · lead | antt-terms private tests. T1 overlap and disjoint order. T2 empty and identical inputs, multiple kinds and tables. T3 retain the replacement diagnostic and nested order. Demonstrate failures before the fix. |
+| F3-M · lead | antt-terms error.rs and trace.rs. Merge only refusal reads in stable first-read order. Run the terms suite, upstream report regressions, rebuild both tools and rerun the native suite. Extend native CI, record results and limits. |
+| F3-A · acceptance and risk | Independent review of the staged tree, causality, tests, trust and compatibility. |

@@ -387,7 +387,8 @@ impl Error {
     /// `found`, which says what is wrong, in place of this refusal, of the reads of both.
     #[cold]
     pub fn as_found(self, mut found: Error) -> Error {
-        (found.said.reads.reads).extend(self.said.reads.reads);
+        // Rattle Community: the original refusal ran before the second look.
+        found.said.reads = self.said.reads.followed_by(found.said.reads);
         found
     }
 

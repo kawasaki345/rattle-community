@@ -1,5 +1,9 @@
 # Community changes
 
+## Unreleased · F3
+
+- Preserve first-read order and remove duplicate dependencies when an AnTT refusal receives a more specific diagnostic ([upstream issue 1454](https://github.com/anthropics/rattle/issues/1454)).
+
 ## Unreleased · F2
 
 - Add a build preflight for AnTT, report missing pins and distinguish installed tools from source requirements.
