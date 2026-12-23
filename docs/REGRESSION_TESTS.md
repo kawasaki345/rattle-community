@@ -21,9 +21,24 @@ python3 -B antt/tools/par-tests/par_tests.py --cases
 
 The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second exercises the upstream test scheduler on stand-ins. Neither builds AnTT. The new bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
 
-## Native baseline still required
+## Native AnTT checks
 
 Use a full clone on an x86-64 Linux filesystem with executable bits and symlinks. Windows cannot represent four upstream names including con.rs, Con.antt and two paths containing an asterisk. The Windows workspace intentionally omits these four paths with sparse checkout. A Linux shell over that same working tree is insufficient.
+
+Use the Python dependencies in the README, a C compiler and rustup. The preflight checks representative source files and symlinks. It does not run installers or verify the actual installed versions. Cargo may download the pinned toolchain and dependencies.
+
+```sh
+python -B app/doctor.py --profile antt-build --strict
+(cd antt && rustc -Vv && cargo build --locked -j 4 -p antt -p antt-core)
+python -B -m unittest discover -s tests -p native_antt.py -v
+(cd antt && cargo test --locked -j 4 -p antt --test antt_report --test cli_report_project)
+```
+
+By default the native suite uses antt/target/debug. To reuse trusted binaries built from matching sources, set ANTT_BIN_DIR to the absolute directory containing both tools. Missing executables fail the suite. Run only on trusted inputs in a disposable environment. The [native job](../.github/workflows/native-antt.yml) runs on relevant main pushes or manual dispatch.
+
+The test compares no-cache project checks with standalone file reports. It verifies trust, declaration state, [diagnostics](../integration/DIAGNOSTICS.md) and a named term in fresh cached output. See [the checking boundary](learning/FORMAL_VERIFICATION.md). The checker tests do not run the Rattle bootstrap.
+
+## Full compiler baseline still required
 
 Follow [upstream requirements](../rattle/README.md#building-from-source), including AVX2, 32 GiB memory for bootstrap, gcc, Bash, GNU tools, rustup and Bazelisk as bazel. Allow 100 GB for full tests. From a fresh, disposable Linux clone run
 

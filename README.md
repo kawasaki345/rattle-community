@@ -14,7 +14,7 @@ python -B -m unittest discover -s integration/tests -v
 python -B -m integration.adapters.exchange export integration/examples/task.json
 ```
 
-On Linux, run `python3 -B tests/bootstrap_graph.py -v` for two real crate graphs and isolated error cases. See [regression instructions](docs/REGRESSION_TESTS.md), [file exchange](integration/INTEGRATION.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). Native builds require the full Linux tree. The tools above can run without a compiled Rattle.
+On Linux, run `python3 -B tests/bootstrap_graph.py -v` for two real crate graphs and isolated error cases. See [regression instructions](docs/REGRESSION_TESTS.md), [file exchange](integration/INTEGRATION.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). See [native AnTT tests](docs/REGRESSION_TESTS.md#native-antt-checks) to check the public proof fixture and [report conversion](integration/DIAGNOSTICS.md) to extract locations. Native builds require the full Linux tree. The tools above can run without a compiled Rattle.
 
 ---
 

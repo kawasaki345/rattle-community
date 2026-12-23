@@ -10,3 +10,14 @@ All owners read the eight project documents before acting. Each writer owns its 
 | F1-A · acceptance and risk | Independent read-only audits of the same integrated tree, tests, public contents and limitations. Record findings under audits/. |
 | F1-G · lead | rattle/bootstrap.sh, rattle/bootstrap/steps.sh, tests/bootstrap_graph.py. G1 fail before cleanup for missing transitive BUILD files and cycles in either target. G2 preserve shared dependencies and named labels. G3 compare both real traversal orders to upstream. Run in Linux, never launch a full build in these tests. |
 | F1-R · lead | app/recheck_demo.py and tests/test_recheck_demo.py. R1 check one synthetic term and a hole in separate temporary projects. R2 fail closed on refusal, timeout, absent checker, accepted hole or invalid response. Test doubles cover process behavior only. |
+
+## F2 · native checks and diagnostics · revision 1
+
+Starting point 3346deeb6. Preserve F1 tests, the original trust boundary and source history. Work in English with synthetic or public fixtures only.
+
+| Task and owner | Files, cases and evidence |
+| --- | --- |
+| F2-N · lead | AGENTS.md, workflow, native runner, docs and audits. N1 confirm both F1 refs and prior runs. N2 build pinned, locked AnTT for Linux and exercise a real term, rejected hole and ill-typed term with no cache. N3 run upstream report tests and compare native verdicts to the exchange adapter. Distinguish unavailable tools and limits. |
+| F2-D · diagnostics | integration/adapters/diagnostics.py, integration/tests/test_diagnostics.py and integration/DIAGNOSTICS.md. D1 normalize upstream single-file AnTT report JSON to an array of v1 diagnostics with one-based spans. D2 cover actual goldens and hole, parser, type, scope and limit categories. D3 reject malformed or unlocated errors, never publish messages, paths or source. D4 test CLI success, empty diagnostics and invalid inputs via unittest. No verdict inference. |
+| F2-H · host | app/doctor.py, tests/test_doctor.py. H1 split source-build prerequisites from installed-tool inventory with an opt-in AnTT build profile. H2 report missing pins and incomplete sources without tracebacks. H3 keep default and strict interface compatible, test CLI boundary and mock a usable Linux profile without prebuilt binaries. No installer or implicit downloads. |
+| F2-A · acceptance and risk | Independently review the integrated tree, validation records and limits before public push. Lead verifies hosted results. |

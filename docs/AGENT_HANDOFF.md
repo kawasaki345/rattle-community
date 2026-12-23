@@ -26,3 +26,11 @@ Next, use a full Linux checkout and build AnTT per the test guide. Run the demo 
 ## Revision 2
 
 Both public refs received the first increment at 10fe0b809. The CI syntax correction in .github/workflows/community.yml passed local YAML validation and both test suites. See [F1 review](../audits/F1.md) and check the latest push in GitHub Actions. No native proof job is configured.
+
+# F2 handoff · 2026-12-23
+
+Unreleased, same upstream and branch as F1. Start with `git status -sb` and `git diff --stat 3346deeb6..HEAD`. F2 updates AGENTS.md, doctor and tests, adds the diagnostic adapter, tests/native_antt.py and native CI. Use [the commands](REGRESSION_TESTS.md#native-antt-checks) to build and rerun on full Linux sources. Check the [audit](../audits/F2.md) for exact scope. The machine here can run the binaries under Linux, but its Windows checkout cannot build them directly.
+
+F2 supersedes the earlier missing-checker result for the public fixture. Both local suites passed (17 + 19 per platform), as did 5 graph tests, the scheduler self-test, 41 Rust tests and 5 native tests. An isolated local consumer accepted the supplied term and refused the type and scope errors. Community replay checked the positive case and hole control. No automatic repair or private memory transfer. No full bootstrap, main-compiler or reference-frontend result. No paid model calls. Token count unavailable.
+
+Next, check the hosted native job, then reproduce [issue 1454](https://github.com/anthropics/rattle/issues/1454) against the pinned source. Inspect `git grep -n as_found -- antt/crates`. Add a focused regression before changing trace combination and run `cd antt && cargo test --locked -p antt-terms`. Preserve all distinct dependency kinds and the replacement error. Rebuild and check both kernels.

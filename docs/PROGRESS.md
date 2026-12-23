@@ -13,3 +13,7 @@ Run native tests in a disposable sandbox as [upstream recommends](../rattle/READ
 ## F1 revision 2
 
 One correction after publication. The first workflow failed during YAML parsing. Quoting the pip command resolved the parser error. The [review record](../audits/F1.md) preserves the failure, retests and follow-up reviews. Inspect the [workflow runs](https://github.com/kawasaki345/rattle-community/actions/workflows/community.yml) for the latest hosted result.
+
+## F2 · 2026-12-23
+
+The two F1 revision 2 jobs passed ([run 1](https://github.com/kawasaki345/rattle-community/actions/runs/51377508285), [run 2](https://github.com/kawasaki345/rattle-community/actions/runs/51377511063)). F2 adds Linux native tests, a narrower prerequisite check and location-only diagnostics. See the [F2 review](../audits/F2.md), [handoff](AGENT_HANDOFF.md) and [local exchange](PROOF_LAB_INTEGRATION.md). The native workflow is new. Check its hosted outcome independently.
