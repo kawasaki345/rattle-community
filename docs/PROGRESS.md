@@ -25,3 +25,7 @@ All F2 jobs passed at 5483b5599, including [native Linux](https://github.com/kaw
 ## F4 · 2026-12-23
 
 All F3 jobs passed at d4d6fdfbb, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51395367953). F4 corrects AnTT hover ranges for tuples and nested actions. The [F4 review](../audits/F4.md) distinguishes the command-line regression, manual language server check and upstream editor suite.
+
+## F5 · 2026-12-23 UTC
+
+The three F4 jobs passed at 414e69a7f, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51399040285). F5 adds a [core workload comparison](PERFORMANCE.md) to native CI. The [review](../audits/F5.md) documents results, failed cases and limitations.

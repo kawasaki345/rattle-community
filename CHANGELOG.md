@@ -1,5 +1,9 @@
 # Community changes
 
+## Unreleased · F5
+
+- Compare stable columns of AnTT's public core workload at one and four jobs. Record timings and peak RSS separately in JSON.
+
 ## Unreleased · F4
 
 - Show the enclosing expression's type and byte span on tuple and nested action parentheses in AnTT info ([upstream issue 377](https://github.com/anthropics/rattle/issues/377)).

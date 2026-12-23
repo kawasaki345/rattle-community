@@ -41,3 +41,16 @@ Baseline d4d6fdfbb. [Issue 377](https://github.com/anthropics/rattle/issues/377)
 | F4-I · lead | antt/crates/antt-elab/src/ide.rs, CI, docs. Reproduce mismatches at both delimiters. Select the largest node within the pair including delimiters. Run editor regressions, recompile, compare positions and spans to exact selections, rerun native proof checks. |
 | F4-T · diagnostics | tests/native_hover.py only. Use antt info --no-cache --json on a self-contained temporary project. T1 both parentheses of tuple, nested tuples and nested action. T2 assert exact byte spans and type, preserve ordinary grouping and inner component lookups. T3 run with baseline and rebuilt executable. |
 | F4-A · acceptance and risk | Independently check scope, regressions, editor behavior and attribution. |
+
+## F5 · Core workload regression · revision 1
+
+Baseline 414e69a7f. Keep existing upstream assemblers and measurement tools unchanged. Use the public All.core.antt workload, trusted local binaries and temporary directories only.
+
+| Task and owner | Files, cases and evidence |
+| --- | --- |
+| F5-W · lead | app/check_workload.py, tests/test_workload.py, documentation. W1 compare all stable columns at one and four jobs, optionally across two builds. W2 validate the pinned F4 baseline and detect drift even across identical runs. W3 report JSON with digests and timings, fail closed on command or input errors. W4 run the actual comparison on Linux, keep the workspace clean and verify simulated failures on Windows and Linux. |
+| F5-A · acceptance and risk | Independently review parser, CLI, isolation, coverage, evidence and claims. |
+
+Revision 2 · W5 (lead). Reject non-regular executables before assembly or hashing. Repeat W1–W4 and both reviews.
+
+Revision 3 · W4–W5 (lead). Use a regular placeholder to reach the input digest check. Verify the exact rejection and a non-regular baseline path. Rerun both suites and reviews.

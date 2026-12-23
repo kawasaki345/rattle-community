@@ -40,6 +40,8 @@ By default the native suite uses antt/target/debug. To reuse trusted binaries bu
 
 The test compares no-cache project checks with standalone file reports. It verifies trust, declaration state, [diagnostics](../integration/DIAGNOSTICS.md) and a named term in fresh cached output. See [the checking boundary](learning/FORMAL_VERIFICATION.md). The checker tests do not run the Rattle bootstrap.
 
+Run `python -B -m app.check_workload` for the [pinned core workload comparison](PERFORMANCE.md). It uses the debug executable by default and supports a second binary for before/after checks.
+
 ### Reproduce diagnostic read order
 
 For [issue 1454](https://github.com/anthropics/rattle/issues/1454), run `cd antt && cargo test --locked -p antt-terms --lib refusal_reads`. In a disposable checkout, applying only the changes to src/tests.rs and src/tests/refusal_reads.rs under antt/crates/antt-terms to 5483b5599 reproduces all four failing cases. Reapply the changes to src/error.rs and src/trace.rs and run the full commands above. A correct result preserves the replacement diagnostic and lists each distinct dependency read at its first position.

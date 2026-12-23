@@ -7,6 +7,8 @@ on:
       - 'antt/**'
       - 'app/recheck_demo.py'
       - 'app/doctor.py'
+      - 'app/check_workload.py'
+      - 'tests/test_workload.py'
       - 'integration/**'
       - 'tests/native_antt.py'
       - 'tests/native_hover.py'
@@ -40,6 +42,8 @@ jobs:
         run: python -B -m unittest discover -s tests -p native_antt.py -v
       - name: Check hover types and byte spans
         run: python -B -m unittest discover -s tests -p native_hover.py -v
+      - name: Check core workload at one and four jobs
+        run: python -B -m app.check_workload
       - name: Run upstream file and project report regressions
         working-directory: antt
         run: cargo test --locked -p antt --test antt_report --test cli_report_project
