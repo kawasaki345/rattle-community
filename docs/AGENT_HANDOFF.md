@@ -22,3 +22,7 @@ python3 -B tests/bootstrap_graph.py -v  # Linux
 Host and exchange tests passed on Windows (12 + 11) and Linux (12 + 11). Five additional Linux graph tests and the upstream parallel test runner self-test passed. The Linux cross-install initially lacked typing-extensions. Adding 4.15.0 to the temporary environment resolved the import failure.
 
 Next, use a full Linux checkout and build AnTT per the test guide. Run the demo with the real checker and capture the control result. The observed Linux guest has 15.32 GiB RAM and lacks the native toolchain. Provision a suitable host before a full bootstrap. Do not infer compiler, performance or formal guarantees from these tests. No paid model calls. Token use unknown.
+
+## Revision 2
+
+Both public refs received the first increment at 10fe0b809. The CI syntax correction in .github/workflows/community.yml passed local YAML validation and both test suites. See [F1 review](../audits/F1.md) and check the latest push in GitHub Actions. No native proof job is configured.
