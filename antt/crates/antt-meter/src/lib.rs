@@ -62,12 +62,71 @@ impl Hold {
 /// The bytes of memory that this process holds resident, if the system says.
 /// It allocates nothing and takes no lock, so a host's `fork` on another thread cannot catch it holding one.
 pub fn resident() -> Option<u64> {
+    // Read to the end of the `VmRSS:` line, however long the lines before it are: a process in
+    // several hundred supplementary groups has a `Groups:` line that pushes `VmRSS:` past any
+    // fixed first read, and a figure missed there would silently lift the limit.
+    kib_in(File::open("/proc/self/status").ok()?, b"VmRSS:")?.checked_mul(1024)
+}
+
+/// The number after the first `key` that begins a line of what `reader` says, read a fixed
+/// buffer at a time so that no line, however long, is held whole. It allocates nothing and
+/// takes no lock, as [`resident`] must not.
+fn kib_in(mut reader: impl Read, key: &[u8]) -> Option<u64> {
+    // Where the scan stands: matching `key` at the start of a line, passing over the rest of a
+    // line that is not it, between `key` and its number, or in the number itself.
+    #[derive(Clone, Copy, PartialEq)]
+    enum At {
+        Key,
+        RestOfLine,
+        BeforeNumber,
+        Number,
+    }
+    let mut at = if key.is_empty() {
+        At::BeforeNumber
+    } else {
+        At::Key
+    };
+    let mut matched = 0;
+    let mut number: Option<u64> = None;
     let mut text = [0u8; 4096];
-    let n = (std::fs::File::open("/proc/self/status")
-        .ok()?
-        .read(&mut text))
-    .ok()?;
-    kib_after(&text[..n], b"VmRSS:")?.checked_mul(1024)
+    loop {
+        let n = match reader.read(&mut text) {
+            Ok(n) => n,
+            Err(it) if it.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return None,
+        };
+        if n == 0 {
+            return if at == At::Number { number } else { None };
+        }
+        for &byte in &text[..n] {
+            match at {
+                At::Key if byte == key[matched] => {
+                    matched += 1;
+                    if matched == key.len() {
+                        at = At::BeforeNumber;
+                    }
+                }
+                At::Key | At::RestOfLine if byte == b'\n' => {
+                    at = At::Key;
+                    matched = 0;
+                }
+                At::Key => at = At::RestOfLine,
+                At::RestOfLine => {}
+                At::BeforeNumber | At::Number if byte.is_ascii_digit() => {
+                    at = At::Number;
+                    number = Some(
+                        number
+                            .unwrap_or(0)
+                            .checked_mul(10)?
+                            .checked_add(u64::from(byte - b'0'))?,
+                    );
+                }
+                At::BeforeNumber if matches!(byte, b' ' | b'\t' | b'\r') => {}
+                At::BeforeNumber => return None,
+                At::Number => return number,
+            }
+        }
+    }
 }
 
 /// How many bytes this process may still take: up to `limit`, and so that a tenth of all that it can have stays free. Under a limit on its address space (`ulimit -v`), a quarter of what
@@ -323,6 +382,60 @@ mod tests {
         assert_eq!(kib_after(b"VmRSS: kB", b"VmRSS:"), None);
         assert_eq!(
             kib_after(b"VmRSS: 99999999999999999999999 kB", b"VmRSS:"),
+            None
+        );
+    }
+
+    /// Says its text `chunk` bytes at a time, and is interrupted once before it says any.
+    struct Drip<'a> {
+        text: &'a [u8],
+        chunk: usize,
+        interrupted: bool,
+    }
+
+    impl Read for Drip<'_> {
+        fn read(&mut self, into: &mut [u8]) -> std::io::Result<usize> {
+            if !self.interrupted {
+                self.interrupted = true;
+                return Err(std::io::ErrorKind::Interrupted.into());
+            }
+            let n = self.chunk.min(into.len()).min(self.text.len());
+            into[..n].copy_from_slice(&self.text[..n]);
+            self.text = &self.text[n..];
+            Ok(n)
+        }
+    }
+
+    #[test]
+    fn a_number_is_found_past_a_line_longer_than_the_buffer() {
+        // A `Groups:` line of some thousands of groups, as a process in several hundred
+        // supplementary groups is given, with `VmRSS:` well past the first bufferful.
+        let mut text = String::from("Name:\tantt\nGroups:");
+        for group in 0..3000 {
+            text.push_str(&format!(" {group}"));
+        }
+        text.push_str("\nVmHWM:\t9999 kB\nVmRSS:\t   1234 kB\nVmRSS: 5 kB\n");
+        assert!(text.find("VmRSS:").is_some_and(|at| at > 8192));
+        assert_eq!(kib_in(text.as_bytes(), b"VmRSS:"), Some(1234));
+    }
+
+    #[test]
+    fn a_number_is_found_however_the_reads_fall() {
+        // Every fall of the reads: the key and its digits straddle them all at a byte at a time.
+        let text = b"Name:\tantt\nRssVmRSS: 7 kB\nVmRSS:\t1234 kB\n";
+        for chunk in [1, 2, 3, 7, 4096] {
+            let drip = Drip {
+                text,
+                chunk,
+                interrupted: false,
+            };
+            assert_eq!(kib_in(drip, b"VmRSS:"), Some(1234), "chunk {chunk}");
+        }
+        assert_eq!(kib_in(&b"VmRSS:\t1234"[..], b"VmRSS:"), Some(1234));
+        assert_eq!(kib_in(&b"Name:\tantt\nVmHWM:\t9 kB\n"[..], b"VmRSS:"), None);
+        assert_eq!(kib_in(&b"VmRSS: kB\n"[..], b"VmRSS:"), None);
+        assert_eq!(
+            kib_in(&b"VmRSS: 99999999999999999999999 kB"[..], b"VmRSS:"),
             None
         );
     }
