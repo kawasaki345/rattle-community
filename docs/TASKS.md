@@ -31,3 +31,13 @@ Baseline 5483b5599. Investigate [upstream issue 1454](https://github.com/anthrop
 | F3-T · lead | antt-terms private tests. T1 overlap and disjoint order. T2 empty and identical inputs, multiple kinds and tables. T3 retain the replacement diagnostic and nested order. Demonstrate failures before the fix. |
 | F3-M · lead | antt-terms error.rs and trace.rs. Merge only refusal reads in stable first-read order. Run the terms suite, upstream report regressions, rebuild both tools and rerun the native suite. Extend native CI, record results and limits. |
 | F3-A · acceptance and risk | Independent review of the staged tree, causality, tests, trust and compatibility. |
+
+## F4 · AnTT editor positions · revision 1
+
+Baseline d4d6fdfbb. [Issue 377](https://github.com/anthropics/rattle/issues/377) affects hover and CLI info. Preserve ordinary grouping and checking.
+
+| Task and owner | Files, cases and evidence |
+| --- | --- |
+| F4-I · lead | antt/crates/antt-elab/src/ide.rs, CI, docs. Reproduce mismatches at both delimiters. Select the largest node within the pair including delimiters. Run editor regressions, recompile, compare positions and spans to exact selections, rerun native proof checks. |
+| F4-T · diagnostics | tests/native_hover.py only. Use antt info --no-cache --json on a self-contained temporary project. T1 both parentheses of tuple, nested tuples and nested action. T2 assert exact byte spans and type, preserve ordinary grouping and inner component lookups. T3 run with baseline and rebuilt executable. |
+| F4-A · acceptance and risk | Independently check scope, regressions, editor behavior and attribution. |

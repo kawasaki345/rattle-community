@@ -32,6 +32,7 @@ python -B app/doctor.py --profile antt-build --strict
 (cd antt && rustc -Vv && cargo build --locked -j 4 -p antt -p antt-core)
 (cd antt && cargo test --locked -j 4 -p antt-terms)
 python -B -m unittest discover -s tests -p native_antt.py -v
+python -B -m unittest discover -s tests -p native_hover.py -v
 (cd antt && cargo test --locked -j 4 -p antt --test antt_report --test cli_report_project)
 ```
 
@@ -42,6 +43,12 @@ The test compares no-cache project checks with standalone file reports. It verif
 ### Reproduce diagnostic read order
 
 For [issue 1454](https://github.com/anthropics/rattle/issues/1454), run `cd antt && cargo test --locked -p antt-terms --lib refusal_reads`. In a disposable checkout, applying only the changes to src/tests.rs and src/tests/refusal_reads.rs under antt/crates/antt-terms to 5483b5599 reproduces all four failing cases. Reapply the changes to src/error.rs and src/trace.rs and run the full commands above. A correct result preserves the replacement diagnostic and lists each distinct dependency read at its first position.
+
+### Reproduce hover selection
+
+[Issue 377](https://github.com/anthropics/rattle/issues/377) describes the disagreement between a cursor on a delimiter and a selection covering the tuple. Run tests/native_hover.py via the discovery command above. Set ANTT_BIN_DIR to the directory of an earlier build to see the failures. For the editor library's own tests run `cd antt && cargo test --locked -j 4 -p antt-elab --lib tests::ide::`.
+
+The editor records byte ranges with an exclusive upper bound. A tuple or nested action can occupy the entire pair of parentheses. Pure grouping has no node of its own. The search now includes nodes starting on the opening parenthesis if they end just past the closing one. The largest eligible range wins. The inner expression still wins for ordinary grouping. This changes which type and span the editor displays, with no change to elaboration or kernel judgments.
 
 ## Full compiler baseline still required
 

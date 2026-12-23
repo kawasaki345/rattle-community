@@ -1,5 +1,9 @@
 # Community changes
 
+## Unreleased · F4
+
+- Show the enclosing expression's type and byte span on tuple and nested action parentheses in AnTT info ([upstream issue 377](https://github.com/anthropics/rattle/issues/377)).
+
 ## Unreleased · F3
 
 - Preserve first-read order and remove duplicate dependencies when an AnTT refusal receives a more specific diagnostic ([upstream issue 1454](https://github.com/anthropics/rattle/issues/1454)).

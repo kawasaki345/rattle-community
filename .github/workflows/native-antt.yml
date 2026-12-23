@@ -9,6 +9,7 @@ on:
       - 'app/doctor.py'
       - 'integration/**'
       - 'tests/native_antt.py'
+      - 'tests/native_hover.py'
       - '.github/workflows/native-antt.yml'
 permissions:
   contents: read
@@ -37,6 +38,8 @@ jobs:
         run: cargo test --locked -p antt-terms
       - name: Check candidate, negative controls and core terms
         run: python -B -m unittest discover -s tests -p native_antt.py -v
+      - name: Check hover types and byte spans
+        run: python -B -m unittest discover -s tests -p native_hover.py -v
       - name: Run upstream file and project report regressions
         working-directory: antt
         run: cargo test --locked -p antt --test antt_report --test cli_report_project

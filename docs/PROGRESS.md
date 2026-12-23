@@ -21,3 +21,7 @@ The two F1 revision 2 jobs passed ([run 1](https://github.com/kawasaki345/rattle
 ## F3 · 2026-12-23
 
 All F2 jobs passed at 5483b5599, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51393327722). F3 reproduces and fixes [issue 1454](https://github.com/anthropics/rattle/issues/1454) in this fork. The [F3 audit](../audits/F3.md) covers local tests, review and memory limits.
+
+## F4 · 2026-12-23
+
+All F3 jobs passed at d4d6fdfbb, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51395367953). F4 corrects AnTT hover ranges for tuples and nested actions. The [F4 review](../audits/F4.md) distinguishes the command-line regression, manual language server check and upstream editor suite.

@@ -2593,15 +2593,15 @@ impl SurfaceAnalysis {
     }
 
     /// The smallest elaborated node whose span holds `offset` (an empty span holds its start);
-    /// on a parenthesis, the largest node the pair encloses — the parenthesized term, which has no
-    /// node of its own.
+    /// on a parenthesis, the largest node enclosed by the pair, including the pair itself.
     fn node_at(&self, offset: u32) -> Option<(Span, &Printed)> {
         if let Some(&(o, c)) = self.parens.get(&offset) {
-            // (the nodes are sorted by where they start)
-            let from = self.nodes.partition_point(|(s, _)| s.start <= o);
+            // Rattle Community (#377): tuples and nested actions own both delimiters.
+            // Ordinary grouping has only interior nodes. Exclude partial overlaps.
+            let from = self.nodes.partition_point(|(s, _)| s.start < o);
             let to = self.nodes.partition_point(|(s, _)| s.start <= c);
             if let Some((s, t)) = (self.nodes[from..to].iter())
-                .filter(|(s, _)| s.end <= c)
+                .filter(|(s, _)| (s.start == o && s.end == c + 1) || (s.start > o && s.end <= c))
                 .max_by_key(|(s, _)| s.end - s.start)
             {
                 return Some((*s, t));
