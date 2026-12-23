@@ -40,6 +40,9 @@ use crate::outline::unescaped;
 use crate::packed::Named;
 use crate::packed::Subterm;
 use crate::positions::has_dollar_pattern;
+use crate::positions::is_like_a_constant;
+use crate::positions::is_like_a_value;
+use crate::positions::words_in_patterns;
 use crate::project::Path;
 use crate::term::Snippet;
 use crate::term::Term;
@@ -450,7 +453,35 @@ impl<'t> Replay<'_, '_, '_, 't> {
             let message = "a `$name` would match anything in a pattern; compare with it instead";
             return Err(Refusal::new(at, message));
         }
+        if node.is_ok() {
+            self.check_patterns(snippet, at)?;
+        }
         node
+    }
+
+    /// In a pattern, antt reads each name that isn't in scope as a new variable, and so also what an author
+    /// would take for a value there.
+    fn check_patterns(&mut self, snippet: &Snippet, at: Span) -> Result<(), Refusal> {
+        for word in words_in_patterns(snippet, self.filling.stack()) {
+            let is_constant = is_like_a_constant(&word);
+            if !is_constant && !is_like_a_value(&word) || self.is_item(&word) {
+                continue;
+            }
+
+            let is_not = if !is_constant {
+                "a value"
+            } else if self.is_in_a_used_module(&word) {
+                "the constant or the constructor of that name"
+            } else {
+                continue;
+            };
+            let message = format!(
+                "`{word}` in a pattern isn't {is_not}, but a new variable, which would match anything; \
+                 bind another name and compare that instead"
+            );
+            return Err(Refusal::new(at, message));
+        }
+        Ok(())
     }
 
     fn tactic<'a>(&mut self, name: &'a str, at: Span) -> Result<Tactic<'a>, Refusal> {

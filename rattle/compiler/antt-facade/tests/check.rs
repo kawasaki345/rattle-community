@@ -281,6 +281,95 @@ fn rejects_a_macros_variable_in_a_pattern() {
 }
 
 #[test]
+fn rejects_what_reads_as_a_value_in_a_pattern() {
+    let specs = "
+pub LIMIT : ℕ
+LIMIT = 7
+
+pub window-SIZE : ℕ
+window-SIZE = 8
+
+pub data Maybe : Type 0 where
+  none : Maybe
+  some : ℕ → Maybe
+
+pub data Verb : Type 0 where
+  GET : Verb
+  PUT : Verb
+
+pub data Request : Type 0 where
+  request : Verb → Request";
+    let matching = |name: &str| {
+        let text = format!("elim (specs.some 3) [ specs.some {name} ↦ 1 | _ ↦ 0 ]");
+        check_beside(specs, &text)
+    };
+    let taking_apart = |name: &str| {
+        let text = format!("let ({name} , other) : specs.ℕ × specs.ℕ = (2 , 3) in other");
+        check_beside(specs, &text)
+    };
+
+    // `IH` names no constant here.
+    for name in ["n", "N", "IH", "n'", "n₁", "n-1", "0<n", "n+", "1st", "_"] {
+        matching(name).unwrap();
+        taking_apart(name).unwrap();
+    }
+    for text in [
+        "elim (specs.request specs.GET) [ specs.request specs.GET ↦ specs.LIMIT | _ ↦ 0 ]",
+        "let LIMIT : specs.ℕ = 2 in LIMIT",
+    ] {
+        check_beside(specs, text).unwrap();
+    }
+
+    for (name, words) in [
+        ("LIMIT", "isn't the constant"),
+        ("SIZE", "isn't the constant"),
+        ("1u8", "isn't a value"),
+        ("1_000u32", "isn't a value"),
+        ("-1", "isn't a value"),
+        ("'a'", "isn't a value"),
+        ("n+1", "isn't a value"),
+        ("n∷[]", "isn't a value"),
+    ] {
+        for error in [matching(name), taking_apart(name)] {
+            let error = error.expect_err(name);
+            assert!(error.message().contains(words), "{name}: {error:?}");
+            assert_eq!(error.location_id(), CLAIM, "{name}: {error:?}");
+        }
+    }
+}
+
+#[test]
+fn accepts_a_constructor_in_scope_that_is_spelled_like_a_constant() {
+    let (specs, mut files) = (path(&["Host", "specs"]), Files::default());
+    let text = "pub from Prim.Native.Nat use ℕ
+pub data Verb : Type 0 where
+  GET : Verb
+  PUT : Verb
+
+pub data Request : Type 0 where
+  request : Verb → Request
+";
+    files.add("Lib.antt", text, NO_LOCATION);
+    let (names, mut opened) = (path(&["Host", "names"]), Files::default());
+    let opens = "pub from Host.specs use GET, PUT, request";
+    opened.add("Lib.antt", opens, NO_LOCATION);
+
+    let body = "elim (request PUT) [ request GET ↦ 1 | request PUT ↦ 0 ]";
+    let mut module = Module::default();
+    module.open(names.clone());
+    module.use_module(specs.clone());
+    let number = Term::global(specs.clone(), "ℕ");
+    let body = Term::snippet(body, 0, CLAIM, "");
+    module.define("it", number, body, false, NO_LOCATION);
+
+    let mut project = Project::default();
+    project.add_files(&specs, files);
+    project.add_files(&names, opened);
+    project.add_module(&path(&["Last"]), module);
+    check(project, "constructors").unwrap();
+}
+
+#[test]
 fn rejects_such_a_pattern_in_text_that_never_names_the_module() {
     let mut text = "pub data Side : Type 0 where\n  up : Side\n  flip : Side → Side\n".to_string();
     text += "pattern abbrev pub upright : Side\nupright = up\n";
