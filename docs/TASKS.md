@@ -54,3 +54,17 @@ Baseline 414e69a7f. Keep existing upstream assemblers and measurement tools unch
 Revision 2 · W5 (lead). Reject non-regular executables before assembly or hashing. Repeat W1–W4 and both reviews.
 
 Revision 3 · W4–W5 (lead). Use a regular placeholder to reach the input digest check. Verify the exact rejection and a non-regular baseline path. Rerun both suites and reviews.
+
+## F7 · Bounded bootstrap and independent cache regression
+
+| Owner | Scope, dependencies and acceptance |
+| --- | --- |
+| F7-L · lead | rattle/bootstrap.sh, rattle/bootstrap/steps.sh, tests/bootstrap_jobs.py, docs, CI. L1 validate an opt-in job ceiling before cleanup. L2 bound every parallel stage including Cargo, propagate errors and preserve verified inputs and comparison. L3 run isolated Linux bootstrap with measured resource limits, record the last verified stage and failures. |
+| F7-H · host | app/bootstrap_resources.py and tests/test_bootstrap_resources.py only. H1 report Linux memory, cgroup v2 ancestor constraints, CPU and OOM counters. H2 derive a conservative jobs suggestion and disclose uncertainty. H3 exercise nested, partial and malformed fixtures without host mutations. Independent of L. |
+| F7-C · diagnostics | tests/native_cache.py and docs/CACHE_TESTS.md only. C1 independent public cold and warm project. C2 edit an imported declaration and require dependent rejection with and without cache. C3 compare trust reporting on Linux using the existing native binaries. Independent of L. |
+| F7-B · bench | Read-only analysis of bootstrap memory and concurrency including nested workers, failure propagation and safe interventions. No builds. Advise L. |
+| F7-A · acceptance and risk | Independently review the staged implementation, evidence and limitations after L, H and C. |
+
+F7-N · exchange. Read-only analysis of splitting the single-process reference name-resolution peak into equivalent batches. Identify existing boundaries, invariants, comparison tests and constraints. No source changes or builds. Input to L.
+
+F7 revision 2 · L2 (lead). Apply the ceiling after the automatic reference estimate. Keep the cap private to callers of prepare_jobs. Exercise a one-CPU estimate below the cap and a separate profile-style caller that sources steps without enabling bootstrap settings. Repeat both reviews.

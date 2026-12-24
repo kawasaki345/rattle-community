@@ -1,0 +1,176 @@
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path, PurePosixPath
+from unittest.mock import patch
+
+from app import bootstrap_resources as resources
+
+
+GIB = 1 << 30
+MOUNT = "/sys/fs/cgroup"
+PARENT = MOUNT + "/private"
+LEAF = PARENT + "/worker"
+
+
+class ResourceTests(unittest.TestCase):
+    def setUp(self):
+        self.files = {
+            "/proc/meminfo": "MemTotal: 67108864 kB\nMemAvailable: 33554432 kB\n",
+            "/proc/vmstat": "oom_kill 19\n",
+            "/proc/self/cgroup": "0::/private/worker\n",
+            "/proc/self/mountinfo": "37 26 0:32 / /sys/fs/cgroup rw - cgroup2 cgroup rw\n",
+            MOUNT + "/cgroup.controllers": "cpu io memory pids\n",
+        }
+        for path in (PARENT, LEAF):
+            self.files.update({
+                path + "/memory.max": "max\n",
+                path + "/memory.high": "max\n",
+                path + "/memory.current": str(GIB),
+                path + "/memory.events": "low 2\noom 3\noom_kill 1\n",
+                path + "/cpu.max": "max 100000\n",
+            })
+
+    def read(self, path):
+        if str(path) not in self.files:
+            raise FileNotFoundError(str(path))
+        return self.files[str(path)]
+
+    def probe(self, cpus=12):
+        return resources.probe_linux(self.read, lambda: range(cpus))
+
+    def test_nested_ancestor_and_non_additive_counters(self):
+        self.files[PARENT + "/memory.max"] = str(20 * GIB)
+        self.files[PARENT + "/memory.current"] = str(9 * GIB)
+        self.files[LEAF + "/memory.max"] = str(18 * GIB)
+        self.files[PARENT + "/memory.events"] = "oom_kill 5\noom 8\n"
+        data = self.probe()
+        self.assertEqual(data["status"], "estimate")
+        self.assertEqual(data["headroom_bytes"], 11 * GIB)
+        self.assertEqual(data["suggested_jobs"], 2)
+        self.assertEqual(data["memory_total_bytes"], 64 * GIB)
+        self.assertEqual(data["system_oom_kill"], 19)
+        self.assertEqual([c["oom_kill"] for c in data["cgroups_leaf_first"]], [1, 5])
+        self.assertNotIn("private", json.dumps(data))
+
+    def test_available_affinity_and_fractional_quota(self):
+        self.assertEqual(self.probe()["suggested_jobs"], 7)
+        self.assertEqual(self.probe(cpus=2)["suggested_jobs"], 2)
+        self.files[PARENT + "/cpu.max"] = "399999 100000"
+        self.files[LEAF + "/cpu.max"] = "800000 100000"
+        self.assertEqual(self.probe()["suggested_jobs"], 3)
+        self.files[LEAF + "/cpu.max"] = "50000 100000"
+        data = self.probe()
+        self.assertEqual(data["status"], "insufficient")
+        self.assertIsNone(data["suggested_jobs"])
+
+    def test_high_threshold_and_reserve_boundaries(self):
+        for headroom, jobs in [(10 * GIB, 2), (10 * GIB - 1, 1), (6 * GIB, 1),
+                               (6 * GIB - 1, None), (0, None), (-1, None)]:
+            with self.subTest(headroom=headroom):
+                self.files[LEAF + "/memory.high"] = str(GIB + headroom)
+                data = self.probe()
+                self.assertEqual(data["headroom_bytes"], max(0, headroom))
+                self.assertEqual(data["suggested_jobs"], jobs)
+                self.assertEqual(data["status"], "estimate" if jobs else "insufficient")
+
+    def test_malformed_or_missing_fields(self):
+        for path, bad in [
+            (PARENT + "/memory.max", str(1 << 64)),
+            (PARENT + "/memory.max", "-1"), (PARENT + "/memory.high", "max!"),
+            (LEAF + "/memory.current", "1_000"), (LEAF + "/cpu.max", "1 0"),
+            (PARENT + "/cpu.max", "max"), (LEAF + "/memory.events", "oom_kill 1"),
+            (PARENT + "/memory.events", "oom 1\noom 2\noom_kill 3"),
+            (MOUNT + "/cgroup.controllers", ""), ("/proc/vmstat", "oom_kill -2"),
+            ("/proc/meminfo", "MemTotal: 4 kB\nMemAvailable: 5 kB"),
+            ("/proc/meminfo", "MemTotal: 8 GB\nMemAvailable: 1 GB"),
+            ("/proc/self/cgroup", "3:memory:/private"), ("/proc/self/cgroup", "0::/../private"),
+            ("/proc/self/mountinfo", "37 26 0:32 / /sys/fs/cgroup rw - cgroup cgroup rw"),
+        ]:
+            for value in (None, bad):
+                with self.subTest(path=path, value=value), patch.dict(self.files):
+                    if value is None:
+                        del self.files[path]
+                    else:
+                        self.files[path] = value
+                    data = self.probe()
+                    self.assertEqual(data["status"], "partial")
+                    self.assertTrue(data["issues"])
+                    self.assertIsNone(data["suggested_jobs"])
+                    self.assertNotIn("private", json.dumps(data))
+
+    def test_mount_subtree_reports_visible_limits_only(self):
+        self.files["/proc/self/mountinfo"] = (
+            r"37 26 0:32 /private /sys/fs/group\040mount rw - cgroup2 cgroup rw"
+        )
+        self.files = {k.replace(PARENT, "/sys/fs/group mount"): v for k, v in self.files.items()}
+        data = self.probe()
+        self.assertEqual(data["status"], "partial")
+        self.assertIsNone(data["suggested_jobs"])
+        self.assertEqual([c["oom"] for c in data["cgroups_leaf_first"]], [3, 3])
+
+    def test_namespace_root_is_a_real_limited_cgroup(self):
+        self.files["/proc/self/cgroup"] = "0::/\n"
+        self.files[MOUNT + "/cgroup.type"] = "domain\n"
+        for path, value in list(self.files.items()):
+            if path.startswith(LEAF):
+                self.files[path.replace(LEAF, MOUNT)] = value
+        self.files[MOUNT + "/memory.max"] = str(8 * GIB)
+        data = self.probe()
+        self.assertEqual(data["status"], "partial")
+        self.assertIsNone(data["suggested_jobs"])
+        self.assertEqual(data["cgroups_leaf_first"][0]["memory.max"], 8 * GIB)
+
+    def test_root_limits_without_type_marker(self):
+        self.files[MOUNT + "/memory.max"] = "0"
+        data = self.probe()
+        self.assertEqual(data["status"], "partial")
+        self.assertEqual(data["cgroups_leaf_first"][-1]["memory.max"], 0)
+        self.assertIsNone(data["suggested_jobs"])
+
+    def test_real_root_uses_host_budget(self):
+        self.files["/proc/self/cgroup"] = "0::/\n"
+        data = self.probe()
+        self.assertEqual(data["cgroups_leaf_first"], [])
+        self.assertEqual(data["suggested_jobs"], 7)
+
+    def test_missing_affinity_and_permission_errors(self):
+        def denied():
+            raise PermissionError("private")
+
+        data = resources.probe_linux(self.read, denied)
+        self.assertEqual(data["status"], "partial")
+        self.assertIsNone(data["suggested_jobs"])
+        self.assertNotIn("private", json.dumps(data))
+        self.assertEqual(self.probe(cpus=0)["status"], "partial")
+
+    def test_linux_entry_point_and_job_cap(self):
+        self.files["/proc/meminfo"] = "MemTotal: 70000000000 kB\nMemAvailable: 65000000000 kB"
+        with (
+            patch.object(sys, "platform", "linux"),
+            patch.object(resources.os, "sched_getaffinity", create=True, return_value=range(20000)),
+            patch.object(Path, "read_text", lambda p, **kw: self.read(PurePosixPath(p.as_posix()))),
+        ):
+            data = resources.report()
+        self.assertEqual(data["suggested_jobs"], 9999)
+        self.assertEqual(data["variable"], "RATTLE_BOOTSTRAP_JOBS")
+        self.assertEqual(data["worker_bytes"], 4 * GIB)
+        self.assertEqual(data["reserve_bytes"], 2 * GIB)
+
+    def test_cli_and_unsupported_host(self):
+        with patch.object(sys, "platform", "win32"):
+            data = resources.report()
+            self.assertEqual(data["status"], "unsupported")
+            self.assertIsNone(data["suggested_jobs"])
+        cmd = [sys.executable, "-B", "-m", "app.bootstrap_resources"]
+        run = subprocess.run(cmd, text=True, capture_output=True, timeout=10)
+        self.assertEqual(run.returncode, 0, run.stderr)
+        self.assertTrue(json.loads(run.stdout)["limitations"])
+        run = subprocess.run(cmd + ["--apply"], text=True, capture_output=True, timeout=10)
+        self.assertEqual(run.returncode, 2)
+        self.assertFalse(run.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main()

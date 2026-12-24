@@ -20,7 +20,8 @@ given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
-# Modified by Rattle Community to validate both dependency graphs before cleanup.
+# Modified by Rattle Community to validate resource settings and both graphs before cleanup.
+prepare_jobs
 crates compiler/cli/bootstrap > /dev/null
 crates compiler/cli/rattle > /dev/null
 

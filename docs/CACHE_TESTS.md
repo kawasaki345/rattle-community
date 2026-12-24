@@ -1,0 +1,45 @@
+# AnTT project cache regression
+
+Run the [native cache test](../tests/native_cache.py) from the repository root
+on Linux with Python 3.10+ and a [trusted AnTT build](REGRESSION_TESTS.md#native-antt-checks).
+By default it uses `antt/target/debug/antt`. Set `ANTT_BIN_DIR` to use another
+directory containing the executable.
+
+```sh
+python3 -B -m unittest discover -s tests -p native_cache.py -v
+```
+
+The test creates a temporary project and gives its five AnTT processes a
+single isolated `ANTT_CACHE_DIR`. It invokes `antt report -j 1 src`, adding
+`--no-cache` for the two independent rechecks. Each call checks the exit
+status, project and module verdicts, cache provenance and kernel-check flags.
+The test removes its files on teardown. A missing checker fails the test.
+
+## What changes
+
+The root module `sample` lists `sample.Pick` and `sample.Client`.
+The client returns a value of type `L` where its signature requires
+`Choose L R`. Initially the imported abbreviation computes to `L`.
+After the third report, the test changes only `Choose a b = a` to
+`Choose a b = b`. This preserves the exported signature and source length.
+The required type now computes to `R`. Both final reports must accept
+`Pick` and reject the unchanged `chosen` declaration with `TypeMismatch`
+at line 3, column 20 of the client.
+
+| Report | Project verdict | Exit | Project modules loaded from cache | `trust.clean` |
+| --- | --- | --- | --- | --- |
+| Empty cache | accepted | 0 | None | true |
+| Warm cache | accepted | 0 | All three | false |
+| Original with `--no-cache` | accepted | 0 | None | true |
+| Edited with cache | rejected:user | 1 | Root only | false |
+| Edited with `--no-cache` | rejected:user | 1 | None | true |
+
+A warm acceptance reuses checked files. The report marks those modules
+`kernel_checked=false` even when `trust.on_trust_by_module` is empty.
+After the edit, both the changed module and its client must pass over the old
+checked files. The client fails during checking. A clean trust report can
+accompany a refusal, so always inspect the verdict separately.
+
+This case exercises one direct import, whole-module cache reuse and a
+body change. It does not cover partial declaration reuse, concurrent writers,
+untrusted cache contents, speed or Rattle bootstrap.

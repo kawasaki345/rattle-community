@@ -29,3 +29,7 @@ All F3 jobs passed at d4d6fdfbb, including [native Linux](https://github.com/kaw
 ## F5 · 2026-12-23 UTC
 
 The three F4 jobs passed at 414e69a7f, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51399040285). F5 adds a [core workload comparison](PERFORMANCE.md) to native CI. The [review](../audits/F5.md) documents results, failed cases and limitations.
+
+## F7 · 2026-12-24 UTC
+
+All three F5 jobs passed at 51dbd5bf6, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51401420921). F7 bounds bootstrap scheduling on request and adds a Linux resource snapshot and a native import invalidation regression. The [review](../audits/F7.md) separates test results from the live source build. A single evaluation may still exceed available memory.

@@ -1,4 +1,4 @@
-# Modified by Rattle Community to detect cycles and propagate manifest errors.
+# Modified by Rattle Community for graph checks and opt-in bounded parallelism.
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
@@ -16,6 +16,31 @@ unset ANTT TIME MAX_TYPE_DEPTH SEARCH_DEPTH MAX_MACRO_DEPTH
 musl=x86_64-unknown-linux-musl
 workspace=build/cargo/image
 image=build/cargo/$musl/release/image
+
+# The stage 1 driver launches independent processes, including through xargs.
+# Give each its own single AnTT worker instead of multiplying the two pools.
+bootstrap_antt() {
+  command antt "$@" -j 1
+}
+
+# Other tools source these functions without opting into bootstrap settings.
+bootstrap_jobs=
+cargo_jobs=()
+prepare_jobs() {
+  [[ -v RATTLE_BOOTSTRAP_JOBS ]] || return 0
+  local var cap
+  for var in RATTLE_BOOTSTRAP_JOBS JOBS CARGO_BUILD_JOBS; do
+    if [[ -v $var && ! ${!var} =~ ^[1-9][0-9]{0,3}$ ]]; then
+      echo "error: $var must be an integer from 1 to 9999 without leading zeros" >&2
+      return 2
+    fi
+  done
+  bootstrap_jobs=$RATTLE_BOOTSTRAP_JOBS
+  cap=$bootstrap_jobs
+  if ((${CARGO_BUILD_JOBS:-$cap} < cap)); then cap=$CARGO_BUILD_JOBS; fi
+  cargo_jobs=(--jobs "$cap")
+  export -f bootstrap_antt
+}
 
 name() {
   echo "${1##*[/:]}"
@@ -62,7 +87,7 @@ require_same_crates() {
 # Its copy of antt's lock file changes only in the allocator.
 build_antt() {
   install -D -m 644 ../antt/Cargo.lock build/cargo/antt/Cargo.lock
-  env -C ../antt cargo build --release --package antt --target $musl "$@" \
+  env -C ../antt cargo build "${cargo_jobs[@]}" --release --package antt --target $musl "$@" \
     --config "resolver.lockfile-path='$PWD/build/cargo/antt/Cargo.lock'" \
     --config "patch.crates-io.mimalloc.path='$PWD/bootstrap/image/for-antt'"
   require_same_crates build/cargo/antt/Cargo.lock
@@ -74,7 +99,7 @@ generate_sources() {
   mkdir -p build/compiler/{backend/abi/tables/listings,proving/logic-hashes,cli/source-hash}/src
   {
     cat compiler/backend/abi/tables/listings/line.rt
-    antt nf --whole --no-cache compiler/backend/abi/tables/assembly/src/Print.antt text | tr -d '"'
+    antt nf ${bootstrap_jobs:+-j 1} --whole --no-cache compiler/backend/abi/tables/assembly/src/Print.antt text | tr -d '"'
   } > build/compiler/backend/abi/tables/listings/src/lib.rt
   hash_logic | compiler/proving/logic-hashes/quote.sh > build/compiler/proving/logic-hashes/src/lib.rt
   hash_compiler | compiler/cli/source-hash/quote.sh > build/compiler/cli/source-hash/src/lib.rt
@@ -139,13 +164,18 @@ hash_logic() {
 
 # compile_with_antt OUTPUT. Each job takes up to 4 GiB.
 compile_with_antt() {
-  local crate dependency fit
+  local crate dependency fit workers
   for crate in $(crates compiler/cli/bootstrap); do
     echo "$(name "$crate") $PWD/$(root "$crate")" $(for dependency in $(dependencies "$crate"); do name "$dependency"; done)
   done > "$1.crates"
 
   fit=$(awk '/^MemAvailable/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo)
-  JOBS=${JOBS:-$((fit < $(nproc) ? fit : $(nproc)))} WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
+  workers=${JOBS:-$((fit < $(nproc) ? fit : $(nproc)))}
+  if [[ -n $bootstrap_jobs ]] && ((workers > bootstrap_jobs)); then
+    workers=$bootstrap_jobs
+  fi
+  ANTT=${bootstrap_jobs:+bootstrap_antt} \
+    JOBS=$workers WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
     reference/stage0/stage0.sh --unproved "$1.crates" "$1"
 }
 
@@ -174,18 +204,39 @@ source_step() {
   step "$@" "${options[@]}" "$(root "$3")"
 }
 
-# compile COMPILER FOLDER CRATE [STEP]. Each crate waits only for the interfaces of those before it.
+# Drain all siblings before propagating an error. A failed stage must stop writing.
+wait_batch() {
+  local pid status=0
+  for pid; do wait "$pid" || status=$?; done
+  return "$status"
+}
+
+# compile COMPILER FOLDER CRATE [STEP]. In bounded mode finish each crate
+# before its dependents. Otherwise retain the original pipelining of objects.
 compile() {
-  local crate job jobs=()
+  local crate kind jobs=()
   for crate in $(crates "$3"); do
     echo "  $(name "$crate")"
+    if [[ -n $bootstrap_jobs ]]; then
+      for kind in "${4:-object}" interface codegen-interface; do
+        source_step "$1" "$2" "$crate" "$kind" &
+        jobs+=($!)
+        if ((${#jobs[@]} >= bootstrap_jobs)); then
+          wait_batch "${jobs[@]}" || return $?
+          jobs=()
+        fi
+      done
+      wait_batch "${jobs[@]}" || return $?
+      jobs=()
+      continue
+    fi
     source_step "$1" "$2" "$crate" "${4:-object}" &
     jobs+=($!)
     source_step "$1" "$2" "$crate" interface &
     source_step "$1" "$2" "$crate" codegen-interface
     wait $!
   done
-  for job in "${jobs[@]}"; do wait "$job"; done
+  wait_batch "${jobs[@]}"
 }
 
 # compile_with_prover COMPILER FOLDER. It also writes the two files that the image needs.
@@ -197,15 +248,23 @@ compile_with_prover() {
 
 # optimize COMPILER FOLDER [-O3]. It compiles the whole compiler, by default as a dev build.
 optimize() {
-  local crate job jobs=()
+  local crate jobs=() limit
+  limit=$(nproc)
+  if [[ -n $bootstrap_jobs ]] && ((bootstrap_jobs < limit)); then limit=$bootstrap_jobs; fi
   compile "$1" "$2" compiler/cli/rattle bodies
 
   for crate in $(crates compiler/cli/rattle); do
-    [ ${#jobs[@]} -lt "$(nproc)" ] || { wait "${jobs[0]}"; jobs=("${jobs[@]:1}"); }
+    if ((${#jobs[@]} >= limit)); then
+      if ! wait "${jobs[0]}"; then
+        wait_batch "${jobs[@]:1}" || true
+        return 1
+      fi
+      jobs=("${jobs[@]:1}")
+    fi
     optimize_crate "$1" "$2" "$crate" "${@:3}" &
     jobs+=($!)
   done
-  for job in "${jobs[@]}"; do wait "$job"; done
+  wait_batch "${jobs[@]}"
 }
 
 # optimize_crate COMPILER FOLDER CRATE [-O3]. A crate may inline any function below it.
@@ -234,7 +293,7 @@ build_image() {
   cp build/stage2/{antt.shims,rattle.imports} $workspace
   env -i -C ../antt PATH="$PATH" HOME="$HOME" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
     RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" \
-    cargo rustc --release --offline --target $musl --target-dir "$CARGO_TARGET_DIR" \
+    cargo rustc "${cargo_jobs[@]}" --release --offline --target $musl --target-dir "$CARGO_TARGET_DIR" \
     --manifest-path "$PWD/$workspace/Cargo.toml" --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
   require_same_crates $workspace/Cargo.lock
 }

@@ -12,6 +12,7 @@ on:
       - 'integration/**'
       - 'tests/native_antt.py'
       - 'tests/native_hover.py'
+      - 'tests/native_cache.py'
       - '.github/workflows/native-antt.yml'
 permissions:
   contents: read
@@ -42,6 +43,8 @@ jobs:
         run: python -B -m unittest discover -s tests -p native_antt.py -v
       - name: Check hover types and byte spans
         run: python -B -m unittest discover -s tests -p native_hover.py -v
+      - name: Check cache reuse and invalidation after an imported body changes
+        run: python -B -m unittest discover -s tests -p native_cache.py -v
       - name: Check core workload at one and four jobs
         run: python -B -m app.check_workload
       - name: Run upstream file and project report regressions

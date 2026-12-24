@@ -16,12 +16,30 @@ The last command is an optional **native** check for the trusted bundled fixture
 
 ```sh
 python3 -B tests/bootstrap_graph.py -v
+python3 -B tests/bootstrap_jobs.py -v
 python3 -B antt/tools/par-tests/par_tests.py --cases
 ```
 
-The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second exercises the upstream test scheduler on stand-ins. Neither builds AnTT. The new bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
+The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The third exercises the upstream test scheduler. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
+
+### Choosing bootstrap parallelism
+
+Run `python3 -B -m app.bootstrap_resources` inside the target Linux environment. Read the JSON status before choosing a value. An estimate uses CPU affinity, visible cgroup v2 quotas, MemAvailable and room below each visible memory.high and memory.max. It reserves 2 GiB and budgets another 4 GiB per parallel worker. The estimate is advisory. Missing data, hidden ancestors, unsupported systems or insufficient capacity give a null suggestion. OOM counters are cumulative and may overlap.
+
+On a complete, disposable Linux checkout with the [upstream prerequisites](../rattle/README.md#building-from-source), the following example requests at most two concurrent work items. A fresh run removes old stage directories and the previously installed compiler.
+
+```sh
+cd rattle
+RATTLE_BOOTSTRAP_JOBS=2 ./bootstrap.sh
+```
+
+The optional setting caps both Cargo builds, reference batches, source compilation and optimization. In this mode each AnTT invocation requests one worker. Smaller JOBS and CARGO_BUILD_JOBS values still apply to their respective steps. Set each override to a decimal integer from 1 through 9999 without leading zeros. Invalid settings stop the run before cleanup. Omit RATTLE_BOOTSTRAP_JOBS for upstream parallelism.
+
+This controls scheduling only. Threads inside rustc, LTO and a single large evaluation can still exceed the available memory. In particular the [reference driver](../rattle/reference/stage0/README.md) reports 17 GB to resolve std names even with one worker. The upstream full build calls for 32 GiB. An unfinished build or resource refusal gives no evidence of stage equality. Check the final recursive comparison and the installed file's digest. The resulting executable has the [upstream trust limitations](../rattle/bootstrap/README.md#what-is-trusted).
 
 ## Native AnTT checks
+
+See also the [cache invalidation test](CACHE_TESTS.md) for the distinction between a warm report and a fresh kernel check.
 
 Use a full clone on an x86-64 Linux filesystem with executable bits and symlinks. Windows cannot represent four upstream names including con.rs, Con.antt and two paths containing an asterisk. The Windows workspace intentionally omits these four paths with sparse checkout. A Linux shell over that same working tree is insufficient.
 
