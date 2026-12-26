@@ -424,3 +424,30 @@ F37-L also owns .github/workflows/native-antt.yml for the numeric regression and
 | F39-H · host | Own tests/test_rattle_diagnostics.py. Check UTF-8 byte budgets for primary and secondary positions, use the real unimported fixture, verify name, heading and suggestion count and preserve prior coverage. |
 | F39-D · diagnostics | Own integration/adapters/compiler_diagnostics.py and integration/tests/test_compiler_diagnostics.py. Cover the exact syntax messages found in swallowed, syntax and swallowed_macro fixtures, including Unicode entry positions, and classify the new F38 InconsistentBindings message if justified by its sole source. No arbitrary text matching. |
 | F39-A · risk and acceptance | Independent review before integration. |
+
+## F40 · Combined toolchain
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F40-L · lead | Use the reviewed F38 source tree including F37, matching generated inputs and two equal optimized object sets. Check the regenerated shims and imports against the known inputs, build and relink the revised static image, compare both relinks and rerun main compiler and contract regressions. Preserve the prior local installation. |
+| F40-M · metrics | Read-only review of evidence and limits on a combined static relink after checker and compiler changes. |
+| F40-A · risk and acceptance | Independent review of the results and any public changes. |
+
+## F41 · Require native evidence for the exchange demo
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F41-L · lead | Own app/recheck_demo.py, integration/adapters/diagnostics.py and docs/REGRESSION_TESTS.md. Keep both project checks. Require matching no-cache file reports, clean kernel admission for chooseFlag and a genuine hole at the control position. Reject mismatches, missing reports and incomplete evidence without printing content. Remain limited to the fixed public demo. |
+| F41-H · host | Own tests/test_recheck_demo.py. Keep the edit, exits, timeout, cleanup and response assertions. Cover a false positive from exits alone, invalid trust, wrong control, oversized and malformed reports and refusal. |
+| F41-N · native | Own tests/native_antt.py only. Extend the real CLI regression with public invalid proposals and a second valid candidate, check status, no output leaks and unchanged inputs. |
+| F41-A · risk and acceptance | Independent reviews of final tree. |
+
+## F42 · Guard shared allocator sources before cleanup
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F42-L · lead | Own rattle/bootstrap.sh and rattle/bootstrap/steps.sh, docs/REGRESSION_TESTS.md. Reproduce the F29 and F36 dangling memory.rs dependency. Fail before cleanup if either shared source is absent, empty, unreadable or a flattened memory.rs link. Keep genuine links and full copies usable. |
+| F42-B · bench | Own tests/bootstrap_graph.py and tests/bootstrap_jobs.py. Cover absent, empty, directory, dangling and flattened memory.rs plus missing allocator.rs with old files preserved, prebuilt and source modes. Exercise working links and materialized source. Retain all existing tests. |
+| F42-A · risk and acceptance | Independent reviews. |
+
+F41-L takes over tests/test_recheck_demo.py after the host handoff to exercise contradictory origin, trust, declaration dependencies and probe data flagged in review.

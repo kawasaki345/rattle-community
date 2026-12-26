@@ -143,3 +143,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F39 · 2026-12-26 UTC
 
 [Diagnostic validation](../audits/F39.md) rejects impossible source sizes and inconsistent import suggestions. Exact compiler headings now classify six more positions. A long-path regression covers the memory issue found during review.
+
+## F41 · 2026-12-26 UTC
+
+[Local proof recheck](../audits/F41.md) now requires fresh declaration and hole evidence alongside both process statuses. Two native tool pairs passed the demonstration. The F37 cross-package printer suite also passed all 16 tests.

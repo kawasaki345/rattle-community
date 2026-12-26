@@ -99,7 +99,8 @@ def _number(text):
     return number
 
 
-def _read(path):
+def read_report(path):
+    """Decode one bounded regular file, rejecting duplicates and nonfinite numbers."""
     info = path.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_size > _MAX_BYTES:
         raise ValueError("expected a regular report file")
@@ -115,7 +116,7 @@ def main(argv=None):
     try:
         # Never echo command arguments, even in usage errors.
         path, = sys.argv[1:] if argv is None else argv
-        result = normalize(_read(Path(path)))
+        result = normalize(read_report(Path(path)))
     except (OSError, ValueError, RecursionError, OverflowError):
         print('{"error": "report rejected"}', file=sys.stderr)
         return 2

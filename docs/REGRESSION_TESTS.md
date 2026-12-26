@@ -10,7 +10,7 @@ python -B -m unittest discover -s integration/tests -v
 python -B -m app.recheck_demo integration/examples/result.json
 ```
 
-The last command is an optional **native** check for the trusted bundled fixture only. It expects antt/target/release/antt or an explicit `--antt /absolute/path/to/antt`. The task's example pins are synthetic. Check the executable's provenance yourself. Only an accepted term followed by a rejected hole in a fresh project yields exit 0. Candidate refusal yields 1. Exit 2 means no usable verdict. Never use this to check untrusted code. It cannot certify toolchain identity or arbitrary projects.
+The last command is an optional **native** check for the trusted bundled fixture only. It expects antt/target/release/antt or an explicit `--antt /absolute/path/to/antt`. The task's example pins are synthetic. Check the executable's provenance yourself. For each input, the project check and standalone file report must agree with caching disabled. Exit 0 requires clean kernel admission of `flagdemo.chooseFlag` and a separate rejection of the deliberate hole at line 2, column 29. A confirmed user rejection of a candidate yields 1. Exit 2 means no usable verdict, including missing, malformed or inconsistent evidence. The command does not authenticate tools, edit the response or check arbitrary projects. Never use it to run untrusted code.
 
 ## Linux bootstrap checks
 

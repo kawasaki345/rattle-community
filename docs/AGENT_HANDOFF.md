@@ -182,3 +182,7 @@ Based on 5553bd7b2, upstream 3237c1496. See [F38](../audits/F38.md) for the thre
 ## F39 handoff · 2026-12-26 UTC
 
 Based on 3a1b4be6f, upstream 3237c1496. Run `python -B -m integration.adapters.compiler_diagnostics rattle/tests/errors/messages/reasons.stderr`. See [F39](../audits/F39.md) for the shared parser, v1 adapter, tests and [usage](../integration/DIAGNOSTICS.md). Check F36 memory and F40 generated inputs and image first. Keep F34 installed until the combined candidate passes. Continue the separate F14 source driver and retain its actual exit status. Local file pairing remains at F24.
+
+## F41 handoff · 2026-12-26 UTC
+
+Based on 13ca9a3e0, upstream 3237c1496. See [F41](../audits/F41.md) for app/recheck_demo.py, the shared report reader and the two tests. Run `python -B -m app.recheck_demo integration/examples/result.json --antt /path/to/antt`. The pairing schema remains unchanged. F39 workflows passed. F42 protects old artifacts on missing allocator inputs. F14 and the separate F40 image build continue.

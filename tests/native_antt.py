@@ -99,9 +99,26 @@ class NativeTests(unittest.TestCase):
         _, diagnostics = self.report("missingName", 1)
         self.assertEqual([d["category"] for d in diagnostics], ["scope"])
 
-    def test_local_recheck_cli(self):
+    def check_demo_reply(self, reply, code, status):
+        before = reply.read_bytes()
         command = [sys.executable, "-B", "-m", "app.recheck_demo",
-                   str(DEMO / "result.json"), "--antt", str(BIN / "antt")]
+                   str(reply), "--antt", str(BIN / "antt")]
         trial = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=150)
-        self.assertEqual(trial.returncode, 0)
-        self.assertEqual(json.loads(trial.stdout), {"demo_status": "demo_checked"})
+        self.assertEqual(reply.read_bytes(), before)
+        self.assertEqual((DEMO / "project/src/Lib.antt").read_bytes(), self.template)
+        self.assertEqual(trial.returncode, code)
+        self.assertFalse(trial.stderr, "unexpected CLI diagnostics")
+        expected = json.dumps({"demo_status": status}).encode() + b"\n"
+        self.assertTrue(trial.stdout == expected, f"expected only the {status} status")
+
+    def test_local_recheck_cli(self):
+        example = DEMO / "result.json"
+        self.check_demo_reply(example, 0, "demo_checked")
+        response = json.loads(example.read_bytes())
+        reply = self.project / "reply.json"
+        for term, code, status in (("fallback", 0, "demo_checked"),
+                                   ("missingName", 1, "refused"),
+                                   ("Type 0", 1, "refused")):
+            with self.subTest(term=term):
+                reply.write_text(json.dumps({**response, "candidate_proof": term}), encoding="utf-8")
+                self.check_demo_reply(reply, code, status)
