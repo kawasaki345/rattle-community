@@ -75,3 +75,7 @@ The [planner replay](../audits/F17.md) can now select a single path and apply a 
 ## F18 · 2026-12-26 UTC
 
 The [theorem report reader](../audits/F18.md) validates local F12 captures and counts entries without printing names or locations. All five native fixture reports matched, including a 101-error report and a checker refusal without goals. This host tool is independent of Proof Lab exchange and checker decisions.
+
+## F19 · 2026-12-26 UTC
+
+The [MIR batch example](learning/COMPILER_INTERNALS.md) and [proof maintenance example](learning/FORMAL_VERIFICATION.md) explain the F15 and F12 regressions. Acceptance and risk passed the updated wording in 4f18ccafd. It distinguishes the stand-in test from the native reproduction. The independent [F14 build](../audits/F14.md) passed preflight and entered Stage 0. No stage equality result yet.

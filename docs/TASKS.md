@@ -204,3 +204,11 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F18-N · native | New tests/test_goal_reports.py only. Exercise app.goal_reports.summarize(raw_bytes) and main CLI with valid and invalid reports. Pin ordering-independent counts and no string leakage. Include duplicate keys, invalid numbers, unknown fields, absent groups, null line, 101 errors, mixed and empty groups. |
 | F18-L · lead | app/goal_reports.py and docs. Validate raw reports using the local schema with additional integer and consistency checks. Produce {"schema":1,"error_count":N,"groups":G,"unanswered_listed":U,"tactic_failed":T,"without_line":L}. U and T count entries as listed. No names or locations in output. API raises ValueError. CLI python -B -m app.goal_reports FILE returns 0 for valid input and 2 for invalid or missing input without echoing report data. Check real native output through the reader. |
 | F18-A · acceptance and risk | Independent schema, implementation and evidence reviews. No change to compiler, trust or interchange format. |
+
+## F19 · Reproducible engineering notes
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F19-D · diagnostics | Only docs/learning/FORMAL_VERIFICATION.md. Explain the observed F12 proof maintenance case using the current source, distinguishing generated obligations, the two preexisting counted invariants and checker output. Keep unpublished experiments and paths private. |
+| F19-L · lead | Only docs/learning/COMPILER_INTERNALS.md and normal project evidence. Connect the reference planner and distinct batch starts to cache keys, measured peaks and stage comparison. Check links and published numbers. |
+| F19-A · acceptance and risk | Review accuracy against source and prior accepted evidence. |

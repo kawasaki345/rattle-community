@@ -112,3 +112,7 @@ Inspect the F14 bootstrap log and memory samples before another large process. T
 # F18 handoff · 2026-12-26 UTC
 
 Based on 9d4604ca1. Check `git status -sb` and the [F18 audit](../audits/F18.md) for app/goal_reports.py, its schema, documentation and tests. Run `python -B -m unittest discover -s tests -p test_goal_reports.py -v` or `python -B -m app.goal_reports goals.json` on a trusted local F12 capture. A valid report still describes a rejection. Keep private captures local. Inspect F14 before further build activity.
+
+# F19 handoff · 2026-12-26 UTC
+
+Based on 2b22b73ed. Inspect `git diff --stat 2b22b73ed..HEAD`, both learning notes and the [F14 method](../audits/F14.md). Run `bash tests/bootstrap_cuts.sh` to exercise the mock regression. Native evidence and proof limitations remain in the F12 and F15 audits. The F14 driver is independent of the installed desktop compiler and uses the earlier AnTT sources. Check the active session before starting a build.

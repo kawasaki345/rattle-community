@@ -19,3 +19,13 @@ The [typing command](../../rattle/compiler/cli/rattle/src/proofs.rt) reads a the
 **What if the theorem has no record?** Bazel [passes --untracked](../../rattle/bazel/proofs.bzl) when making the theorem. The command then has no recorded names to compare. It reminds the caller to check transitive dependencies. File names alone cannot establish which crate was passed. The command also keeps the original checker explanation. The separate step-limit path retains its existing advice.
 
 **How would you test this in an interview?** Hold the theorem fixed and change one input at a time. Use fresh output paths. Require a nonempty result with complete inputs, a rejection with no typing file when alloc is omitted and the same AnTT failure before and after improving the message. Then remove the tracking metadata and check that the message stops naming the missing crate. See the [regression](../../tests/native_typing.sh).
+
+## Why a smaller MIR batch can reuse the wrong result
+
+The [reference planner](../../rattle/reference/stage0/src/Lib.antt) walks the items of each crate in order. It estimates their translation cost and emits an item ID when adding that item would reach the budget. The item goes into the next batch. Every noninitial crate root also starts a batch. That last rule lets separate processes plan groups of crates independently. Their cuts can be concatenated in order, with the total item count appended just once.
+
+**What happens when the budget is 50?** The first module root has weight 50. The planner emits zero. Adding another zero as the initial start gives intervals [0,0) and [0,1). The [translator](../../rattle/reference/stage0/stage0.sh) names both results Mir0 because it uses only the start ID. A serial run can reuse the empty result. Parallel jobs can write the same file. Both planners can agree exactly and still trigger this bug.
+
+The reader now consumes one optional leading zero and checks that the remaining endpoints increase strictly. This keeps the translation names unique and makes the range lookup unambiguous. Exercise the collision regression and check the lookup tree with `bash tests/bootstrap_cuts.sh` from the root. The test uses a stand-in for AnTT. See the [native reproduction](../../audits/F15.md) for the original failure.
+
+**How would you test a memory improvement?** Hold the input, budget and warm cache contents fixed. Compare the largest process peak, every planned cut and the actual translation calls. The [matched cache experiment](../../audits/F9.md) measured a 73.8% lower planner peak. Other stages have their own peaks. Establishing bootstrap equality still requires comparing the two complete optimized trees.
