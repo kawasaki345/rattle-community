@@ -284,3 +284,14 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F27-N · native | Read-only trace of unsigned checked addition in the main lowering path and existing proof coverage. Identify one small, checkable source-to-MIR question and avoid duplicating existing proofs. |
 | F27-D · diagnostics | Read-only trace of the reference compiler's unsigned addition handling. Identify a tiny compatibility fixture and clarify any differences from main. |
 | F27-L · lead | Evaluate local feasibility. Keep experimental research outside publication until owner authorization. |
+
+## F28 · Resuming interrupted MIR translations
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F28-L · lead | Own rattle/reference/stage0/stage0.sh and group-ends.sh if needed. Check all retained translation ranges and selected Seen modules before dispatch. Preserve fresh evaluation, valid reuse and completion after an interruption between the raw result and its module. No claim of general cache validation. Replay retained F7 translations read-only. |
+| F28-B · bench | Only tests/bootstrap_cuts.sh. Use existing driver fixture for later-start range mismatch, wrong crate, missing step, deceptive matching line followed by a different translation, raw result awaiting its generated module, and generated module without a raw result. Keep both planners, existing invalid cases and fresh/resumed cases. Capture red baseline. |
+| F28-M · metrics | Read-only review of bootstrap/modules.sh and reference/stage0/stage0.sh for interrupted WORK states and cost of validating retained translations with shell builtins. Identify safe boundary and hazards. |
+| F28-A · risk and acceptance | Independent reviews before publication. |
+
+F28 extensions before integration. F28-B also covers stale extra modules consumed by the two later globs, empty raw results and empty generated modules. F28-L documents the trusted WORK boundary in docs/REGRESSION_TESTS.md.

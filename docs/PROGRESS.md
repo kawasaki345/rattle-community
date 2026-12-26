@@ -99,3 +99,7 @@ The [F21 comparison and F25 opt-in](../audits/F25.md) reduced the highest observ
 ## F26 · 2026-12-26 UTC
 
 The [Linux session observer](../audits/F26.md) measured F14 without collecting command lines. A 31-sample window matched the independent AnTT high-water mark. Earlier samples differed, as separate scans can miss peaks. Both hosted push checks on 22ccb042d passed.
+
+## F28 · MIR resume validation
+
+Both planners now check retained translation steps before starting any translation. All 16 negative cases reached mock assembly on 78bfd81d0 and failed before dispatch on the revision. The [F7 plan replay](../audits/F28.md) accepted all 2,679 retained invocations. WSL passed 97 host, 27 exchange, five graph and nine job tests plus the cuts, replay and parallel harness cases. Windows passed the host suite with six skips and all 27 exchange tests. Both workflow files parsed.

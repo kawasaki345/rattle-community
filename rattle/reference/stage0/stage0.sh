@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for grouped planning and distinct batch starts.
+# Modified by Rattle Community for grouped planning and MIR resume checks.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -156,10 +156,6 @@ else
   echo "batch_ends ${SOURCE_BYTES:-6000} Every" | evaluate Ends 'List ℕ' Every
 fi
 read_batch_cuts
-if [[ -e Mir0 ]] && ! grep -q " 0 ${cuts[1]}$" src/StepMir0.antt; then
-  echo "error: cached Mir0 has a different range. Use a fresh WORK directory." >&2
-  exit 1
-fi
 echo "MIR: $((${#cuts[@]} - 1)) batches" >&2
 
 # A process pays for each module that it imports, so a batch gets only the crates below its own.
@@ -174,10 +170,8 @@ while read -r name root dependencies || [ "$name" ]; do
   starts[$(head -c 200 "Crate_$name" | sed -En '1s/^[^=]*= \[\]; count = ([0-9]+).*/\1/p')]=$name
 done < "$manifest"
 
-for ((i = 1; i < ${#cuts[@]}; i++)); do
-  name=${starts[${cuts[i - 1]}]:-$name}
-  echo "${cuts[i - 1]} ${cuts[i]} $name"
-done | each translate
+plan_translations
+printf '%s\n' "${translations[@]}" | each translate
 
 # Each line has a skipped item's id, its path and the reason.
 { grep -ho 'skipped = [^[][^;]*' src/Mir*.antt || [ $? = 1 ]; } | sed -E 's/\(([0-9]+),/\n\1/g' | awk '

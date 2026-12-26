@@ -36,6 +36,45 @@ read_batch_cuts() {
   read -ra cuts <<< "0 $ends"
 }
 
+# Check the whole plan before each can start a job. A raw evaluation may
+# still need its module, but step would silently reuse an orphan module.
+# This checks the invocation only. WORK still requires unchanged inputs.
+plan_translations() {
+  local i start end crate= raw module step header actual expected
+  local -A planned=()
+  translations=()
+  [[ -f $imports && -r $imports ]] || { echo "error: cannot read $imports" >&2; return 1; }
+  if IFS= read -r -d '' header < "$imports"; then
+    echo "error: unexpected NUL in $imports" >&2
+    return 1
+  fi
+  for ((i = 1; i < ${#cuts[@]}; i++)); do
+    start=${cuts[i - 1]} end=${cuts[i]}
+    crate=${starts[$start]:-$crate}
+    if [[ -z $crate ]]; then echo "error: no crate for Mir$start" >&2; return 1; fi
+    raw=Mir$start module=src/Mir$start.antt step=src/StepMir$start.antt
+    planned[$module]=1
+    translations+=("$start $end $crate")
+    if [[ -e $raw || -e $module ]]; then
+      printf -v expected '%sfrom Build.Seen_%s use value as Seen_%s\nabbrev pub value : Translated\nvalue = translate_batch Seen_%s %s %s\n' \
+        "$header" "$crate" "$crate" "$crate" "$start" "$end"
+      if [[ ! -f $raw || ! -s $raw || ! -f $step || ! -s $step || ! -r $step ||
+            ( -e $module && ( ! -f $module || ! -s $module ) ) ]] ||
+         IFS= read -r -d '' actual < "$step" || [[ $actual != "$expected" ]]; then
+        echo "error: cached $raw has a different range, crate or incomplete files. Use a fresh WORK directory." >&2
+        return 1
+      fi
+    fi
+  done
+  # The skipped-item and static scans consume every matching module.
+  for module in src/Mir*.antt; do
+    [[ -e $module && ! ${planned[$module]+yes} ]] || continue
+    raw=${module##*/}
+    echo "error: cached ${raw%.antt} is outside the MIR plan. Use a fresh WORK directory." >&2
+    return 1
+  done
+}
+
 # grouped_ends LIMIT CRATE... computes the same cuts as batch_ends
 # on disjoint runs of complete crates. Concatenate inside AnTT so the normal
 # form consumed by the translation loop has exactly the usual representation.

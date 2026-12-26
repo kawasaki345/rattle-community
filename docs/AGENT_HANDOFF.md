@@ -138,3 +138,7 @@ Based on b1fa95bd1, upstream 3237c1496. The driver, scheduling tests and [reprod
 # F26 handoff · 2026-12-26 UTC
 
 Based on 22ccb042d, upstream 3237c1496. See [F26](../audits/F26.md) for app/bootstrap_proc.py, app/bootstrap_watch.py, two test modules and the [Linux procedure](PERFORMANCE.md#observing-a-running-linux-bootstrap). Use `python3 -B -m app.bootstrap_watch --pid "$leader" --samples 3` with a known live session leader only. The F14 driver remains separate from F23, whose revised facade passed 13 native Bazel targets before image relinking. Check both runs before scheduling large proofs. Paired exchange remains at F24.
+
+# F28 handoff · 2026-12-26 UTC
+
+Based on 78bfd81d0, upstream 3237c1496. See [F28](../audits/F28.md) for stage0.sh, group-ends.sh, tests/bootstrap_cuts.sh and the [resume guidance](REGRESSION_TESTS.md). Run `bash tests/bootstrap_cuts.sh` on Linux. Only the plan was replayed against retained native outputs. F14 continues in its original checkout. Check its driver exit before stage comparison. F23 image verification is separate. Exchange remains at F24.

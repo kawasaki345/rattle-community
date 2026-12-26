@@ -28,6 +28,7 @@ if [[ $1 = check ]]; then exit 0; fi
 case ${*: -2:1} in
   src/StepCrate_core.antt) echo 'record {failures = []; count = 0;}' ;;
   src/StepEnds.antt|src/StepGroupEnds0.antt) echo '(0 ∷ 1 ∷ 2 ∷ [])' ;;
+  src/StepMir*.antt) echo "$*" >> translations; echo '[]' ;;
   src/StepMain.antt) echo 1 ;;
   *) echo '[]' ;;
 esac
@@ -38,6 +39,54 @@ run_driver() {
   status=0
   WORK=$work/run$split ANTT=$work/antt JOBS=1 SOURCE_BYTES=1 RATTLE_BOOTSTRAP_SPLIT_MIR=$split \
     bash reference/stage0/stage0.sh --unproved crates app || status=$?
+}
+
+failures=0
+check_resume() {
+  local run=run$split step=$src/StepMir1.antt bad expected
+  cp "$step" saved-step
+  cp "$src/Mir1.antt" saved-module
+  cp "$run/Mir1" saved-raw
+
+  # An interrupted step may leave the raw evaluation without its module.
+  rm "$src/Mir1.antt"
+  run_driver
+  [[ $status = 42 ]]
+  cmp saved-module "$src/Mir1.antt"
+  cmp saved-raw "$run/Mir1"
+  [[ $(wc -l < "$run/translations") = 2 ]]
+
+  # Leave the first job uncached to detect dispatch before checking the second.
+  cp "$run/Mir0" saved-first
+  cp "$src/Mir0.antt" saved-first-module
+  for bad in range crate missing-step deceptive orphan-module empty-raw empty-module extra-module; do
+    expected=Mir1
+    : > "$run/translations"
+    rm -f "$run/Mir0" "$src/Mir0.antt"
+    cp saved-step "$step"
+    cp saved-raw "$run/Mir1"
+    cp saved-module "$src/Mir1.antt"
+    case $bad in
+      range) sed -i 's/Seen_core 1 2$/Seen_core 1 3/' "$step" ;;
+      crate) sed -i 's/Seen_core/Seen_other/g' "$step" ;;
+      missing-step) rm "$step" ;;
+      deceptive) echo 'value = translate_batch Seen_core 1 3' >> "$step" ;;
+      orphan-module) rm "$run/Mir1" ;;
+      empty-raw) : > "$run/Mir1" ;;
+      empty-module) : > "$src/Mir1.antt" ;;
+      extra-module) cp saved-module "$src/Mir9.antt"; expected=Mir9 ;;
+    esac
+    run_driver 2> stale.log
+    if [[ $status != 1 || -e $run/Mir0 || -s $run/translations ]] || ! grep -Fq "cached $expected" stale.log; then
+      echo "Expected cached $expected rejection before dispatch (split=$split, $bad), got $status" >&2
+      ((failures += 1))
+    fi
+  done
+  rm -f "$src/Mir9.antt"
+  cp saved-first "$run/Mir0"
+  cp saved-first-module "$src/Mir0.antt"
+  cp saved-step "$step"
+  cp saved-raw "$run/Mir1"
 }
 
 for split in 0 1; do
@@ -54,6 +103,7 @@ for split in 0 1; do
   [[ $(grep -c '^from Build.Mir' "$src/Whole.antt") = 2 ]]
   run_driver
   [[ $status = 42 ]]
+  check_resume
   sed -i 's/Seen_core 0 1$/Seen_core 0 0/' "$src/StepMir0.antt"
   run_driver 2> stale.log
   [[ $status = 1 ]]
@@ -81,4 +131,5 @@ for invalid in '' '[]' '(0 ∷ [])' '(0 ∷ 0 ∷ 2 ∷ [])' '(1 ∷ 1 ∷ 2 ∷
     exit 1
   fi
 done
+((failures == 0))
 echo "MIR cuts, translations and lookup passed."
