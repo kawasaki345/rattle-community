@@ -32,7 +32,9 @@ class BootstrapJobs(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "rattle"
         for file in ("bootstrap.sh", "bootstrap/steps.sh", "bazel/rust.bzl",
-                     "compiler/antt-facade/src/lib.rs", "bootstrap/image/allocator.rs",
+                     "bootstrap/assembly-limits.sh", "bootstrap/assemble.sh", "bootstrap/modules.sh",
+                     "bootstrap/recheck/recheck.sh", "compiler/antt-facade/src/lib.rs",
+                     "bootstrap/image/allocator.rs",
                      "reference/stage0/stage0.sh", "reference/stage0/group-ends.sh"):
             target = self.root / file
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -43,7 +45,7 @@ class BootstrapJobs(unittest.TestCase):
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
-                    "RATTLE_BOOTSTRAP_TRIM_IMAGE", "MALLOC_CONF", "room"):
+                    "RATTLE_BOOTSTRAP_TRIM_IMAGE", "MALLOC_CONF", "room", "BATCH", "BATCH_BYTES"):
             self.env.pop(key, None)
 
     def shell(self, script, **env):
@@ -64,6 +66,73 @@ class BootstrapJobs(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, (key, bad, result.stderr))
                 self.assertIn(key + " must", result.stderr)
                 self.assertTrue(marker.exists())
+
+    def test_invalid_assembly_limits_before_cleanup(self):
+        # Bound every entry point even if its preflight disappears.
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("\ncrates() { :; }\nbuild_antt() { return 17; }\n")
+        marker = self.root / "build/stage1/old"
+        marker.parent.mkdir(parents=True)
+        output = "build/rattle"
+        (self.root / "cache").mkdir()
+        (self.root / "crates").touch()
+        env = {**self.env, "ANTT": "/bin/false", "ANTT_CORE": "/bin/false",
+               "WORK": str(self.root / "work"), "TIME": "", "MIR": ""}
+        entries = (
+            ["bootstrap.sh"],
+            ["reference/stage0/stage0.sh", "--unproved", "crates", output],
+            ["bootstrap/assemble.sh", output],
+            ["bootstrap/recheck/recheck.sh", "probe", output, "cache"],
+        )
+        invalid = ("0", "01", "+1", "-1", "1+1", " 1", "1 ", "1\n", "x", "9223372036854775808", "9" * 30)
+        for args, key, value in product(entries, ("BATCH", "BATCH_BYTES"), invalid):
+            with self.subTest(entry=args[0], key=key, value=value):
+                marker.write_text("stage")
+                (self.root / output).write_text("installed")
+                result = subprocess.run(["bash", *args], cwd=self.root, env={**env, key: value},
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 2, result.stderr)
+                self.assertIn(key + " must", result.stderr)
+                self.assertEqual(marker.read_text(), "stage")
+                self.assertEqual((self.root / output).read_text(), "installed")
+
+        # A supplied compiler skips the reference backend completely.
+        result = subprocess.run(["bash", "bootstrap.sh", output], cwd=self.root,
+                                env={**env, "BATCH": "0", "BATCH_BYTES": "-1"},
+                                capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 17, result.stderr)
+        self.assertIn("Stage 0", result.stdout)
+
+    def test_assembly_layout_limits(self):
+        # A survey without new needs skips the split loop. Stop at the layout
+        # invocation so this test never runs a potentially non-progressing loop.
+        (self.root / "src").mkdir()
+        (self.root / "src/Lib.antt").touch()
+        (self.root / "bootstrap/imports").touch()
+        antt = self.root / "antt"
+        antt.write_text("""#!/bin/bash
+[[ $1 == nf ]] || exit 1
+echo '"code 1 8 8 0 main"'
+""")
+        antt.chmod(0o755)
+        awk = self.root / "awk"
+        awk.write_text("""#!/bin/bash
+echo "$1 $2 $3 $4"
+exit 42
+""")
+        awk.chmod(0o755)
+        env = {**self.env, "ANTT": str(antt), "PATH": f"{self.root}:{self.env['PATH']}", "TIME": ""}
+        maximum = "9223372036854775807"
+        for batch, size in ((None, None), ("", ""), (None, "128"), ("3", None),
+                            ("1", maximum), (maximum, "1"), ("7", "4096")):
+            with self.subTest(batch=batch, size=size):
+                limits = {"BATCH": batch, "BATCH_BYTES": size}
+                settings = {k: v for k, v in limits.items() if v is not None}
+                result = subprocess.run(["bash", "bootstrap/assemble.sh", "program"], cwd=self.root,
+                                        env={**env, **settings}, capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 42, result.stderr)
+                self.assertEqual((self.root / "Layout").read_text(),
+                                 f"-v batch={batch or 300} -v bytes={size or 300000}\n")
 
     def test_split_option_before_cleanup(self):
         marker = self.root / "build/rattle"
@@ -169,7 +238,6 @@ printf 'sample\\n' | xargs -I {} bash -ec '"$ANTT" nf {} value'
     def test_antt_memory_in_stage_one_children(self):
         # The real each/evaluate pipeline retries one failed job at 4 GiB,
         # then 8 GiB, then without a per-round limit. Stub the driver and AnTT.
-        shutil.copyfile(RATTLE / "bootstrap/modules.sh", self.root / "bootstrap/modules.sh")
         stage = self.root / "reference/stage0/stage0.sh"
         stage.write_text(r"""#!/bin/bash
 set -euo pipefail

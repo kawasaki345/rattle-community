@@ -155,3 +155,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F36 and F44 · 2026-12-26 UTC
 
 [Stage 0 allocator measurements](../audits/F36.md) did not justify a second memory option. Changing only the local patch path restored the baseline executable. The [binding guide](learning/TYPE_SYSTEM.md) traces three F38 patterns through the type checker.
+
+## F45 · 2026-12-26 UTC
+
+[Backend batch validation](../audits/F45.md) prevents non-progressing layout loops and preserves outputs on invalid input. Six controlled layout comparisons matched the old results.

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to validate batch settings before replacing an executable.
 
 # recheck.sh PROGRAM OUTPUT CACHE...: makes an executable that meets claims/PROGRAM.antt, with only antt.
 #
@@ -19,7 +20,10 @@ here=$(dirname "$(realpath "$0")") root=$(realpath "$here/../..")
 program=$1 output=$(realpath -- "$2") caches=()
 for cache in "${@:3}"; do caches+=("$(realpath "$cache")"); done
 verdict=${caches[-1]}
-[ "$2" = - ] || rm -f "$output"
+if [ "$2" != - ]; then
+  source "$root/bootstrap/assembly-limits.sh"
+  rm -f "$output"
+fi
 [ -z "$(find "${caches[@]}" ! -type f ! -type d -print -quit)" ] || { echo "error: a cache has a link or a special file" >&2; exit 1; }
 [ -z "${MIR:-}" ] || : "${LISTING:?}" "${RUN_UNDER?names what runs LISTING, and may be empty only for a faithful build}"
 export LC_ALL=C ANTT=${ANTT:-$root/build/cargo/release/antt} JOBS=${JOBS:-8}

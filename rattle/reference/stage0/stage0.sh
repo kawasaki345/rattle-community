@@ -21,6 +21,7 @@ shift
 
 here=$(dirname "$(realpath "$0")") manifest=$(realpath "$1") output=$(realpath "$2")
 source "$here/group-ends.sh"
+source "$here/../../bootstrap/assembly-limits.sh"
 rm -f "$output"
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
 "$here/../mounts/generate.sh" --check

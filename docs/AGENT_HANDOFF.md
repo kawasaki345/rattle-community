@@ -194,3 +194,7 @@ Based on d569c0386, upstream 3237c1496. Run `python3 -B tests/bootstrap_graph.py
 ## F36 and F44 handoff · 2026-12-26 UTC
 
 Based on ae4c106d6, upstream 3237c1496. All three prior workflows passed. See [F36](../audits/F36.md) and run `bash tests/native_bindings.sh` with the matching F38 compiler. After a container exit 255, F14 resumed from the original Stage 1 WORK following source and 2,628 module checks. Its two logs and preserved snapshot are private. F40 restarted the incomplete image build. Compare the two F43 checkouts after F40. F45 addresses non-progress on invalid backend budgets. Exchange remains at F24 and F33.
+
+## F45 handoff · 2026-12-26 UTC
+
+Based on 51fc68960, upstream 3237c1496. Run `python3 -B tests/bootstrap_jobs.py -v`. F14 suffered another container exit 255. Two zero-length final results and their modules were isolated. We compared 2,652 remaining modules and resumed with the saved cache. Inspect new outputs and the final stage comparisons. F40 restarted the incomplete image compilation. F43 awaits two clean checkers. No exchange changes.

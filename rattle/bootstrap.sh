@@ -30,6 +30,7 @@ if [[ -v RATTLE_BOOTSTRAP_TRIM_IMAGE && $RATTLE_BOOTSTRAP_TRIM_IMAGE != 1 ]]; th
   exit 2
 fi
 prepare_jobs
+if [[ -z $given ]]; then source bootstrap/assembly-limits.sh; fi
 if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR ]]; then source reference/stage0/group-ends.sh; fi
 crates compiler/cli/bootstrap > /dev/null
 crates compiler/cli/rattle > /dev/null

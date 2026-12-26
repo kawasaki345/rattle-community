@@ -7,14 +7,14 @@ root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
 work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
-unset RATTLE_BOOTSTRAP_SPLIT_MIR TIME SKIPPED UNCOMPILED room JOB_MEMORY
+unset RATTLE_BOOTSTRAP_SPLIT_MIR TIME SKIPPED UNCOMPILED room JOB_MEMORY BATCH BATCH_BYTES
 source "$root/reference/stage0/group-ends.sh"
 
 # Run the actual driver up to assembly. Its evaluator caches results by
 # start ID, so a spurious [0,0) would hide the real first translation.
 mkdir -p reference/{mounts,stage0} bootstrap/mounts core
 cp "$root"/reference/stage0/{stage0.sh,group-ends.sh} reference/stage0/
-cp "$root/bootstrap/modules.sh" bootstrap/
+cp "$root"/bootstrap/{modules.sh,assembly-limits.sh} bootstrap/
 touch reference/{antt-project.json,stage0/imports} core/lib.rt
 ln -s /bin/true reference/mounts/generate.sh
 ln -s /bin/true bootstrap/mounts/generate.sh

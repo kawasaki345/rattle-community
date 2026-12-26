@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to reject non-progressing batch sizes before cleanup.
 
 # assemble.sh OUTPUT: compiles the MIR in this folder's module Whole, a `Source`, to an executable.
 #
@@ -10,6 +11,8 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 here=$(dirname "$(realpath "$0")") output=$(realpath "$1")
+source "$here/assembly-limits.sh"
+: "${BATCH:=300}"
 export imports=$here/imports
 source "$here/modules.sh"
 rm -f "$output"
@@ -35,7 +38,7 @@ for ((round = 1000; ; round++)); do
   echo "survey: $count items" >&2
   sort -o seen seen new
   lines=$(((count + JOBS - 1) / JOBS))
-  split --lines=$((lines < 40 ? 40 : lines > ${BATCH:=300} ? BATCH : lines)) new "_${round}_"
+  split --lines=$((lines < 40 ? 40 : lines > BATCH ? BATCH : lines)) new "_${round}_"
   printf '%s\n' "_${round}_"* | each survey_batch
 done
 

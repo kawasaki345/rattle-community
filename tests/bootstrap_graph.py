@@ -24,7 +24,7 @@ class BootstrapTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name) / "rattle"
-        for file in ("bootstrap.sh", "bootstrap/steps.sh", "bazel/rust.bzl"):
+        for file in ("bootstrap.sh", "bootstrap/steps.sh", "bootstrap/assembly-limits.sh", "bazel/rust.bzl"):
             dest = self.root / file
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(RATTLE / file, dest)
