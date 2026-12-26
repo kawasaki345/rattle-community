@@ -323,3 +323,12 @@ F28 extensions before integration. F28-B also covers stale extra modules consume
 | F31-A · risk and acceptance | Independent acceptance and risk review. |
 
 F31-B extension from native captures. Also cover the exact inline spelling suggestions for none and some, reject mismatched or repeated suggestions. F31-L keeps plain and suggested headings paired with the same exact advice.
+
+## F32 · Explicit AnTT memory setting for source bootstrap
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F32-L · lead | Own rattle/bootstrap/steps.sh and docs/REGRESSION_TESTS.md. Opt-in RATTLE_BOOTSTRAP_ANTT_MIB=1..999999 on the top-level bootstrap runs Stage 1 through the existing single-worker AnTT wrapper even without a global job setting. Preserve smaller per-round limits and all proof flags. Reject malformed settings before cleanup. Explain that explicit sizes override AnTT's automatic default. |
+| F32-B · bench | Own tests/bootstrap_jobs.py. Test the top-level driver before cleanup and real exported wrapper in children. Include check, nf, parallel smaller and larger limits, final retry with no supplied room, memory-only and combined mode. Validate no option changes by default. |
+| F32-N · native | Read-only trace of Stage 1 check and nf invocations through the wrapper, final retry, and limitations of the AnTT default. |
+| F32-A · risk and acceptance | Independent reviews of implementation and evidence boundaries. |

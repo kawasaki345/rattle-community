@@ -150,3 +150,7 @@ Based on 47c72232c plus 71289ffb0 and 288d45706, upstream 3237c1496. [F23](../au
 # F30 and F31 handoff · 2026-12-26 UTC
 
 Based on 079a500cd, upstream 3237c1496. Run `bash tests/native_patterns.sh` with the [stated prerequisites](REGRESSION_TESTS.md#check-contract-patterns-and-import-diagnostics). See [F30 and F31](../audits/F30-F31.md) for app/rattle_diagnostics.py, host tests and native results. F14 is still in stage 1. F29 uses fresh copies of F23 with one Cargo job. Check image and relink equality separately before considering any new setting. No changes to F24 exchange.
+
+# F32 handoff · 2026-12-26 UTC
+
+Based on a03722882, upstream 3237c1496. See [F32](../audits/F32.md) for steps.sh, bootstrap_jobs.py, the memory guide and WSL installation check. Run `python3 -B tests/bootstrap_jobs.py -v`. F14 still uses its original settings. Check the independent fresh-cache backend run and the two F29 image builds. F33 will add an optional compiler projection to the v1 diagnostic format. The paired exchange remains at F24.

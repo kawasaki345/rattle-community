@@ -1,4 +1,4 @@
-# Modified by Rattle Community for graph checks and opt-in bounded parallelism.
+# Modified by Rattle Community for graph checks and optional resource settings.
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
@@ -20,13 +20,38 @@ image=build/cargo/$musl/release/image
 # The stage 1 driver launches independent processes, including through xargs.
 # Give each its own single AnTT worker instead of multiplying the two pools.
 bootstrap_antt() {
-  command antt "$@" -j 1
+  local args=("$@") i mib limit=${RATTLE_BOOTSTRAP_ANTT_MIB:-}
+  if [[ -n $limit ]]; then
+    # modules.sh supplies a process size for parallel nf jobs. Keep a
+    # smaller size, but cap the larger retries and cover serial calls too.
+    for ((i = 0; i < ${#args[@]}; i++)); do
+      [[ ${args[i]} = --process-memory ]] || continue
+      if [[ ! ${args[i+1]-} =~ ^([1-9][0-9]{0,9})(MiB|GiB)$ ]]; then
+        echo "error: invalid AnTT process size in bootstrap job" >&2
+        return 2
+      fi
+      mib=${BASH_REMATCH[1]}
+      if [[ ${BASH_REMATCH[2]} = GiB ]]; then mib=$((mib * 1024)); fi
+      if ((mib > limit)); then args[i+1]=${limit}MiB; fi
+      break
+    done
+    if ((i == ${#args[@]})); then args+=(--process-memory "${limit}MiB"); fi
+  fi
+  command antt "${args[@]}" -j 1
 }
 
 # Other tools source these functions without opting into bootstrap settings.
 bootstrap_jobs=
+antt_driver=
 cargo_jobs=()
 prepare_jobs() {
+  [[ -v RATTLE_BOOTSTRAP_JOBS || -v RATTLE_BOOTSTRAP_ANTT_MIB ]] || return 0
+  if [[ -v RATTLE_BOOTSTRAP_ANTT_MIB && ! $RATTLE_BOOTSTRAP_ANTT_MIB =~ ^[1-9][0-9]{0,5}$ ]]; then
+    echo "error: RATTLE_BOOTSTRAP_ANTT_MIB must be an integer from 1 to 999999 without leading zeros" >&2
+    return 2
+  fi
+  antt_driver=bootstrap_antt
+  export -f bootstrap_antt
   [[ -v RATTLE_BOOTSTRAP_JOBS ]] || return 0
   local var cap
   for var in RATTLE_BOOTSTRAP_JOBS JOBS CARGO_BUILD_JOBS; do
@@ -39,7 +64,6 @@ prepare_jobs() {
   cap=$bootstrap_jobs
   if ((${CARGO_BUILD_JOBS:-$cap} < cap)); then cap=$CARGO_BUILD_JOBS; fi
   cargo_jobs=(--jobs "$cap")
-  export -f bootstrap_antt
 }
 
 name() {
@@ -162,7 +186,7 @@ hash_logic() {
     done
 }
 
-# compile_with_antt OUTPUT. Each job takes up to 4 GiB.
+# compile_with_antt OUTPUT. Estimate about 4 GiB per worker for scheduling.
 compile_with_antt() {
   local crate dependency fit workers
   for crate in $(crates compiler/cli/bootstrap); do
@@ -174,7 +198,7 @@ compile_with_antt() {
   if [[ -n $bootstrap_jobs ]] && ((workers > bootstrap_jobs)); then
     workers=$bootstrap_jobs
   fi
-  ANTT=${bootstrap_jobs:+bootstrap_antt} \
+  ANTT=$antt_driver \
     JOBS=$workers WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
     reference/stage0/stage0.sh --unproved "$1.crates" "$1"
 }

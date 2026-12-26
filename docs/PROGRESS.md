@@ -111,3 +111,7 @@ Integrated two attributed changes and fixed nested field labels and large import
 ## F30 and F31 · Contract diagnostic coverage
 
 The native pattern script distinguishes the two compiler builds. Primary location extraction now handles seven known contract import hints, including the actual optional spelling suggestions. [Tests and limits](../audits/F30-F31.md) cover both compiler outcomes and converter refusals. The full source bootstrap and image memory experiment remain independent.
+
+## F32 · Stage 1 memory
+
+An explicit per-process setting covers checks and serial retries, preserving any smaller parallel limit. Real evaluation failed at 32 MiB and reproduced Mir0 at 4096. The backend check used some cached imports. See [the regression and limitations](../audits/F32.md). WSL also passed the native frontend suite after local F23 installation.

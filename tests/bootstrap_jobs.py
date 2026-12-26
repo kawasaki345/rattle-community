@@ -37,7 +37,7 @@ class BootstrapJobs(unittest.TestCase):
             shutil.copyfile(RATTLE / file, target)
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
-                    "RATTLE_BOOTSTRAP_LIGHT_ANTT"):
+                    "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB", "room"):
             self.env.pop(key, None)
 
     def shell(self, script, **env):
@@ -126,26 +126,100 @@ printf 'sample\\n' | xargs -I {} bash -ec '"$ANTT" nf {} value'
             path.write_text("#!/bin/bash\nset -eu\n" + body + "\n")
             path.chmod(0o755)
 
-    def test_light_antt_reject_before_cleanup(self):
+    def check_rejected_option(self, key, values):
         # If validation is skipped, stop immediately after the cleanup step.
         with (self.root / "bootstrap/steps.sh").open("a") as steps:
             steps.write("\ncrates() { :; }\nbuild_antt() { return 17; }\n")
         marker = self.root / "build/stage1/old"
         marker.parent.mkdir(parents=True)
         installed = self.root / "build/rattle"
-        for value in ("", "0", "2", "01", "yes", "1 ", "1\n"):
+        for value in values:
             for args in ([], ["build/rattle"]):
                 with self.subTest(value=value, args=args):
                     marker.touch()
                     installed.touch()
                     result = subprocess.run(
                         ["bash", "bootstrap.sh", *args], cwd=self.root, capture_output=True,
-                        env={**self.env, "RATTLE_BOOTSTRAP_LIGHT_ANTT": value}, timeout=5,
+                        env={**self.env, key: value}, timeout=5,
                     )
                     self.assertEqual(result.returncode, 2, result.stderr)
-                    self.assertIn(b"RATTLE_BOOTSTRAP_LIGHT_ANTT must", result.stderr)
+                    self.assertIn(key.encode() + b" must", result.stderr)
                     self.assertTrue(marker.exists())
                     self.assertTrue(installed.exists())
+
+    def test_light_antt_reject_before_cleanup(self):
+        self.check_rejected_option("RATTLE_BOOTSTRAP_LIGHT_ANTT", ("", "0", "2", "01", "yes", "1 ", "1\n"))
+
+    def test_antt_memory_reject_before_cleanup(self):
+        self.check_rejected_option("RATTLE_BOOTSTRAP_ANTT_MIB", (
+            "", "0", "01", "-1", "+1", " 1", "1 ", "1\n", "1MiB", "1+1", "1000000", "9" * 100,
+        ))
+
+    def test_antt_memory_in_stage_one_children(self):
+        # The real each/evaluate pipeline retries one failed job at 4 GiB,
+        # then 8 GiB, then without a per-round limit. Stub the driver and AnTT.
+        shutil.copyfile(RATTLE / "bootstrap/modules.sh", self.root / "bootstrap/modules.sh")
+        stage = self.root / "reference/stage0/stage0.sh"
+        stage.write_text(r"""#!/bin/bash
+set -euo pipefail
+source bootstrap/modules.sh
+echo "jobs $JOBS"
+mkdir -p "$WORK/src"
+cd "$WORK"
+export imports=$PWD/imports
+touch imports src/Lib.antt
+"$ANTT" check --step-limit 400000000000 --memory-limit 256GiB proof.antt
+evaluate_sample() { echo value | evaluate "$1" Type; }
+export -f evaluate_sample
+echo Sample | each evaluate_sample
+""")
+        stage.chmod(0o755)
+        antt = self.root / "build/cargo/release/antt"
+        antt.parent.mkdir(parents=True)
+        antt.write_text(r"""#!/bin/bash
+printf '%q ' "$@" >> trace
+echo >> trace
+if [[ $1 == nf && -n ${room:-} ]]; then echo partial; exit 17; fi
+echo result
+""")
+        antt.chmod(0o755)
+        for memory, jobs in ((None, None), (None, 4), (1, None), (5000, None), (5000, 4), (999999, 4)):
+            with self.subTest(memory=memory, jobs=jobs):
+                env = {"JOBS": "6", "CARGO_BUILD_JOBS": "3", "JOB_MEMORY": "4"}
+                if memory:
+                    env["RATTLE_BOOTSTRAP_ANTT_MIB"] = str(memory)
+                if jobs:
+                    env["RATTLE_BOOTSTRAP_JOBS"] = str(jobs)
+                output = f"build/stage-{memory}-{jobs}"
+                result = self.shell(
+                    'crates() { :; }\necho "cargo ${cargo_jobs[*]}"\ncompile_with_antt ' + output, **env,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn("cargo --jobs 3\n" if jobs else "cargo \n", result.stdout)
+                self.assertIn(f"jobs {jobs or 6}\n", result.stdout)
+                work = self.root / (output + ".work")
+                self.assertEqual((work / "Sample").read_bytes(), b"result\n")
+                trace = (work / "trace").read_text().splitlines()
+                self.assertEqual(len(trace), 4)
+                for index, room in enumerate((None, 4, 8, None)):
+                    args = shlex.split(trace[index])
+                    if memory or jobs:
+                        self.assertIn("-j", args)
+                        where = args.index("-j")
+                        self.assertEqual(args[where:where + 2], ["-j", "1"])
+                        del args[where:where + 2]
+                    limit = f"{room}GiB" if room else None
+                    if memory and (not room or memory < 1024 * room):
+                        limit = f"{memory}MiB"
+                    if limit:
+                        self.assertIn("--process-memory", args)
+                        where = args.index("--process-memory")
+                        self.assertEqual(args[where:where + 2], ["--process-memory", limit])
+                        del args[where:where + 2]
+                    limits = ["--step-limit", "400000000000", "--memory-limit", "256GiB"]
+                    expected = (["nf", "--whole", *limits, "src/StepSample.antt", "value"]
+                                if index else ["check", *limits, "proof.antt"])
+                    self.assertEqual(args, expected)
 
     def test_light_antt_driver(self):
         # Keep the driver's real build_antt and build_image functions.

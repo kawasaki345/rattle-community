@@ -39,6 +39,18 @@ The optional setting caps both Cargo builds, reference batches, source compilati
 
 This controls scheduling only. Threads inside rustc, LTO and a single large evaluation can still exceed the available memory. In particular the [reference driver](../rattle/reference/stage0/README.md) reports 17 GB to resolve std names even with one worker. The upstream full build calls for 32 GiB. An unfinished build or resource refusal gives no evidence of stage equality. Check the final recursive comparison and the installed file's digest. The resulting executable has the [upstream trust limitations](../rattle/bootstrap/README.md#what-is-trusted).
 
+### Choosing a Stage 1 AnTT process limit
+
+For the reference compilation launched by `rattle/bootstrap.sh` without a supplied compiler, set `RATTLE_BOOTSTRAP_ANTT_MIB` to a positive decimal MiB value from 1 to 999999 without leading zeros. Invalid values stop the driver before cleanup. For example, on a machine with room for two workers plus overhead, from rattle run
+
+```sh
+RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_SPLIT_MIR=1 RATTLE_BOOTSTRAP_ANTT_MIB=4096 ./bootstrap.sh
+```
+
+This sets `--process-memory` for each reference and assembly check and evaluation, including the last serial retry. A smaller explicit parallel evaluation limit still wins. Each AnTT process uses one worker. The memory option alone leaves the number of concurrent processes and Cargo jobs unchanged. It does not apply to a direct stage0.sh invocation, the Rust builds or subsequent Rattle stages.
+
+An explicit size replaces AnTT's automatic estimate and can raise it. Choose a value below the available memory per process and leave headroom for other workloads. AnTT samples resident memory on Linux, so short peaks can exceed the setting. It exits 3 on an observed overrun. The driver can retry the job or report another nonzero status. No verdict follows. The per-task memory and step limits are unchanged.
+
 ### Building the standalone checker with less compiler memory
 
 In a fresh disposable checkout with no prebuilt compiler, use
