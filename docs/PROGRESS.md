@@ -131,3 +131,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F29 · 2026-12-26 UTC
 
 [Static image comparison](../audits/F29.md) found a 5.34% lower largest rustc peak in one pair. The image and relinked compiler matched byte for byte. The trimmed run took longer. RATTLE_BOOTSTRAP_TRIM_IMAGE=1 is optional and only affects image construction.
+
+## F37 · 2026-12-26 UTC
+
+[AnTT core text](../audits/F37.md) now retains numeric level parameters in copied terms. Both numerical counterexamples failed the original independent read-back comparison. The revised package passed 510 checks.

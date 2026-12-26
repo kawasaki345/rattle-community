@@ -388,3 +388,30 @@ F29 implementation allocation after per-crate profiling. Publication depends on 
 | F29-L · lead | rattle/bootstrap.sh and docs/REGRESSION_TESTS.md. Add an optional RATTLE_BOOTSTRAP_TRIM_IMAGE=1 for build_image alone. Set Cargo's env.MALLOC_CONF default to narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0. Keep all release, link and proof options. Compare before adoption. |
 | F29-B · bench | tests/bootstrap_jobs.py only. Test rejected values before cleanup and inspect actual Cargo arguments with and without a job cap, with and without a supplied compiler and the light checker. Preserve the caller's Stage 0 environment and image isolation. |
 | F29-A · risk and acceptance | Independent review of the implementation and comparison boundary. |
+
+## F37 · Numeric AnTT level names
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F37-L · lead | Reproduce upstream #247 on a fresh Linux export. Compare ordinary and copied core text, validate read-back, run antt-text regressions and check related community work. |
+| F37-D · diagnostics | Own a Rust regression in antt/crates/antt-text/tests/numeric_levels.rs. Use existing helpers, independently test numeric, ordinary and mixed names and round-trip the type. No kernel or surface syntax changes. |
+| F37-N · native | Own minimal changes under antt/crates/antt-text/src only. Preserve ordinary names, surface emission and already written levels. Coordinate affected files before writing. |
+| F37-A · risk and acceptance | Independent review of the staged implementation. |
+
+## F38 · Pattern binding modes
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F38-L · lead | Local main compiler vs pinned Rust differential run for the documented or-pattern binding discrepancy. Require positive and negative controls and isolate the applicable dialect. |
+| F38-H · host | Read-only trace of declaration representation and proof impact. Identify the smallest safe implementation boundary with no weakened proof obligations. |
+| F38-B · bench | Read-only review of explicit and inferred pattern modes and Rust compatibility cases, including nested alternatives. |
+
+F38 implementation follows the differential run. The pinned Rust compiler compares written modifiers even when two inferred bindings have the same type and access.
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F38-L · lead | Own rattle/compiler/typeck/src/{tree.rt,checker/patterns/bindings.rt,message.rt}, rattle/tests/errors/messages/reasons.stderr and rattle/tests/dialect/README.md. Remember explicit ref separately from temporary lifetime and inferred access. Preserve variable typing and proof obligations. Require the old diagnostic control, native tests, compiler comparisons and check the affected theorem. |
+| F38-B · bench | Own tests/native_bindings.sh only. Test both dialects and orders with main compiler and matching interfaces. Cover matching explicit and differing implicit modes, nested alternatives, shared and mutable borrowing. Require exact refusal and no artifact. |
+| F38-A · risk and acceptance | Independent review. |
+
+F37-L also owns .github/workflows/native-antt.yml for the numeric regression and the existing core printer comparison. F38-L takes over tests/native_bindings.sh after bench's handoff to add the independent lifetime control proposed in risk review.

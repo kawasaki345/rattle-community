@@ -39,6 +39,11 @@ jobs:
       - name: Test term traces and resource handling
         working-directory: antt
         run: cargo test --locked -p antt-terms -p antt-meter
+      - name: Compare core text printers and recheck numeric level names
+        working-directory: antt
+        run: |
+          cargo test --locked -p antt-text --test numeric_levels
+          cargo test --locked -p antt --test the_copy_prints_what_the_plain_printer_prints
       - name: Check arithmetic proofs and refusals
         working-directory: antt
         run: cargo test --locked -p antt --test omega --test search_omega

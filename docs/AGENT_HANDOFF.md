@@ -170,3 +170,7 @@ Based on 6111aa8aa, upstream 3237c1496. The [F35 check](../audits/F35.md) covers
 ## F29 handoff · 2026-12-26 UTC
 
 Based on 3d0277f73, upstream 3237c1496. See [F29](../audits/F29.md) for rattle/bootstrap.sh and tests/bootstrap_jobs.py. Run `python3 -B tests/bootstrap_jobs.py -v`. F14 continues on its initial source tree. F36 will measure standalone allocation separately. The local compiler remains F34. F24 and F33 exchange are unchanged.
+
+## F37 handoff · 2026-12-26 UTC
+
+Based on 160c3f30b, upstream 3237c1496. Run `cd antt && cargo test --locked -p antt-text`. Check the native workflow for the separate printer comparison. See [F37](../audits/F37.md) for the two Rust files and workflow change. F14 continues separately, F36 is queued and F38 is checking an or-pattern regression against the main compiler. The installed compiler remains F34 and predates the new core printer. Exchange stays at F24 and F33.
