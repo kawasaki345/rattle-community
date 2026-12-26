@@ -14,6 +14,21 @@ import sys
 _MAX_BYTES = 8 * 1024 * 1024
 _MAX_ERRORS = 100  # limits::MAX_PRINTED_ERRORS
 _LOCATION = re.compile(r"([^:]+):([1-9][0-9]{0,9}):([1-9][0-9]{0,9})")
+# contracts/names.rt supplies this continuation only for known imports.
+_IMPORT_ADVICE = {
+    f"error: `{name}` is not in scope{suffix}":
+        f"    import it by `from {module} use {name}`, which source puts in `ghost {{ .. }};`"
+    for module, names in (
+        ("native.List", ("get_elem?", "replicate", "set")),
+        ("std.List", ("map",)),
+        ("std.Option", ("none", "some")),
+        ("Prim.Native.Nat", ("suc",)),
+    )
+    for name in names
+    for suffix in (
+        ("", f"; did you mean `{name.capitalize()}`?") if module == "std.Option" else ("",)
+    )
+}
 _NOTES = (
     "note: in the macro call at ",
     "note: the borrow is at ",
@@ -54,6 +69,8 @@ def _primary(block):
     if not lines[0].startswith("error: ") or not lines[0][7:].strip():
         raise ValueError("expected error")
     primary = _excerpt(lines, 1)
+    if len(lines) == 6 and _IMPORT_ADVICE.get(lines[0]) == lines[5]:
+        return primary
     index = 5
     # Only macro expansions can repeat. Other notes occur at most once, in order.
     for note in _NOTES:

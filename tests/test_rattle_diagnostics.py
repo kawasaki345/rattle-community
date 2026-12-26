@@ -36,6 +36,15 @@ SUGGESTION = "note: you may mean `private::Name` or `another::Name`\n"
 SINGLE = FIRST + "\nfound 1 error\n"
 EXPECTED = {"count": 1, "diagnostics": [{"line": 7, "column": 3}]}
 
+IMPORT_ERROR = """\
+error: `map` is not in scope
+ --> main.rt:1:36
+  |
+1 | fn main() -> u8 ensures { result ≡ map } { 7 }
+  |                                    ^^^
+"""
+IMPORT_ADVICE = "    import it by `from std.List use map`, which source puts in `ghost { .. };`\n"
+
 
 class RattleDiagnosticsTests(unittest.TestCase):
     def test_upstream_golden_locations(self):
@@ -72,6 +81,55 @@ class RattleDiagnosticsTests(unittest.TestCase):
         })
         self.assertEqual(parse(SINGLE.replace("\n", "\r\n")), EXPECTED)
         self.assertEqual(parse(SINGLE.replace("αβsecret", "αβ").replace("^^^^^^", "^")), EXPECTED)
+
+    def test_missing_contract_imports(self):
+        expected = {"count": 1, "diagnostics": [{"line": 1, "column": 36}]}
+        for name, module in (
+            ("map", "std.List"), ("get_elem?", "native.List"), ("replicate", "native.List"),
+            ("set", "native.List"), ("none", "std.Option"), ("some", "std.Option"),
+            ("suc", "Prim.Native.Nat"),
+        ):
+            with self.subTest(name=name):
+                error = IMPORT_ERROR.replace("map", name).replace("^^^", "^" * len(name))
+                advice = IMPORT_ADVICE.replace("std.List", module).replace("map", name)
+                self.assertEqual(parse(error + "\nfound 1 error\n"), expected)
+                self.assertEqual(parse(error + advice + "\nfound 1 error\n"), expected)
+
+    def test_option_import_spelling_suggestions(self):
+        expected = {"count": 1, "diagnostics": [{"line": 1, "column": 36}]}
+        for name, suggestion, other in (("none", "None", "Some"), ("some", "Some", "None")):
+            error = IMPORT_ERROR.replace("map", name).replace("^^^", "^^^^")
+            advice = IMPORT_ADVICE.replace("std.List use map", f"std.Option use {name}")
+            suffix = f"; did you mean `{suggestion}`?"
+            report = error.replace("scope", "scope" + suffix) + advice + "\nfound 1 error\n"
+            with self.subTest(name=name):
+                self.assertEqual(parse(report), expected)
+            for bad in (report.replace(suggestion, name), report.replace(suggestion, suggestion.upper()),
+                        report.replace(suggestion, other), report.replace(suffix, suffix * 2),
+                        report.replace(f"use {name}", f"use {other.lower()}")):
+                with self.subTest(bad=bad), self.assertRaises(ValueError):
+                    parse(bad)
+
+    def test_reject_malformed_import_advice(self):
+        error, advice = IMPORT_ERROR, IMPORT_ADVICE
+        for bad in (
+            error.replace("map", "set") + advice.replace("std.List use map", "native.List use replicate"),
+            error + advice.replace("std.List", "native.List"),
+            (error + advice).replace("map", "bad"),
+            error.replace("error: ", "error: extra ") + advice,
+            error.replace("scope", "scope here") + advice,
+            error.replace("scope", "scope; did you mean `Map`?") + advice,
+            error + advice[1:], error + " " + advice,
+            error + advice.replace("import it by", "import by"),
+            error + advice.replace("..", "extra"),
+            error + advice * 2, error + advice + "    extra\n",
+            error + NOTE + advice, error + advice + NOTE,
+            error + SUGGESTION + advice, error + advice + SUGGESTION,
+            error.replace(" -->", advice + " -->"),
+            FIRST + advice,
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                parse(bad + "\nfound 1 error\n")
 
     def test_no_guessing_from_source_or_repeated_positions(self):
         source = FIRST.replace("αβsecret", " --> hidden.rt:11:13 error: found 5 errors")

@@ -112,6 +112,18 @@ The converter accepts one trusted, complete main frontend stderr file in UTF-8, 
 
 The native test requires the Linux build/rattle and matching core and std interface pairs from build/stage5. Set RATTLE_ROOT to the trusted rattle/ tree when it is outside this checkout. The test compiles the linked low fixture and checks each of the 286 frontend refusals against upstream stderr, including two unlocated module errors. A Windows checkout under WSL may contain five Git link placeholders. For those exact relative links the test reads the corresponding tracked files in third_party/rust. This accommodation applies only to the fixture run. Full builds require actual symlinks.
 
+### Check contract patterns and import diagnostics
+
+On Linux, use a trusted compiler with the F23 facade and matching Bazel logic. From the rattle directory run `bazel build --jobs=1 --output_groups=hashes //bazel:logic` to generate the hashes. From the repository root run
+
+```sh
+bash tests/native_patterns.sh
+```
+
+Set RATTLE_ROOT to the trusted rattle directory and RATTLE to its matching executable if they are elsewhere. The test uses separate temporary directories and runs the contracts step untracked with one thread. It checks four successful outputs and seven refusals with no output, the expected error and a single primary location. Columns count characters. The macro example points to the invocation. No proof verdict is requested.
+
+The location converter also recognizes missing contract imports for get_elem?, replicate, set, map, none, some and suc. It pairs the exact error heading with the expected module and name in a single advice line, including the observed None and Some spelling hints. Unsupported continuation layouts still fail conversion.
+
 ### Read theorem goal diagnostics
 
 For [issue 1746](https://github.com/anthropics/rattle/issues/1746), add `--goals-json` to a direct `rattle theorem` invocation. Keep all existing inputs, including `--output`. Capture stdout separately from stderr. When the theorem checker returns errors, stdout contains one JSON object. The ordinary diagnostic remains on stderr. A failed proof still exits with an error.

@@ -295,3 +295,31 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F28-A · risk and acceptance | Independent reviews before publication. |
 
 F28 extensions before integration. F28-B also covers stale extra modules consumed by the two later globs, empty raw results and empty generated modules. F28-L documents the trusted WORK boundary in docs/REGRESSION_TESTS.md.
+
+## F29 · Static image memory investigation
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F29-N · native | Read-only audit of static image reproducibility, release flags, bootstrap and manifest identity checks. Identify a bounded local experiment without weakening checks or changing the default artifact. |
+| F29-M · metrics | Read-only review of memory cost attribution, applicable existing measurements and experiment controls for isolated image builds. |
+| F29-L · lead | Own disposable Linux image experiments, monitor concurrent workloads, compare outputs and verification requirements. Keep diagnostic builds separate from official artifacts. |
+| F29-A · risk and acceptance | Independent review of any proposed revision. |
+
+## F30 · Native contract diagnostics regression
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F30-D · diagnostics | Own tests/native_patterns.sh only. Turn the eleven F23 public examples into an opt-in native regression against an explicit trusted compiler and logic tree. Verify exact exit status, output presence, error kind and extracted location. Avoid full proof claims. |
+| F30-B · bench | Read-only review of the location extractor against contract diagnostics and potential column pitfalls. |
+| F30-L · lead | Verify fixture on both compiler builds and document prerequisites in docs/REGRESSION_TESTS.md. |
+| F30-A · risk and acceptance | Independent acceptance and risk review. |
+
+## F31 · Location extraction for missing contract imports
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F31-B · bench | Own tests/test_rattle_diagnostics.py only. Add real-shaped import suggestions for the seven known mappings and fail closed on mismatched names, modules, prefixes, mixed notes, extra or reordered lines and unknown names. |
+| F31-L · lead | Own app/rattle_diagnostics.py and docs/REGRESSION_TESTS.md after F30 edits. Reproduce with native contracts, support only the exact known suggestions and retain the output schema. |
+| F31-A · risk and acceptance | Independent acceptance and risk review. |
+
+F31-B extension from native captures. Also cover the exact inline spelling suggestions for none and some, reject mismatched or repeated suggestions. F31-L keeps plain and suggested headings paired with the same exact advice.

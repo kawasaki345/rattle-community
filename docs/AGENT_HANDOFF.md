@@ -146,3 +146,7 @@ Based on 78bfd81d0, upstream 3237c1496. See [F28](../audits/F28.md) for stage0.s
 # F23 handoff · 2026-12-26 UTC
 
 Based on 47c72232c plus 71289ffb0 and 288d45706, upstream 3237c1496. [F23](../audits/F23.md) records the facade, tests, threat model, skill and attribution changes. Run `bazel test --jobs=1 //compiler/antt-facade:all` from rattle. Rebuild the static image before testing contracts. F14 uses earlier sources and must finish independently. F29 compares image memory in separate copies. F30 packages the contract cases. Exchange remains at F24.
+
+# F30 and F31 handoff · 2026-12-26 UTC
+
+Based on 079a500cd, upstream 3237c1496. Run `bash tests/native_patterns.sh` with the [stated prerequisites](REGRESSION_TESTS.md#check-contract-patterns-and-import-diagnostics). See [F30 and F31](../audits/F30-F31.md) for app/rattle_diagnostics.py, host tests and native results. F14 is still in stage 1. F29 uses fresh copies of F23 with one Cargo job. Check image and relink equality separately before considering any new setting. No changes to F24 exchange.

@@ -107,3 +107,7 @@ Both planners now check retained translation steps before starting any translati
 ## F23 · Contract patterns
 
 Integrated two attributed changes and fixed nested field labels and large imports. The [native comparison](../audits/F23.md) covers 13 facade targets, the upstream refusals target, eleven paired contracts and the 286 frontend fixtures. The final assertion formatting rerun executed check_test and reused twelve cached passes. These results use a relinked compiler. F14 remains a separate source build.
+
+## F30 and F31 · Contract diagnostic coverage
+
+The native pattern script distinguishes the two compiler builds. Primary location extraction now handles seven known contract import hints, including the actual optional spelling suggestions. [Tests and limits](../audits/F30-F31.md) cover both compiler outcomes and converter refusals. The full source bootstrap and image memory experiment remain independent.
