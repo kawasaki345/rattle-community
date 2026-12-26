@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to report goal names and source lines.
 
 //! Answers a function's goals one at a time, from `proofs/` or by a tactic.
 
@@ -25,8 +26,8 @@ struct Tried {
     key: Location,
     known_text: String,
     text: String,
-    /// Its name and whether it takes a record, unless `proofs/` or the generator has its answer.
-    open: Option<(String, bool)>,
+    /// Whether it takes a record, unless `proofs/` or the generator has its answer.
+    open: Option<bool>,
     /// antt's reason, once the call has failed.
     refusal: Option<String>,
     /// Whether antt found no tactic for the call.
@@ -38,6 +39,8 @@ struct Attempt {
     name: Name,
     location: Location,
     given_text: String,
+    /// All fields in the function's report, in order. When tried individually, one per call or answer.
+    reported: Vec<(String, Option<usize>)>,
     goals: Vec<Tried>,
     /// A static has none.
     skeleton: Option<Skeleton>,
@@ -119,9 +122,11 @@ impl Answers {
         self.calls.set_signature(plan.signature_of(id));
 
         let (opaque, mut goals) = (plan.opaque_below(id), Vec::new());
+        let mut reported = Vec::new();
         for it in std::mem::replace(&mut proof.each_goal, Vec::new()) {
             let Goal {
                 name: goal,
+                line,
                 claim,
                 has_record,
                 by_default,
@@ -141,6 +146,7 @@ impl Answers {
                 claim,
                 Some(location),
             );
+            reported.push((goal.clone(), line));
             if is_whole || !is_proved {
                 continue;
             }
@@ -154,7 +160,7 @@ impl Answers {
                 }
 
                 if by_default.is_none() {
-                    open = Some((goal.clone(), has_record));
+                    open = Some(has_record);
                 }
 
                 let mut call = match take_shared(&mut proof.shared_goals, &goal) {
@@ -195,6 +201,7 @@ impl Answers {
             name: Name::new(name),
             location,
             given_text: proof.given_text.clone(),
+            reported,
             goals,
             skeleton: Some(Skeleton::of(function, proof)),
         });
@@ -247,6 +254,7 @@ impl Answers {
             name: Name::new(&answer),
             location,
             given_text: String::new(),
+            reported: Vec::new(),
             goals,
             skeleton: None,
         });
@@ -276,7 +284,18 @@ impl Answers {
         for attempt in &self.attempts {
             let left = attempt.goals_left();
             if !left.is_empty() {
-                explained.push(Error::TacticFailed(attempt.location, attempt.name.clone(), left));
+                let mut refused = Vec::new();
+                for (goal, entry) in attempt.goals.iter().zip(attempt.reported.iter()) {
+                    if goal.refusal.is_some() {
+                        refused.push((entry.0.clone(), entry.1));
+                    }
+                }
+                explained.push(Error::TacticFailed(
+                    attempt.location,
+                    attempt.name.clone(),
+                    left,
+                    refused,
+                ));
             }
         }
         for attempt in &self.shared_attempts {
@@ -333,8 +352,16 @@ impl Answers {
     #[never_panics]
     pub fn add_skeletons(&self, errors: &mut [Error], plan: &Plan<'_>, hiding: &Hiding) {
         for error in errors {
+            if let Error::Unanswered(location, name, _, reported) = error {
+                for attempt in &self.attempts {
+                    if attempt.name == *name && attempt.location == *location {
+                        *reported = attempt.reported.clone();
+                        break;
+                    }
+                }
+            }
             match error {
-                Error::Unanswered(_, name, text) | Error::TacticFailed(_, name, text) => {
+                Error::Unanswered(_, name, text, _) | Error::TacticFailed(_, name, text, _) => {
                     for attempt in &self.attempts {
                         if attempt.name == *name {
                             text.push_str(&attempt.skeletons(plan, hiding, &self.marks));
@@ -434,7 +461,7 @@ impl Attempt {
         };
         let (mut unpromised, mut first) = (Vec::new(), None);
         for open in self.open_goals() {
-            match skeleton.unpromised(&open.0) {
+            match skeleton.unpromised(open.0) {
                 Some(it) => unpromised.push(it),
                 None => first = first.or(Some(open)),
             }
@@ -457,17 +484,18 @@ impl Attempt {
                 "each other"
             };
             text.push_str(&format!("answer {each} goal in proofs/, like this:\n"));
-            text.push_str(&skeleton.answer(plan, hiding, goal, *has_record));
+            text.push_str(&skeleton.answer(plan, hiding, goal, has_record));
         }
         text
     }
 
     /// With no tactic, none is refused.
     #[never_panics]
-    fn open_goals(&self) -> Vec<&(String, bool)> {
+    fn open_goals(&self) -> Vec<(&str, bool)> {
         let (mut all, mut refused) = (Vec::new(), Vec::new());
-        for goal in &self.goals {
-            if let Some(open) = &goal.open {
+        for (goal, entry) in self.goals.iter().zip(self.reported.iter()) {
+            if let Some(has_record) = goal.open {
+                let open = (entry.0.as_str(), has_record);
                 all.push(open);
                 if goal.refusal.is_some() {
                     refused.push(open);

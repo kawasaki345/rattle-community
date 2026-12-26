@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to report goal names and source lines.
 
 //! Has the generator prove each function that it can, from the author's answers.
 
@@ -611,6 +612,7 @@ pub fn explain(errors: Vec<Error>, debts: &[Debt]) -> Vec<Error> {
                     debt.location,
                     debt.name.clone(),
                     goals.clone(),
+                    Vec::new(),
                 ),
                 Owed::Mending(statement, what) => Error::GeneratorBug(
                     *statement,

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to report goal names and source lines.
 
 //! Why a step failed.
 
@@ -53,10 +54,10 @@ pub enum Error {
     Unsupported(Location, Name, &'static str),
     /// A statement has to be proved by hand. The text says why, and how.
     NoRule(Location, String),
-    /// A function has goals, given as text, and no answers.
-    Unanswered(Location, Name, String),
-    /// A function's tactic leaves these goals, given as text.
-    TacticFailed(Location, Name, String),
+    /// All goals in the report, even if the author has answered some of them.
+    Unanswered(Location, Name, String, Vec<(String, Option<usize>)>),
+    /// Only the goals that the tactic failed to prove.
+    TacticFailed(Location, Name, String, Vec<(String, Option<usize>)>),
     /// `proofs/Invariants.antt` doesn't say what this thread local owns.
     UndescribedThreadLocal(Location, Name),
     /// This static's or thread local's description doesn't compute to its type and first value.

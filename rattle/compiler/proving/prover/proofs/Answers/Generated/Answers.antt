@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by Rattle Community to follow the iterator after collecting refused goals.
 
 from RattleGenerated.Prelude use ThisTarget
 mod Answers {𝓁} ⦃this_target : ThisTarget⦄ where
@@ -31,9 +32,9 @@ pub generated-answers-impl-Answers-explain-loop-attempt-2-preserved :
     goal.generated-answers-impl-Answers-explain-loop-attempt-2-preserved-goal
 generated-answers-impl-Answers-explain-loop-attempt-2-preserved known =
     let attempt-2-loop = known.loop-attempt-2.invariant in
-    let attempt-2-steps : known.loop-attempt-2.attempt-iterator ≡ known.in-Some-next-2.field-0.now
+    let attempt-2-steps : known.loop-attempt-2.attempt-iterator ≡ known.in-Some-next-3.field-0.now
           ∷ known.borrow-next-3.new =
-      rw known.in-Some-next-2.is at known.next-3.ensures.value.lower in
+      rw known.in-Some-next-3.is at known.next-3.ensures.value.lower in
     loops.counted_step attempt-2-loop attempt-2-steps grind_qf
 
 pub generated-answers-impl-Attempt-goals_left-loop-goal-preserved :

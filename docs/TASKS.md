@@ -132,3 +132,30 @@ Read-only investigation of [issue 1746](https://github.com/anthropics/rattle/iss
 | F11-H · host | app/doctor.py and tests/test_doctor.py only. Add an inventory-only bazel_default_compiler entry with on_path, path, input_file and executable. Keep existing strict semantics. Cover PATH only, local only, both, neither, links, directories, permissions and no tool execution. |
 | F11-L · lead | Check the default Bazel label and input in isolated Linux, compare the host report, update usage and audit records. Evaluate open-goal evidence separately. |
 | F11-A · acceptance and risk | Independent reviews of the staged discovery change and evidence after H and L. |
+
+## F12 · Structured theorem diagnostics · revision 1
+
+Follow-up to the F11 open-goal investigation and [issue 1746](https://github.com/anthropics/rattle/issues/1746). No changes to theorem statements, proof search, accepted inputs to the checker, default messages or status codes.
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F12-D · diagnostics | Only rattle/compiler/proving/{proof-terms,prover}/src. Pass each goal name and optional source line alongside the two corresponding errors. Unanswered groups list goals in the diagnostic, including any already answered. Tactic failure groups list only refused goals. Preserve order and the text renderer. |
+| F12-N · native | Only tests/native_goals.sh and a dedicated test helper if needed. Exercise the theorem JSON flag in isolation, preserving output status, ordinary diagnostics, macro and loop locations, 100-error text cutoff, successful and non-theorem controls. |
+| F12-H · host | Only rattle/compiler/cli/src/arguments.rt. Accept --goals-json only for theorem, default off. Preserve other flags, help and checks. Check all Arguments constructors. |
+| F12-L · lead | rattle/compiler/cli/rattle/src, integration, builds, diagnostics documentation and audits. Render the versioned report on standard output for theorem checker errors only. Check default behavior, successful proofs, negative controls and upstream regressions. |
+| F12-A · acceptance and risk | Independently audit the staged implementation, diagnostic semantics, escaping, failure handling, resource use and verification evidence. |
+
+## F13 · Proof worker memory · revision 1
+
+The F12 core proof reported memory pressure with 12 workers despite Bazel action concurrency of two. Investigate and test a lower worker ceiling while keeping every proof action and all reservations. Scope excludes bootstrap and compilation flags.
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F13-L · lead | rattle/bazel/proofs.bzl, CI, documentation and audits. Add an optional --define rattle_proof_threads=N ceiling for proof actions. Keep the default arguments and resource reservations. Collect action and proof evidence with the real compiler. |
+| F13-B · bench | tests/proof_threads.py only. Use Bazel aquery to compare real proof action arguments and reservations before and after lowering the ceiling. Include a larger ceiling and invalid input. No compilation required. |
+| F13-M · metrics | Read-only review of worker handling, cache keys, budgets and a measurement method for comparing a proof at different thread counts. |
+| F13-A · acceptance and risk | Two independent reviews of worker selection, native results, execution requirements and verification scope. |
+
+### F12 · Proof compatibility investigation
+
+F12-D checks the new loop against the explicit generated-answers-impl-Answers-explain invariant and the iterator fields in the existing proof, read only. F12-L runs the compiler's theorem checks, owns any corresponding updates under rattle/compiler/proving/prover/proofs and assumes ownership of the completed source files if needed. Preserve all statements, checked obligations and trust settings. Repeat both reviews on any change.

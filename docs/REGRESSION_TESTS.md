@@ -58,6 +58,38 @@ The converter accepts one trusted, complete main frontend stderr file in UTF-8, 
 
 The native test requires the Linux build/rattle and matching core and std interface pairs from build/stage5. Set RATTLE_ROOT to the trusted rattle/ tree when it is outside this checkout. The test compiles the linked low fixture and checks each of the 286 frontend refusals against upstream stderr, including two unlocated module errors. A Windows checkout under WSL may contain five Git link placeholders. For those exact relative links the test reads the corresponding tracked files in third_party/rust. This accommodation applies only to the fixture run. Full builds require actual symlinks.
 
+### Read theorem goal diagnostics
+
+For [issue 1746](https://github.com/anthropics/rattle/issues/1746), add `--goals-json` to a direct `rattle theorem` invocation. Keep all existing inputs, including `--output`. Capture stdout separately from stderr. When the theorem checker returns errors, stdout contains one JSON object. The ordinary diagnostic remains on stderr. A failed proof still exits with an error.
+
+```json
+{
+  "schema": 1,
+  "error_count": 1,
+  "groups": [
+    {
+      "kind": "tactic_failed",
+      "function": "f",
+      "goals": [{"name": "overflow_add-result", "line": 3}]
+    }
+  ]
+}
+```
+
+* `error_count` counts all errors from the checker, including those without goal groups. The text renderer shows up to 100 errors. The JSON includes groups beyond that cutoff.
+* A `tactic_failed` group lists only refused goals. An `unanswered` group lists the goals displayed for the function, which can include some already answered. An empty group list does not indicate success.
+* `line` is the goal's one-based source line when known, otherwise null. It can differ from the function header. Names can change across edits. Treat names and locations as local to that run.
+* Success and failures before theorem checking produce no goal report. Always check exit status and keep stderr. A trial can succeed without writing a theorem. Keep reports for private code local.
+
+From a complete Linux checkout with the matching compiler and Bazel dependencies, run
+
+```sh
+(cd rattle && bazel test --jobs=2 //tests/runner/stack:stack_test)
+bash tests/native_goals.sh
+```
+
+The native test checks both diagnostic kinds, macro locations, the text cutoff, a checker refusal without goals, a successful theorem, a frontend error and an invalid step. It compares the default stderr with the flagged run and checks a trial. Linux systems with /dev/full also exercise an output failure.
+
 ### Missing contracts in the typing step
 
 Use a disposable Linux checkout with a trusted, matching compiler in rattle/build/rattle and the pinned Bazel. Build the checked library outputs before running the test. From the repository root run

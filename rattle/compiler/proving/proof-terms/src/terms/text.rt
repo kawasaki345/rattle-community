@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to report goal names and source lines.
 
 //! Goals as text, for their author. Nothing reads it back.
 
@@ -141,7 +142,8 @@ impl<'a> Builder<'a> {
                 claim = inside;
             }
 
-            let line = self.line_text(goal.point)?;
+            let source_line = self.source_line(goal.point)?;
+            let line = line_suffix(source_line);
             let mut hint = match &goal.known {
                 Some(_) => self.passed_guard_text(&x.text(name.name))?,
                 None => self.bound_text(&x.text(name.name)),
@@ -165,6 +167,7 @@ impl<'a> Builder<'a> {
             };
             goals.push(Goal {
                 name: x.text(name.name),
+                line: source_line,
                 claim: exported,
                 has_record: claim != whole,
                 by_default,
@@ -196,6 +199,10 @@ impl<'a> Builder<'a> {
     }
 
     pub(crate) fn line_text(&self, point: Point<'a>) -> Result<String, Unsupported> {
+        Ok(line_suffix(self.source_line(point)?))
+    }
+
+    fn source_line(&self, point: Point<'a>) -> Result<Option<usize>, Unsupported> {
         // A derived function's statements have no place.
         let span = self.function.site(point).span();
         match self.written {
@@ -207,9 +214,9 @@ impl<'a> Builder<'a> {
                     )?),
                     _ => 0,
                 };
-                Ok(format!(", line {}", it.line_below(span, below)))
+                Ok(Some(it.line_below(span, below)))
             }
-            _ => Ok(String::new()),
+            _ => Ok(None),
         }
     }
 
@@ -451,6 +458,13 @@ pub(crate) fn mentions(text: &str, name: &str) -> bool {
         }
     }
     word.as_str() == name
+}
+
+fn line_suffix(line: Option<usize>) -> String {
+    match line {
+        Some(number) => format!(", line {number}"),
+        None => String::new(),
+    }
 }
 
 /// The return at a body's end has the whole body as its place. This finds where the last expression ends.

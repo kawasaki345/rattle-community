@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to report goal names and source lines.
 
 //! Builds a function's goals, and the term that proves the function from them.
 //!
@@ -161,6 +162,8 @@ impl Unsupported {
 #[derive(Drop)]
 pub struct Goal {
     pub name: String,
+    /// The source line shown for this goal, if it has one.
+    pub line: Option<usize>,
     /// Its type, for any of the function's generics and ghosts.
     pub claim: Term,
     /// Whether it takes a record of what is known.

@@ -1,12 +1,13 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Rattle Community to explain possible gaps in typing inputs.
+// Modified by Rattle Community for typing input hints and theorem goal reports.
 
 //! What each proving step reads and writes.
 
 ghost { from Rattle.antt.specs.Panics use AnttMayPanic };
 
 mod beside;
+mod goals;
 
 use crate::axioms;
 use crate::ids::{Ids, StoredIds};
@@ -379,12 +380,19 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
             },
             arguments.limits.max_type_depth(),
             pool,
-        )
-        .map_err(
-            |errors|
-                panics_only_if { ⊥ }
-            { sources.render(&errors) },
         );
+    if arguments.goals_json
+        && let Err(errors) = &proved
+        && let Err(reason) = goals::write_report(errors)
+    {
+        let original = sources.render(errors);
+        return Err(format!("{original}\nerror: can't write the goal report: {reason}"));
+    }
+    let proved = proved.map_err(
+        |errors|
+            panics_only_if { ⊥ }
+        { sources.render(&errors) },
+    );
 
     // The process is about to exit, so freeing these would only waste time.
     std::mem::forget(sources);

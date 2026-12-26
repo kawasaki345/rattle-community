@@ -84,3 +84,9 @@ Continue [issue 1746](https://github.com/anthropics/rattle/issues/1746). The def
 Unreleased on community/foundation, based on f250c2374. Inspect `git status -sb`, `git diff --stat f250c2374..HEAD` and hosted jobs. See [F11](../audits/F11.md) for the README, app/doctor.py and tests/test_doctor.py. Run `python -B app/doctor.py` from the root. The inventory leaves tool trust and binary compatibility to the caller. No proof or exchange format changes.
 
 Continue isolated compiler tests for issue 1746. Compare the original human-readable message and new structured output for both failure modes. Keep checking status, theorem output and truncation independently. The original compiler passed `cd rattle && bazel test --jobs=1 //tests/prover:printing_test //tests/prover:advice_test`.
+
+# F12 handoff · 2026-12-26 UTC
+
+Based on c1a8586e8, upstream 3237c1496. Check `git status -sb`, `git diff --stat c1a8586e8..HEAD` and hosted jobs. [F12](../audits/F12.md) covers the CLI, goal data, two proof files and tests/native_goals.sh. Use `bash tests/native_goals.sh` with a matching Linux compiler and Bazel library outputs. The desktop Linux compiler and four interfaces are local only. Run `python3 -B -m unittest discover -s tests -p native_rattle.py -v` from the root. Keep the paired proof case private. The single-marker exchange protocol is unchanged.
+
+Do not overlap a compiler theorem with a separate large library proof on the 12 GiB builder. Inspect the single-worker proof_terms action and the independent bootstrap before scheduling more heavy jobs. The final compiler verdict is still open.

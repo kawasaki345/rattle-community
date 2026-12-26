@@ -53,3 +53,7 @@ The [zero divisor fix](../audits/F10.md) derives factor equalities for omega. Al
 ## F11 · 2026-12-26 UTC
 
 The environment report now distinguishes a Rattle executable on PATH from Bazel's default compiler input. A [disposable Linux reproduction](../audits/F11.md) confirmed the missing input and byte-identical output after supplying the file. The strict inventory and AnTT profiles keep their original semantics. No release.
+
+## F12 · 2026-12-26 UTC
+
+Both community jobs and the native workflow passed on c1a8586e8. The main compiler now offers [goal diagnostics](REGRESSION_TESTS.md#read-theorem-goal-diagnostics) on theorem errors. A new loop required [two hand proof edits](../audits/F12.md). The original proof was rejected, then the actual prover test passed. The CLI test, 292 selected Bazel regressions and 286 desktop negative fixtures passed. Two optimized 837-file trees matched. This compiler still links the earlier AnTT image. No release.

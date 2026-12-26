@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by Rattle Community to account for the loop collecting refused goals.
 
 from RattleGenerated.Prelude use ThisTarget
 mod Answers {𝓁} ⦃this_target : ThisTarget⦄ where
@@ -26,6 +27,7 @@ generated-answers-impl-Answers-explain = record {
   loop-error = λ now. Unit;
   loop-attempt =
       λ now. loops.Counted now.attempt-iterator-initial now.attempt-iterator λ attempt-index. Unit;
+  loop-goal = λ now. Unit;
   loop-attempt-2 = λ now.
       loops.Counted now.attempt-iterator-initial now.attempt-iterator λ attempt-2-index. Unit;
 }

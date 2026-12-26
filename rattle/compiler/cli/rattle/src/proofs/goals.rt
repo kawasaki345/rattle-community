@@ -1,0 +1,65 @@
+//! Optional, machine-readable groups from the theorem checker's final errors.
+//! An unanswered function lists the goals in its diagnostic. It can have partial answers.
+
+use prover::Error;
+use std::io::{self, Write};
+
+#[never_panics]
+fn quoted(out: &mut String, value: &str) {
+    out.push('"');
+    for c in value.chars() {
+        match c {
+            '"' => out.push_str("\\\""),
+            '\\' => out.push_str("\\\\"),
+            '\0'..='\u{1f}' => out.push_str(&format!("\\u{:04x}", c as u32)),
+            _ => out.push(c),
+        }
+    }
+    out.push('"');
+}
+
+#[never_panics]
+fn report(errors: &[Error]) -> String {
+    let mut out = String::from("{\"schema\":1,\"error_count\":");
+    out.push_str(&format!("{}", errors.len()));
+    out.push_str(",\"groups\":[");
+    let mut first = true;
+    for error in errors {
+        let (kind, function, goals) = match error {
+            Error::Unanswered(_, name, _, goals) => ("unanswered", name, goals),
+            Error::TacticFailed(_, name, _, goals) => ("tactic_failed", name, goals),
+            _ => continue,
+        };
+        if !first {
+            out.push(',');
+        }
+        first = false;
+        out.push_str("{\"kind\":");
+        quoted(&mut out, kind);
+        out.push_str(",\"function\":");
+        quoted(&mut out, function.as_str());
+        out.push_str(",\"goals\":[");
+        for (index, (name, line)) in goals.iter().enumerate() {
+            if index != 0 {
+                out.push(',');
+            }
+            out.push_str("{\"name\":");
+            quoted(&mut out, name);
+            out.push_str(",\"line\":");
+            match line {
+                Some(n) => out.push_str(&format!("{n}")),
+                None => out.push_str("null"),
+            }
+            out.push('}');
+        }
+        out.push_str("]}");
+    }
+    out.push_str("]}\n");
+    out
+}
+
+#[never_panics]
+#[unconfined]
+pub(super) fn write_report(errors: &[Error]) -> Result<(), io::Error> {
+    io::stdout().write_all(report(errors).as_bytes())
+}

@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Rattle Community to distinguish MIR rejections from step limits.
+// Modified by Rattle Community for MIR rejections and structured goal metadata.
 
 //! The files that a proving step's errors can be in.
 
@@ -297,14 +297,14 @@ impl<'a> Sources<'a> {
                         ),
                     )
                 }
-                Error::Unanswered(location, name, goals) => self.diagnostic(
+                Error::Unanswered(location, name, goals, _) => self.diagnostic(
                     *location,
                     &format!(
                         "`{}` has goals that proofs/ doesn't answer\n{goals}",
                         name.as_str()
                     ),
                 ),
-                Error::TacticFailed(location, name, goals) => self.diagnostic(
+                Error::TacticFailed(location, name, goals, _) => self.diagnostic(
                     *location,
                     &format!(
                         "`{}` has goals that its tactic doesn't prove\n{goals}",
