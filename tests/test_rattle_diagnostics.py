@@ -1,4 +1,4 @@
-"""Synthetic Rattle main compiler diagnostics. No compiler needed."""
+"""Rattle main compiler diagnostics. No compiler needed."""
 
 import json
 from pathlib import Path
@@ -32,6 +32,7 @@ note: the borrow is at hidden path/example.rt:5:1
 5 | private source
   | ^^^^^^^
 """
+UNRESOLVED = FIRST.replace("private message", "nothing named `Name` is in scope")
 SUGGESTION = "note: you may mean `private::Name` or `another::Name`\n"
 SINGLE = FIRST + "\nfound 1 error\n"
 EXPECTED = {"count": 1, "diagnostics": [{"line": 7, "column": 3}]}
@@ -74,13 +75,66 @@ class RattleDiagnosticsTests(unittest.TestCase):
         macro = NOTE.replace("the borrow is", "in the macro call")
         move = NOTE.replace("borrow", "move")
         value = NOTE.replace("borrow", "value")
-        report = FIRST + macro * 2 + NOTE + move + SUGGESTION + value + "\n" + SECOND
+        report = UNRESOLVED + macro * 2 + NOTE + move + SUGGESTION + value + "\n" + SECOND
         report += "\nfound 2 errors\n"
         self.assertEqual(parse(report), {
             "count": 2, "diagnostics": [{"line": 7, "column": 3}, {"line": 31, "column": 1}]
         })
         self.assertEqual(parse(SINGLE.replace("\n", "\r\n")), EXPECTED)
         self.assertEqual(parse(SINGLE.replace("αβsecret", "αβ").replace("^^^^^^", "^")), EXPECTED)
+
+    def test_excerpt_byte_budget(self):
+        # Each preceding newline costs at least one byte. The excerpt itself is UTF-8.
+        last = 2**32
+
+        def report(line, body, note):
+            indent = " " * len(str(line))
+            lead = FIRST + "note: the borrow is at" if note else "error: example\n" + indent + "-->"
+            return (f"{lead} example.rt:{line}:1\n{indent} |\n"
+                    f"{line} | {body}\n{indent} | ^\n\nfound 1 error\n")
+
+        for note in (False, True):
+            for line, body in ((last, ""), (last - 1, "a"), (last - 2, "\u03b1")):
+                with self.subTest(note=note, line=line, body=body):
+                    expected = EXPECTED if note else {"count": 1, "diagnostics": [{"line": line, "column": 1}]}
+                    self.assertEqual(parse(report(line, body, note)), expected)
+            for line, body in ((last + 1, ""), (last, "a"), (last - 1, "\u03b1")):
+                with self.subTest(note=note, line=line, body=body), self.assertRaises(ValueError):
+                    parse(report(line, body, note))
+
+    def test_import_suggestions(self):
+        fixture = ROOT / "rattle/tests/errors/bindings/unimported.stderr"
+        self.assertEqual(parse(fixture.read_text(encoding="utf-8")), {
+            "count": 4, "diagnostics": [{"line": n, "column": 13} for n in range(11, 15)]
+        })
+        three = SUGGESTION.rstrip("\n") + " or `third::Name`\n"
+        self.assertEqual(parse(UNRESOLVED + three + "\nfound 1 error\n"), EXPECTED)
+
+    def test_long_import_path(self):
+        report = UNRESOLVED + SUGGESTION + "\nfound 1 error\n"
+        prefix = "a::" * 100_000
+        self.assertEqual(parse(report.replace("private::", prefix)), EXPECTED)
+        with self.assertRaises(ValueError):
+            parse(report.replace("private::", prefix + "b:c::"))
+
+    def test_reject_inconsistent_import_suggestions(self):
+        block = UNRESOLVED + SUGGESTION
+        for bad in (
+            FIRST + SUGGESTION,
+            block.replace("nothing named", "no macro named"),
+            block.replace("in scope", "in scope here"),
+            block.replace("another::Name", "another::Other"),
+            block.replace("Name", "name"),
+            block.replace("Name", "\u0391lpha"),
+            block.rstrip("\n") + " or `third::Name` or `fourth::Name`\n",
+            block.replace("another::", "private::"),
+            block.replace("private::", "::"),
+            block.replace("private::", "a:b::"),
+            block.replace("private::", "a:::b::"),
+            block.replace("private::", "private::::"),
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                parse(bad + "\nfound 1 error\n")
 
     def test_missing_contract_imports(self):
         expected = {"count": 1, "diagnostics": [{"line": 1, "column": 36}]}
@@ -166,7 +220,7 @@ class RattleDiagnosticsTests(unittest.TestCase):
                       "note: invented\n", "note: you may mean `unfinished\n",
                       NOTE.replace("5:1", "5:2"), FIRST.split("\n", 1)[1]):
             with self.subTest(extra=extra), self.assertRaises(ValueError):
-                parse(FIRST + extra + "\nfound 1 error\n")
+                parse(UNRESOLVED + extra + "\nfound 1 error\n")
 
     def test_cli_redacts_success_and_failure(self):
         def run(*args):

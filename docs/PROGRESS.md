@@ -139,3 +139,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F38 · 2026-12-26 UTC
 
 [Pattern binding check](../audits/F38.md) closes a documented Rust compatibility gap. The previous main compiler accepted 20 invalid examples. The revised compiler matched all 32 expectations, including inferred borrows. The crate's contracts, theorem and typing actions passed.
+
+## F39 · 2026-12-26 UTC
+
+[Diagnostic validation](../audits/F39.md) rejects impossible source sizes and inconsistent import suggestions. Exact compiler headings now classify six more positions. A long-path regression covers the memory issue found during review.

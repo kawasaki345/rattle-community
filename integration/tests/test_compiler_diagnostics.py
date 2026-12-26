@@ -12,7 +12,8 @@ from integration.adapters import compiler_diagnostics, exchange
 
 
 ROOT = Path(__file__).resolve().parents[2]
-BODIES = ROOT / "rattle/tests/errors/bodies.stderr"
+ERRORS = ROOT / "rattle/tests/errors"
+BODIES = ERRORS / "bodies.stderr"
 REJECTED = '{"error": "invalid compiler diagnostics"}\n'
 
 
@@ -69,6 +70,24 @@ class CompilerDiagnosticTests(unittest.TestCase):
         self.assertFalse(result.stderr)
         self.assertEqual(json.loads(result.stdout), expected)
 
+    def test_syntax_and_binding_fixtures(self):
+        for fixture, expected in (
+            ("syntax.stderr", [diagnostic("parse", 6, 18), diagnostic("parse", 10, 15)]),
+            ("modules/swallowed_macro.stderr", [diagnostic("parse", 14, 5)]),
+            ("tests/swallowed.stderr", [
+                diagnostic("parse", 8, 1), diagnostic("other", 15, 14),
+                # The two arrows after ⊤ use character columns 50 and 46 (bytes 52 and 48).
+                diagnostic("other", 20, 15), diagnostic("parse", 24, 50),
+                diagnostic("other", 28, 1), diagnostic("parse", 29, 46),
+            ]),
+            ("messages/reasons.stderr", [
+                diagnostic("type", 10, 5), diagnostic("type", 14, 31),
+                diagnostic("other", 18, 5), diagnostic("other", 22, 5),
+            ]),
+        ):
+            with self.subTest(fixture=fixture):
+                self.assert_projection((ERRORS / fixture).read_text(encoding="utf-8"), expected)
+
     def test_contract_advice_including_option_spellings(self):
         for name, module in (
             ("map", "std.List"), ("get_elem?", "native.List"), ("replicate", "native.List"),
@@ -112,6 +131,11 @@ class CompilerDiagnosticTests(unittest.TestCase):
         headings = [
             "unrecognized diagnostic",
             "expected a type",
+            "expected the end of the body here",
+            "expected :",
+            "unexpected `}`",
+            "this item has no `;` or braces at its end here",
+            "every alternative has to bind the same names with the same `ref` and `mut` modifier",
             "shared could mean more than one thing",
             "a macro can't be called here yet",
             "this number doesn't fit in 128 bits",

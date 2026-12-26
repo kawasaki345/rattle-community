@@ -50,18 +50,39 @@ def _excerpt(lines, index, note=""):
     path, number, column = match.groups()
     line, col = int(number), int(column)
     margin = " " * len(number) + " |"
-    if (path != path.strip() or line > 2**32 or gutter != margin
+    if (path != path.strip() or gutter != margin
             or not source.startswith(number + " | ") or not marker.startswith(margin + " ")):
         raise ValueError("invalid excerpt")
 
     # SourceFile.column counts Unicode characters. Even an empty span gets a caret.
-    width = len(source) - len(number) - 3
+    body = source[len(number) + 3:]
+    # Each preceding line costs at least one LF. render.rt preserves the
+    # byte length of controls, and limits::MAX_FILE_BYTES is u32::MAX.
+    if line - 1 + len(body.encode("utf-8")) > 2**32 - 1:
+        raise ValueError("excerpt outside source file limit")
+    width = len(body)
     underline = marker[len(margin) + 1:]
     carets = underline.lstrip(" ")
     if (col > width + 1 or len(underline) - len(carets) != col - 1
             or not re.fullmatch(r"\^+", carets) or len(carets) > max(1, width - col + 1)):
         raise ValueError("invalid underline")
     return {"line": line, "column": col}
+
+
+def _check_suggestions(heading, text):
+    # driver/src/macros.rt and resolve/src/names/paths.rt restrict import
+    # notes to three paths for an unknown name starting with ASCII A-Z.
+    match = re.fullmatch(r"error: nothing named `([A-Z][^:`\s]*)` is in scope", heading)
+    if not match or not text.startswith("`") or not text.endswith("`"):
+        raise ValueError("invalid suggestion")
+    paths = text[1:-1].split("` or `", 3)
+    if len(paths) > 3 or len(paths) != len(set(paths)):
+        raise ValueError("invalid suggestion count")
+    for path in paths:
+        # Check separators without a backtracking frame per path segment.
+        if (not path.endswith("::" + match[1]) or path.startswith(":")
+                or re.search(r"[`\s]|:::|(?<!:):(?!:)", path)):
+            raise ValueError("invalid import path")
 
 
 def _primary(block):
@@ -76,8 +97,7 @@ def _primary(block):
     for note in _NOTES:
         while index < len(lines) and lines[index].startswith(note):
             if note == "note: you may mean ":
-                if not re.fullmatch(r"`[^`]+`(?: or `[^`]+`)*", lines[index][len(note):]):
-                    raise ValueError("invalid suggestion")
+                _check_suggestions(lines[0], lines[index][len(note):])
                 index += 1
             else:
                 _excerpt(lines, index, note)

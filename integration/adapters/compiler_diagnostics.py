@@ -10,6 +10,10 @@ from app import rattle_diagnostics as compiler
 _SYNTAX = {
     "comparisons can't be chained",
     "this brace is never closed",
+    "this item has no `;` or braces at its end",
+    "expected the end of the body",
+    "expected `:`",
+    "expected `}`",
     "no token starts with this character",
     "a source file can't hold this character",
 }
@@ -22,6 +26,7 @@ _SCOPE = re.compile(
 _TYPE = re.compile(
     r"expected `[^`]+`, found `[^`]+`"
     r"|this needs a type annotation"
+    r"|every alternative has to bind the same names with the same `ref` and `mut` modifiers"
     r"|this number doesn't fit in `[^`]+`"
     r"|this operator doesn't apply to `[^`]+`"
     r"|`[^`]+` can't be (?:cast to `[^`]+`|dereferenced|indexed|called)"

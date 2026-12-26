@@ -76,15 +76,20 @@ Categories depend on exact heading patterns. The placeholders `T`, `U` and
 
 | Category | Recognized headings |
 | --- | --- |
-| `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing and calls on non-callable values |
-| `parse` | Chained comparisons, unclosed braces, unknown token starts and forbidden source characters |
+| `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing and calls on non-callable values |
+| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators and the exact errors expecting a colon, closing brace or end of body |
 | `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
 | `other` | Every other heading in a valid report |
 
 Use a trusted regular UTF-8 file up to 8 MiB. The adapter uses the same
 [report validator](../app/rattle_diagnostics.py) as `app.rattle_diagnostics`.
 It checks 1 to 100 errors, their excerpts, any notes or import advice and
-the final error count. The v1 adapter also requires primary line and column
+the final error count. Columns count characters. Each displayed source line
+plus one byte per preceding newline must fit in the compiler's 32-bit file
+size limit. Import suggestions must give one to three distinct qualified paths
+ending in the missing name, which must start with an ASCII capital letter.
+These checks cannot establish that a suggested import actually resolves.
+The v1 adapter also requires primary line and column
 numbers from 1 through 1,000,000. Invalid reports raise `ValueError`.
 On failure, the CLI exits 2 with a fixed error on stderr and empty stdout.
 

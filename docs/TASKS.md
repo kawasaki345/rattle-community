@@ -415,3 +415,12 @@ F38 implementation follows the differential run. The pinned Rust compiler compar
 | F38-A · risk and acceptance | Independent review. |
 
 F37-L also owns .github/workflows/native-antt.yml for the numeric regression and the existing core printer comparison. F38-L takes over tests/native_bindings.sh after bench's handoff to add the independent lifetime control proposed in risk review.
+
+## F39 · Compiler diagnostic consistency
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F39-L · lead | Own app/rattle_diagnostics.py and integration/DIAGNOSTICS.md. Reject excerpts exceeding MAX_FILE_BYTES and inconsistent import notes. Retain valid Unicode columns and all supported goldens. |
+| F39-H · host | Own tests/test_rattle_diagnostics.py. Check UTF-8 byte budgets for primary and secondary positions, use the real unimported fixture, verify name, heading and suggestion count and preserve prior coverage. |
+| F39-D · diagnostics | Own integration/adapters/compiler_diagnostics.py and integration/tests/test_compiler_diagnostics.py. Cover the exact syntax messages found in swallowed, syntax and swallowed_macro fixtures, including Unicode entry positions, and classify the new F38 InconsistentBindings message if justified by its sole source. No arbitrary text matching. |
+| F39-A · risk and acceptance | Independent review before integration. |

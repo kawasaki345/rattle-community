@@ -178,3 +178,7 @@ Based on 160c3f30b, upstream 3237c1496. Run `cd antt && cargo test --locked -p a
 ## F38 handoff · 2026-12-26 UTC
 
 Based on 5553bd7b2, upstream 3237c1496. See [F38](../audits/F38.md) for the three type checker files, updated dialect notes, stderr and tests/native_bindings.sh. Run `bash tests/native_bindings.sh` with the matching compiler and interfaces. This experiment used the prior static image. Rebuild the F37 image for the combined candidate before replacing the F34 installation. F14 uses its original driver. F37 native CI 51966916125 passed, including both printer tests. F39 will update the compiler diagnostic projection.
+
+## F39 handoff · 2026-12-26 UTC
+
+Based on 3a1b4be6f, upstream 3237c1496. Run `python -B -m integration.adapters.compiler_diagnostics rattle/tests/errors/messages/reasons.stderr`. See [F39](../audits/F39.md) for the shared parser, v1 adapter, tests and [usage](../integration/DIAGNOSTICS.md). Check F36 memory and F40 generated inputs and image first. Keep F34 installed until the combined candidate passes. Continue the separate F14 source driver and retain its actual exit status. Local file pairing remains at F24.
