@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to retain explicit ref modifiers.
 
 //! The typed tree, stored flat. Its types are in the body's [`types::Inference`].
 
@@ -78,6 +79,7 @@ pub struct Declaration {
     pub(crate) ty: Ty,
     is_mutable: bool,
     is_pinned: bool,
+    pub(crate) written_ref: bool,
     keeps_temporary: bool,
 }
 
@@ -90,15 +92,17 @@ impl Declaration {
             ty,
             is_mutable,
             is_pinned,
+            written_ref: false,
             keeps_temporary: false,
         }
     }
 
-    pub(crate) fn keeping(self, keeps_temporary: bool) -> Self
+    pub(crate) fn with_ref(self, written_ref: bool, is_pointee: bool) -> Self
         ensures { result.ty ≡ self.ty }
     {
         Declaration {
-            keeps_temporary,
+            written_ref,
+            keeps_temporary: written_ref && !is_pointee,
             ..self
         }
     }

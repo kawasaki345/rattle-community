@@ -135,3 +135,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F37 · 2026-12-26 UTC
 
 [AnTT core text](../audits/F37.md) now retains numeric level parameters in copied terms. Both numerical counterexamples failed the original independent read-back comparison. The revised package passed 510 checks.
+
+## F38 · 2026-12-26 UTC
+
+[Pattern binding check](../audits/F38.md) closes a documented Rust compatibility gap. The previous main compiler accepted 20 invalid examples. The revised compiler matched all 32 expectations, including inferred borrows. The crate's contracts, theorem and typing actions passed.

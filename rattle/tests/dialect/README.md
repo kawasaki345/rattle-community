@@ -285,10 +285,11 @@ An index that replaces a `Box` through a raw pointer can get an element of the o
 
 The threat model lists the [known bugs in the front end](../../docs/THREAT_MODEL_DETAILS.md#known-bugs-in-the-front-end).
 
+Rattle Community changed how the checker compares alternatives of a pattern. Each name must now agree on whether it has an explicit `ref`, even when both bindings have the same reference type. A borrow inferred while matching through a reference does not count as an explicit `ref`.
+
 It also accepts these:
 
 - **A `&mut` and then its owner as captured names,** as in `println!("{r} {s}")`, since it shows them one at a time.
-- **A pattern's alternatives that differ on writing `ref`,** if they give the variable one type.
 - **A constant that is or holds a NaN, as a pattern.** It matches nothing.
 - **A constant that is a `&mut` to read-only bytes,** if unsafe code makes it from a pointer by a cast.
 - **Some unsafe code in a constant or a static:** a `&` to bytes that aren't a value of its type, or one to read-only data as a `Cell` or an atomic.

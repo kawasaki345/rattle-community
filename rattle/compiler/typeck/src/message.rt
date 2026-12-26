@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to describe both binding modifiers.
 
 //! Errors in words.
 
@@ -126,7 +127,7 @@ impl Error {
             Error::WrongConstructor =>
                 "this doesn't match how a struct or a variant is declared".to_string(),
             Error::InconsistentBindings =>
-                "every alternative has to bind the same names, and agree on which are `mut`".to_string(),
+                "every alternative has to bind the same names with the same `ref` and `mut` modifiers".to_string(),
             Error::RepeatedBinding => "this name is bound twice".to_string(),
             Error::NotAVariableName => "a variable can't have this name".to_string(),
             Error::ModifierBehindReference =>

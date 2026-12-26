@@ -4,7 +4,7 @@ error: expected `u8`, found `Marked<-1, true, 'a'>`
 10 |     Marked::<-1, true, 'a'>
    |     ^^^^^^^^^^^^^^^^^^^^^^^
 
-error: every alternative has to bind the same names, and agree on which are `mut`
+error: every alternative has to bind the same names with the same `ref` and `mut` modifiers
   --> reasons.rt:14:31
    |
 14 |     let ((mut _kept, 5) | (_, _kept)) = pair;

@@ -174,3 +174,7 @@ Based on 3d0277f73, upstream 3237c1496. See [F29](../audits/F29.md) for rattle/b
 ## F37 handoff · 2026-12-26 UTC
 
 Based on 160c3f30b, upstream 3237c1496. Run `cd antt && cargo test --locked -p antt-text`. Check the native workflow for the separate printer comparison. See [F37](../audits/F37.md) for the two Rust files and workflow change. F14 continues separately, F36 is queued and F38 is checking an or-pattern regression against the main compiler. The installed compiler remains F34 and predates the new core printer. Exchange stays at F24 and F33.
+
+## F38 handoff · 2026-12-26 UTC
+
+Based on 5553bd7b2, upstream 3237c1496. See [F38](../audits/F38.md) for the three type checker files, updated dialect notes, stderr and tests/native_bindings.sh. Run `bash tests/native_bindings.sh` with the matching compiler and interfaces. This experiment used the prior static image. Rebuild the F37 image for the combined candidate before replacing the F34 installation. F14 uses its original driver. F37 native CI 51966916125 passed, including both printer tests. F39 will update the compiler diagnostic projection.

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to compare explicit ref modifiers in alternatives.
 
 //! Patterns that bind a name.
 
@@ -194,7 +195,7 @@ impl<'src> Checker<'src> {
             access.is_mutable() && !by_reference,
             access.is_pinned() && !by_reference,
         )
-        .keeping(by_reference && !subject.is_pointee);
+        .with_ref(by_reference, subject.is_pointee);
         let variable = self.declare(declaration, subject);
         self.keep_name(variable);
         self.cx.add_pattern(
@@ -222,7 +223,10 @@ impl<'src> Checker<'src> {
         };
 
         let declared = self.cx.declaration(earlier);
-        if declared.is_mutable() != declaration.is_mutable() {
+        // Matching through a reference can infer a borrow even without a written ref.
+        if declared.is_mutable() != declaration.is_mutable()
+            || declared.written_ref != declaration.written_ref
+        {
             self.report(span, Error::InconsistentBindings);
         }
         self.expect(span, declaration.ty, declared.ty);
