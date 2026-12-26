@@ -83,3 +83,7 @@ The [MIR batch example](learning/COMPILER_INTERNALS.md) and [proof maintenance e
 ## F20 · 2026-12-26 UTC
 
 Integrated [Md. Jehadur Rahman Emran's Linux RSS reader](https://github.com/JehadurRE/rattle/commit/91e2342d10851cb5694d8710a933a5f48abec9f3) in 0714f0f79 with the original authorship. Our [checks](../audits/F20.md) reproduced a truncated value and an absent value with synthetic files. All nine lengths, thirteen Rust tests, formatting and Clippy passed. The existing F16 cgroup fallback is retained. No release.
+
+## F22 · 2026-12-26 UTC
+
+[Bootstrap evidence checks](../audits/F22.md) verified the saved F7 result and rejected stale success when the driver status indicated failure. All three push jobs on e5b311277 passed. F14 entered Stage 1 after the standalone checker built in 28m 59s. No F14 equality claim.

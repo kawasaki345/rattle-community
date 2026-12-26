@@ -220,3 +220,21 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F20-L · lead | Verify the isolated antt-meter patch from [issue 1701](https://github.com/anthropics/rattle/issues/1701), integrate it with the F16 fallback, keep the original author and source reference, reproduce against synthetic proc data and run the Linux meter tests. Use no account or group changes. |
 | F20-M · metrics | Read-only check of the existing public patch against allocation, short reads, interrupted reads, malformed or missing fields and the hot path. Identify any necessary integration tests. |
 | F20-A · acceptance and risk | Two independent reviews of the staged code, provenance and evidence before publication. |
+
+## F21 · Cost of building the standalone bootstrap checker
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F21-L · lead | Measure a disposable Cargo release variant against the F14 sources, using the existing prebuilt path's two optimization settings only for the standalone AnTT build. No prebuilt compiler input, changes to the image, or public build defaults. Compare a workload and generated inputs after measuring. |
+| F21-B · bench | Read-only check of the AnTT build and workload comparison protocol, especially compiler flags, expected output sensitivity and cache isolation. |
+| F21-M · metrics | Read-only trace of Stage 0 CPU and memory controls. Identify testable ways to limit rustc without changing proof or checked arithmetic settings. |
+| F21-A · acceptance and risk | Require independent review before publishing any build change. |
+
+## F22 · Local bootstrap evidence
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F22-H · host | New app/bootstrap_artifacts.py. compare(build: Path, digest: str) returns the number of identical regular files under stage4 and stage5. Require the exact same recursive entries and bytes, including subfolders. Require a nonempty rattle in each stage and at build/rattle matching the lowercase SHA-256 digest. Reject symlinks and special files. Stream file comparisons without filecmp shortcuts. Raise ValueError or OSError for invalid or inconsistent inputs. No file changes. |
+| F22-B · bench | New tests/test_bootstrap_artifacts.py only. Check compare on synthetic trees with byte mismatches even at same timestamps, digest and install mismatches, missing or extra files and directories, links, special files and empty binaries. No native build required. |
+| F22-L · lead | New app/bootstrap_evidence.py, tests/test_bootstrap_evidence.py and user documentation. Parse driver milestones, explicit exit code and final digest. Require independent artifact comparison before reporting equality. Check completed F7, in-progress F14 and failure controls. No binaries executed, no proof verdict and no raw diagnostic output. |
+| F22-A · acceptance and risk | Independently check evidence semantics, file handling and actual examples. |

@@ -39,6 +39,20 @@ The optional setting caps both Cargo builds, reference batches, source compilati
 
 This controls scheduling only. Threads inside rustc, LTO and a single large evaluation can still exceed the available memory. In particular the [reference driver](../rattle/reference/stage0/README.md) reports 17 GB to resolve std names even with one worker. The upstream full build calls for 32 GiB. An unfinished build or resource refusal gives no evidence of stage equality. Check the final recursive comparison and the installed file's digest. The resulting executable has the [upstream trust limitations](../rattle/bootstrap/README.md#what-is-trusted).
 
+### Checking saved bootstrap evidence
+
+Keep a separate log per invocation and save the driver's actual exit code immediately. In an empty disposable checkout on Linux, with the dependencies already installed, run from the repository root
+
+```sh
+status=0
+(cd rattle && RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_SPLIT_MIR=1 ./bootstrap.sh) > build.log 2>&1 || status=$?
+python3 -B -m app.bootstrap_evidence build.log rattle/build --exit-code "$status"
+```
+
+During the build omit `--exit-code` to read the last complete stage marker and reference workload counts. Exit 2 with status incomplete is expected until a driver status is supplied. Never infer the exit code from saved artifacts.
+
+The reader accepts one trusted driver log with lines up to 1 MiB. It ignores unrelated diagnostics. A nonzero driver status produces failed and exit 1 for a readable, consistent log. A zero status requires the six ordered stage markers, the final equality message and the installed binary's digest. The tool compares stages 4 and 5 recursively, including empty directories, then checks the installed compiler. It never runs the binaries. Only matching artifacts and a matching log yield equal and exit 0. Invalid evidence yields exit 2. Use stable, trusted local paths and no links in the compared trees. The result does not identify the source revision, validate the log's provenance or certify any theorem.
+
 ### Planning MIR batches in smaller groups
 
 The batch test exercises both stage 0 paths with a stand-in evaluator through generation of the lookup tree. A small SOURCE_BYTES budget can put zero at the head of the planner's list. Both paths now use zero only once, as the first start. They reject missing or non-increasing endpoints and refuse to resume a cached Mir0 with a different range. This check does not validate other cached steps.
