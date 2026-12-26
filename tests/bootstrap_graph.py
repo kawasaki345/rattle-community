@@ -40,11 +40,14 @@ class BootstrapTests(unittest.TestCase):
         result = graph(self.root, target)
         self.assertNotEqual(result.returncode, 0, result.stdout)
         self.assertIn(diagnostic, result.stderr)
+        self.assert_driver_blocked(diagnostic, [])
+
+    def assert_driver_blocked(self, diagnostic, args):
         for path in ("build/stage1/sentinel", "build/rattle"):
             marker = self.root / path
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text("old")
-        run = subprocess.run(["bash", "bootstrap.sh"], cwd=self.root,
+        run = subprocess.run(["bash", "bootstrap.sh", *args], cwd=self.root,
                              capture_output=True, text=True, timeout=15)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn(diagnostic, run.stderr)
@@ -75,6 +78,94 @@ class BootstrapTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout.splitlines(),
                          ["library/core", "shared:lib", "left", "right", BOOT])
+
+    def write(self, name, contents):
+        path = self.root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(contents)
+        return path
+
+    def stamp_sources(self):
+        script = self.root / "bazel/hash_sources.sh"
+        shutil.copyfile(RATTLE / "bazel/hash_sources.sh", script)
+        script.chmod(0o755)
+        logic = "compiler/proving/logic-hashes"
+        stamp = "compiler/cli/source-hash"
+        self.manifest(MAIN, logic + ":logic_hashes", stamp + ":compiler_source")
+        self.manifest(logic)
+        self.manifest(stamp)
+        return [
+            self.write("library/core/src/lib.rt", "core"),
+            self.write(MAIN + "/src/main.rt", "compiler"),
+            self.write("compiler/antt-facade/src/lib.rs", "facade"),
+            self.write("compiler/antt-facade/src/replay/terms.rs", "first"),
+            self.write("build/" + logic + "/src/lib.rt", "generated"),
+        ]
+
+    def hash_compiler(self):
+        return subprocess.run(
+            ["bash", "-c", "set -euo pipefail; source bootstrap/steps.sh; hash_compiler"],
+            cwd=self.root, text=True, capture_output=True, timeout=15,
+        )
+
+    def test_missing_facade_entry_before_cleanup(self):
+        # Keep another Rust source so a nonempty glob alone cannot pass.
+        self.stamp_sources()
+        entry = "compiler/antt-facade/src/lib.rs"
+        (self.root / entry).unlink()
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("\nbuild_antt() { return 17; }\n")
+        for args in ([], ["build/rattle"]):
+            with self.subTest(args=args):
+                self.assert_driver_blocked(entry, args)
+        result = self.hash_compiler()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(entry, result.stderr)
+        self.assertEqual(result.stdout, "")
+
+    def test_compiler_stamp(self):
+        sources = self.stamp_sources()
+        excluded = [
+            self.write("compiler/antt-facade/tests/terms.rs", "tests"),
+            self.write("compiler/antt-facade/src/README", "notes"),
+            self.write("build/compiler/cli/source-hash/src/lib.rt", "old stamp"),
+        ]
+
+        def bootstrap():
+            result = self.hash_compiler()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            return result.stdout
+
+        # Derive the expected input set independently of shell discovery.
+        def expected():
+            rows = []
+            for path in sources:
+                logical = path.relative_to(self.root).as_posix().removeprefix("build/")
+                rows.append(f"{hashlib.sha256(path.read_bytes()).hexdigest()}  {logical}\n")
+            return hashlib.sha256("".join(sorted(rows)).encode()).hexdigest()[:16]
+
+        original = bootstrap()
+        for path in excluded:
+            path.write_text("edited")
+            self.assertEqual(bootstrap(), original, path.name)
+        self.write("compiler/antt-facade/src/replay/terms.rs", "second")
+        revised = bootstrap()
+        self.assertNotEqual(revised, original)
+        self.assertEqual(revised, expected())
+
+        # Exercise the real hasher with both Bazel spellings and reversed inputs.
+        generated = "compiler/proving/logic-hashes/src/lib.rt"
+        for prefix in ("bazel-out/k8-fastbuild/bin/", "bazel-out/k8-opt/bin/external/rattle/"):
+            self.write(prefix + generated, "generated")
+            args = [prefix + generated, *(p.relative_to(self.root) for p in reversed(sources[:-1]))]
+            result = subprocess.check_output(
+                ["bazel/hash_sources.sh", *args], cwd=self.root, text=True, timeout=15,
+            )
+            self.assertEqual(result, revised)
+        self.write("build/" + generated, "changed")
+        updated = bootstrap()
+        self.assertNotEqual(updated, revised)
+        self.assertEqual(updated, expected())
 
     def test_upstream_order(self):
         # Re-measure against upstream before updating these on a sync.

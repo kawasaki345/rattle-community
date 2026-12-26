@@ -64,6 +64,25 @@ The optional light setting selects the same two Cargo release overrides already 
 
 The largest sampled rustc process used less memory in one comparison. The settings can affect checker runtime. They set no hard memory limit, and a single evaluation or the image build may still exceed the available memory. Keep a separate log and exit status for each build.
 
+### Checking the compiler's file version
+
+After generating the bootstrap sources in a complete Linux checkout, compare both source lists from rattle. Use a fresh build after changing the compiler or its Rust facade.
+
+```sh
+bazel build --jobs=1 //compiler/cli:source_hash
+(
+  set -euo pipefail
+  source bootstrap/steps.sh
+  stamp=$(hash_compiler)
+  test -n "$stamp"
+  printf %s "$stamp" | cmp - bazel-bin/compiler/cli/source.hash
+)
+```
+
+The version in generated file headers now also covers the Rust files under compiler/antt-facade/src. It excludes facade tests and the generated compiler_source constant itself. Rebuild old interfaces, objects and proof artifacts together. Files written with the earlier stamp will be rejected even when their contents would otherwise be compatible.
+
+The stamp is a compatibility check. It does not identify the entire toolchain, the AnTT source tree, build flags or the final executable. AnTT has independent checks for the parts it reads. Keep the executable digest and the source revision with each result.
+
 ### Checking saved bootstrap evidence
 
 Keep a separate log per invocation and save the driver's actual exit code immediately. In an empty disposable checkout on Linux, with the dependencies already installed, run from the repository root

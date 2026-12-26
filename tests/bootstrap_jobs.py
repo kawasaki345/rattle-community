@@ -31,6 +31,7 @@ class BootstrapJobs(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "rattle"
         for file in ("bootstrap.sh", "bootstrap/steps.sh", "bazel/rust.bzl",
+                     "compiler/antt-facade/src/lib.rs",
                      "reference/stage0/stage0.sh", "reference/stage0/group-ends.sh"):
             target = self.root / file
             target.parent.mkdir(parents=True, exist_ok=True)

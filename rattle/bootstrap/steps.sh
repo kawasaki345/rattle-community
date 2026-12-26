@@ -1,4 +1,4 @@
-# Modified by Rattle Community for graph checks and optional resource settings.
+# Modified by Rattle Community for graph checks, resource settings and source identity.
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
@@ -129,13 +129,27 @@ generate_sources() {
   hash_compiler | compiler/cli/source-hash/quote.sh > build/compiler/cli/source-hash/src/lib.rt
 }
 
-# Every stage puts this hash in the files that it writes.
+require_facade() {
+  local entry=compiler/antt-facade/src/lib.rs
+  [[ -f $entry ]] || { echo "error: missing $entry" >&2; return 1; }
+}
+
+# Every stage puts this hash in the files that it writes. Keep the source
+# list in sync with //compiler/cli:source_hash, including the Rust facade.
 hash_compiler() {
-  local crate folders=()
-  for crate in $(crates compiler/cli/rattle | grep -v cli/source-hash); do
-    folders+=("$(dirname "$(root "$crate")")")
-  done
-  bazel/hash_sources.sh $(find "${folders[@]}" -name '*.rt')
+  local graph crate entry folders=() sources facade files
+  require_facade || return 1
+  graph=$(crates compiler/cli/rattle) || return 1
+  while read -r crate; do
+    [[ $crate != compiler/cli/source-hash:* ]] || continue
+    entry=$(root "$crate")
+    [[ -f $entry ]] || { echo "error: missing or ambiguous root for $crate" >&2; return 1; }
+    folders+=("${entry%/*}")
+  done <<< "$graph"
+  sources=$(find "${folders[@]}" -name '*.rt') || return 1
+  facade=$(find compiler/antt-facade/src -name '*.rs') || return 1
+  mapfile -t files <<< "$sources"$'\n'"$facade"
+  bazel/hash_sources.sh "${files[@]}"
 }
 
 # The license header of a file of the model of x86, if it has one. The locks' sums leave it out, so it has only comments.

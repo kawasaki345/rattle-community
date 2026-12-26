@@ -119,3 +119,7 @@ An explicit per-process setting covers checks and serial retries, preserving any
 ## F33 · Located Rattle diagnostics for v1
 
 A separate local adapter classified 78 of 999 upstream primary errors with explicit heading rules and marked the rest other. All 999 locations and their order were preserved. Both unlocated reports failed. See [F33](../audits/F33.md) for schema and native checks. No remote consumer or checker was invoked by the adapter.
+
+## F34 · File compatibility across facade changes
+
+Both source generators now cover the production Rust facade and agree on fd1e1f7953b2f5a5. Two complete optimized trees matched across 837 files. Old interfaces fail explicitly. The proof example previously failed a separate AnTT check, and now rejects the older file version first. See [F34](../audits/F34.md). The [F32 cold run](../audits/F32.md) elaborated all 1,712 imports without cache hits.

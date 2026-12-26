@@ -1,5 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to include the Rust facade in the compiler hash.
 
 load("//bazel:rules.bzl", "rattle_library")
 load("//tests:defs.bzl", "theorem_test")
@@ -54,7 +55,7 @@ all_sources(
 # The bootstrap would take a label on a line of its own for a dependency.
 genrule(
     name = "source_hash",
-    srcs = [":sources"] + ["//compiler/cli/rattle:sources"],
+    srcs = [":sources"] + ["//compiler/cli/rattle:sources", "//compiler/antt-facade:sources"],
     outs = ["source.hash"],
     cmd = "$(location //bazel:hash_sources.sh) $(SRCS) > $@",
     tools = ["//bazel:hash_sources.sh"],

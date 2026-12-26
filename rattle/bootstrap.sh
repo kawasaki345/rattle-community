@@ -20,7 +20,7 @@ given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
-# Modified by Rattle Community to validate resource settings and both graphs before cleanup.
+# Modified by Rattle Community to validate settings, graphs and facade before cleanup.
 if [[ -v RATTLE_BOOTSTRAP_LIGHT_ANTT && $RATTLE_BOOTSTRAP_LIGHT_ANTT != 1 ]]; then
   echo "error: RATTLE_BOOTSTRAP_LIGHT_ANTT must be 1 or unset" >&2
   exit 2
@@ -29,6 +29,7 @@ prepare_jobs
 if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR ]]; then source reference/stage0/group-ends.sh; fi
 crates compiler/cli/bootstrap > /dev/null
 crates compiler/cli/rattle > /dev/null
+require_facade
 
 rm -rf build/stage{1..5}
 [ "$given" ] || rm -f build/rattle

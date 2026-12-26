@@ -342,3 +342,22 @@ F31-B extension from native captures. Also cover the exact inline spelling sugge
 | F33-D · diagnostics | Read-only map of unambiguous exact type, parse and scope headings to compiler source and existing fixtures. Identify collisions. |
 | F33-H · host | Own integration/DIAGNOSTICS.md only. Document the separate compiler adapter and limitations after agreement on mappings. |
 | F33-A · risk and acceptance | Independent review before publication. |
+
+## F34 · Compiler version coverage
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F34-N · native | Read-only trace of compiler source identity across the bootstrap, Bazel, prover and installed file formats. Check whether production facade sources can safely participate and identify bootstrap cycles. |
+| F34-B · bench | Read-only analysis of existing graph fixtures and minimal independent regression for production-only changes, unchanged test files and matching generated paths. |
+| F34-D · diagnostics | Read-only trace of use of previously written contracts and stage interfaces, existing rejection messages and any other independent checks before reuse. |
+| F34-L · lead | Reproduce file reuse between trusted compiler versions on public inputs, compare both source generators, and assess impact on bootstrap and deployment. Own the F32 cold-run evidence in audits/F32.md. |
+| F34-A · risk and acceptance | Independent review of any production changes. |
+
+F34 implementation allocation after tracing the two generators.
+
+| Owner | Files and checks |
+| --- | --- |
+| F34-L · lead | rattle/bootstrap.sh, rattle/bootstrap/steps.sh, docs/REGRESSION_TESTS.md. Include production Rust facade source files in hash_compiler, check the facade entry file before cleanup, compare native stamps and test fresh and previous-version files. |
+| F34-N · native | rattle/compiler/antt-facade/BUILD.bazel and rattle/compiler/cli/BUILD.bazel only. Share production Rust sources, require src/lib.rs and avoid graph-parser side effects. No compiled targets in the new dependency. |
+| F34-B · bench | tests/bootstrap_graph.py only. Exercise production versus nonproduction edits, both generated path spellings, missing compiler/antt-facade/src/lib.rs before cleanup and unchanged graph baselines. |
+| F34-H · host | tests/bootstrap_jobs.py only. Adapt isolated fixtures to the new facade entry file preflight. Avoid hiding other failures. |

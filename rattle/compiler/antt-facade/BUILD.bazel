@@ -1,5 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to share the facade sources with the compiler hash.
 
 load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test")
 load("//bazel:rust.bzl", "RUSTC_FLAGS")
@@ -10,9 +11,17 @@ FLAGS = RUSTC_FLAGS + [
     "-Zallow-features=",
 ]
 
+SOURCES = ["src/lib.rs"] + glob(["src/**/*.rs"], exclude = ["src/lib.rs"])
+
+filegroup(
+    name = "sources",
+    srcs = SOURCES,
+    visibility = ["//compiler/cli:__pkg__"],
+)
+
 rust_library(
     name = "antt-facade",
-    srcs = glob(["src/**/*.rs"]),
+    srcs = SOURCES,
     edition = "2024",
     rustc_flags = FLAGS,
     visibility = ["//visibility:public"],
