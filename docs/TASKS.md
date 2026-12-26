@@ -212,3 +212,11 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F19-D · diagnostics | Only docs/learning/FORMAL_VERIFICATION.md. Explain the observed F12 proof maintenance case using the current source, distinguishing generated obligations, the two preexisting counted invariants and checker output. Keep unpublished experiments and paths private. |
 | F19-L · lead | Only docs/learning/COMPILER_INTERNALS.md and normal project evidence. Connect the reference planner and distinct batch starts to cache keys, measured peaks and stage comparison. Check links and published numbers. |
 | F19-A · acceptance and risk | Review accuracy against source and prior accepted evidence. |
+
+## F20 · Linux process memory readings
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F20-L · lead | Verify the isolated antt-meter patch from [issue 1701](https://github.com/anthropics/rattle/issues/1701), integrate it with the F16 fallback, keep the original author and source reference, reproduce against synthetic proc data and run the Linux meter tests. Use no account or group changes. |
+| F20-M · metrics | Read-only check of the existing public patch against allocation, short reads, interrupted reads, malformed or missing fields and the hot path. Identify any necessary integration tests. |
+| F20-A · acceptance and risk | Two independent reviews of the staged code, provenance and evidence before publication. |

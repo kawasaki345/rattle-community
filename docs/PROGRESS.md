@@ -79,3 +79,7 @@ The [theorem report reader](../audits/F18.md) validates local F12 captures and c
 ## F19 · 2026-12-26 UTC
 
 The [MIR batch example](learning/COMPILER_INTERNALS.md) and [proof maintenance example](learning/FORMAL_VERIFICATION.md) explain the F15 and F12 regressions. Acceptance and risk passed the updated wording in 4f18ccafd. It distinguishes the stand-in test from the native reproduction. The independent [F14 build](../audits/F14.md) passed preflight and entered Stage 0. No stage equality result yet.
+
+## F20 · 2026-12-26 UTC
+
+Integrated [Md. Jehadur Rahman Emran's Linux RSS reader](https://github.com/JehadurRE/rattle/commit/91e2342d10851cb5694d8710a933a5f48abec9f3) in 0714f0f79 with the original authorship. Our [checks](../audits/F20.md) reproduced a truncated value and an absent value with synthetic files. All nine lengths, thirteen Rust tests, formatting and Clippy passed. The existing F16 cgroup fallback is retained. No release.

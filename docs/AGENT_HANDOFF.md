@@ -116,3 +116,9 @@ Based on 9d4604ca1. Check `git status -sb` and the [F18 audit](../audits/F18.md)
 # F19 handoff · 2026-12-26 UTC
 
 Based on 2b22b73ed. Inspect `git diff --stat 2b22b73ed..HEAD`, both learning notes and the [F14 method](../audits/F14.md). Run `bash tests/bootstrap_cuts.sh` to exercise the mock regression. Native evidence and proof limitations remain in the F12 and F15 audits. The F14 driver is independent of the installed desktop compiler and uses the earlier AnTT sources. Check the active session before starting a build.
+
+# F20 handoff · 2026-12-26 UTC
+
+Public community/foundation and main, upstream 3237c1496. Inspect `git status -sb` and `git diff --stat c6eb659c6..HEAD`. Check hosted runs on both refs, including the native main workflow. [F20](../audits/F20.md) records the source, limitations and tests for 0714f0f79. Run `cd antt && cargo test --locked -p antt-meter` on a complete Linux checkout. The original F16 regression and the imported reader tests run together. No exchange change or external Proof Lab run.
+
+Check the existing [F14](../audits/F14.md) isolated build before further compilation. Follow its build.log and metrics.tsv, record the driver exit, and require `diff -qr build/stage4 build/stage5` from rattle plus `sha256sum build/rattle` after a successful driver. Check the separate scheduler probe when it runs. The current desktop installation uses the F12 executable and older AnTT image, with a verified F9 backup. Do not infer F20 integration from that compiler or the F14 run.
