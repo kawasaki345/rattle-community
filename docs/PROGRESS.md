@@ -61,3 +61,7 @@ Both community jobs and the native workflow passed on c1a8586e8. The main compil
 ## F13 and F15 · 2026-12-26 UTC
 
 [Proof worker limits](../audits/F13.md) reduced individual alloc and core theorem peaks by 15.5% and 18.0% in the sample. All six outputs were byte-identical to baseline. The two-worker stack test completed, including core and std. Competing independent build commands can still exhaust headroom. [MIR endpoint validation](../audits/F15.md) prevents a duplicate first translation at small budgets. It preserved all 2,679 saved default intervals. No change to the kernel or proof limits.
+
+## F16 · 2026-12-26 UTC
+
+Both [first](https://github.com/kawasaki345/rattle-community/actions/runs/51930082046) and [second](https://github.com/kawasaki345/rattle-community/actions/runs/51930082074) community jobs passed on 64c21ca81. AnTT [retains a known cgroup bound](../audits/F16.md) when cache statistics cannot be read. The failing synthetic case went from 700 to 100 bytes of headroom. The combined meter and term regressions passed on Linux. This is separate from the earlier bootstrap measurements.

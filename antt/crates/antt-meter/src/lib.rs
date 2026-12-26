@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to account for groups without readable cache statistics.
 
 //! One limit on what the PROCESS holds. antt's own limits count what a task
 //! counts for itself: steps, the bytes of its values. What the elaborator's tables, the scope checker,
@@ -179,12 +180,14 @@ impl Group {
         let lately = (kept.as_deref().copied().flatten())
             .filter(|(_, at)| unused >= limit / 4 && at.elapsed() < a_while);
         let now = || {
+            let file = self.stat.as_ref()?;
             let mut stat = vec![0u8; 1 << 15];
-            let n = said(self.stat.as_ref()?, &mut stat)?;
+            let n = said(file, &mut stat)?;
             Some((given_up(&stat[..n], self.cached), Instant::now()))
         };
         let Some(given_up) = lately.or_else(now) else {
-            return least;
+            // Without statistics, count only the unused bytes below the group's limit.
+            return unused;
         };
         kept.iter_mut().for_each(|it| **it = Some(given_up));
         least.min(limit.saturating_sub(used.saturating_sub(given_up.0)))
@@ -328,6 +331,25 @@ mod tests {
     fn a_group_gives_up_its_files_and_the_caches_of_them() {
         let stat = b"anon 1000\nfile 700\nshmem 400\ninactive_file 200\nactive_file 100\nslab_reclaimable 30\nslab_unreclaimable 4\nslab 34\n";
         assert_eq!(given_up(stat, CACHED_V2), 330);
+    }
+
+    #[test]
+    fn a_group_still_limits_memory_without_readable_statistics() {
+        let root = std::env::temp_dir().join(format!("antt-meter-stat-{}", std::process::id()));
+        std::fs::create_dir(&root).expect("a folder");
+        std::fs::write(root.join("memory.max"), "1000\n").expect("written");
+        std::fs::write(root.join("memory.current"), "900\n").expect("written");
+        let left = |least| opened("0::/\n", &root)[0].leaves(least, Duration::ZERO);
+        let missing = (left(700), left(50));
+        // A directory opens on Linux but cannot be read as a file, even as root.
+        std::fs::create_dir(root.join("memory.stat")).expect("a folder");
+        let unreadable = left(700);
+        std::fs::write(root.join("memory.current"), "1000\n").expect("written");
+        let full = left(700);
+        std::fs::remove_dir_all(&root).expect("removed");
+        assert_eq!(missing, (100, 50));
+        assert_eq!(unreadable, 100);
+        assert_eq!(full, 0);
     }
 
     /// The files stay open while what they say is read anew, and the groups are found anew after a move or sixty looks.

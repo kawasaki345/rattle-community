@@ -177,3 +177,12 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F15-B · bench | New tests/bootstrap_cuts.sh only. Test read_batch_cuts from reference/stage0/group-ends.sh with a local Ends file. Expect global cuts starting with a single 0. Cover initial zero, ordinary cut lists, empty input, no positive endpoint, internal repeats and decreasing endpoints. Exercise actual translation call ranges and downstream search if practical. Use a temporary folder. |
 | F15-L · lead | Reproduce with actual AnTT, implement shared read_batch_cuts for both planners, wire it to reference/stage0/stage0.sh, CI and docs. Check upstream default cuts and proof boundary. |
 | F15-A · acceptance and risk | Independently audit the staged change and evidence. |
+
+## F16 · AnTT cgroup headroom when memory.stat is unavailable
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F16-M · metrics | Write only antt/crates/antt-meter/src/lib.rs. Add a focused regression for a readable limit and usage with missing or unreadable statistics. First deliver tests only, then wait for lead's native failure reproduction before implementing the conservative fallback. Keep normal cache handling, all process and proof limits and public API unchanged. |
+| F16-H · host | Read-only trace of the meter call sites and possible scheduling effects when no cache statistics are present. Check for relevant existing upstream tests, limitations and interaction with zero reported headroom. |
+| F16-L · lead | Run a native isolated baseline and fixed regression, workspace checks as applicable, audit and handoff. Distinguish missing statistics from actual build pressure. |
+| F16-A · acceptance and risk | Independently review the staged code and native evidence. |

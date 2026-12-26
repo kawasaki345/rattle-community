@@ -38,7 +38,7 @@ jobs:
           cargo build --locked -p antt -p antt-core
       - name: Test term traces and resource handling
         working-directory: antt
-        run: cargo test --locked -p antt-terms
+        run: cargo test --locked -p antt-terms -p antt-meter
       - name: Check arithmetic proofs and refusals
         working-directory: antt
         run: cargo test --locked -p antt --test omega --test search_omega
