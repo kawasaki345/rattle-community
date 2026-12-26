@@ -258,3 +258,12 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F24-B · bench | Only integration/tests/test_pairing.py. Write regressions for request and receive before F24-E implementation. Include mismatched tasks with identical manifest but different diagnostics, swapped replies, extra fields, malformed hashes, duplicate JSON keys, invalid proof, unchanged legacy shape and generic CLI errors. Use trusted synthetic data only. |
 | F24-H · host | Only integration/INTEGRATION.md. Document opt-in request and receive commands, exact encoding, example and limitations. Keep the manifest usable by legacy consumers. No implied external adapter support, authentication, validation verdict or change to the schemas. |
 | F24-L · lead | Verify the CLI against public examples and a native independent check, coordinate two reviews and separate publication. |
+
+## F25 · Optional lower-memory build of the standalone checker
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F25-L · lead | Own rattle/bootstrap.sh and docs/REGRESSION_TESTS.md. Offer RATTLE_BOOTSTRAP_LIGHT_ANTT=1 for the F21 Stage 0 Cargo settings. Require exactly 1 when set. Preserve original behavior without it, including when a compiler is given. No job, image, arithmetic, proof, checking or trust changes. |
+| F25-B · bench | Only tests/bootstrap_jobs.py. Exercise the real driver in disposable fixtures with stand-ins. Reject invalid values before cleanup. Confirm exact two Cargo overrides only for opted-in Stage 0 or the existing given-compiler path, no duplication, no image argument changes, no change of Stage 1 path, preserved default. Capture failures before implementation. |
+| F25-M · metrics | Read-only check of F21 measurements, possible confounders and ways to verify behavior on a larger representative Stage 1 workload. |
+| F25-A · acceptance and risk | Independently review implementation and measurement boundaries. |

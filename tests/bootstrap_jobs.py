@@ -1,6 +1,7 @@
 """Exercise opt-in bootstrap scheduling on Linux without invoking a compiler."""
 import os
 from pathlib import Path
+import shlex
 import shutil
 import subprocess
 import tempfile
@@ -35,7 +36,8 @@ class BootstrapJobs(unittest.TestCase):
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(RATTLE / file, target)
         self.env = os.environ.copy()
-        for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR"):
+        for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
+                    "RATTLE_BOOTSTRAP_LIGHT_ANTT"):
             self.env.pop(key, None)
 
     def shell(self, script, **env):
@@ -100,12 +102,14 @@ grouped_ends 123 """
         self.assertEqual(len(result.stdout.splitlines()), 1)
         self.assertEqual(self.shell(script, fail="").returncode, 2)
 
-    def test_cargo_and_reference(self):
+    def cargo_fixture(self):
         antt = self.root.parent / "antt"
         antt.mkdir()
         (antt / "Cargo.lock").touch()
         for name, body in {
-            "build/cargo/release/cargo": """echo "cargo $*"
+            "build/cargo/release/cargo": """printf 'cargo'
+printf ' %q' "$@"
+echo
 if [[ $1 = build ]]; then
   out=$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release
   mkdir -p "$out"
@@ -121,6 +125,78 @@ printf 'sample\\n' | xargs -I {} bash -ec '"$ANTT" nf {} value'
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text("#!/bin/bash\nset -eu\n" + body + "\n")
             path.chmod(0o755)
+
+    def test_light_antt_reject_before_cleanup(self):
+        # If validation is skipped, stop immediately after the cleanup step.
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("\ncrates() { :; }\nbuild_antt() { return 17; }\n")
+        marker = self.root / "build/stage1/old"
+        marker.parent.mkdir(parents=True)
+        installed = self.root / "build/rattle"
+        for value in ("", "0", "2", "01", "yes", "1 ", "1\n"):
+            for args in ([], ["build/rattle"]):
+                with self.subTest(value=value, args=args):
+                    marker.touch()
+                    installed.touch()
+                    result = subprocess.run(
+                        ["bash", "bootstrap.sh", *args], cwd=self.root, capture_output=True,
+                        env={**self.env, "RATTLE_BOOTSTRAP_LIGHT_ANTT": value}, timeout=5,
+                    )
+                    self.assertEqual(result.returncode, 2, result.stderr)
+                    self.assertIn(b"RATTLE_BOOTSTRAP_LIGHT_ANTT must", result.stderr)
+                    self.assertTrue(marker.exists())
+                    self.assertTrue(installed.exists())
+
+    def test_light_antt_driver(self):
+        # Keep the driver's real build_antt and build_image functions.
+        self.cargo_fixture()
+        generate = self.root / "bootstrap/mounts/generate.sh"
+        generate.parent.mkdir()
+        generate.write_text("#!/bin/bash\nexit 0\n")
+        generate.chmod(0o755)
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("""
+crates() { :; }
+generate_sources() { :; }
+compile_with_antt() { echo "reference $*"; }
+compile() { echo "given $*"; }
+compile_with_prover() { touch build/stage2/{antt.shims,rattle.imports}; }
+lay_out_image() { mkdir -p "$workspace"; touch "$workspace/Cargo.lock"; }
+link() { touch "$2/$3"; }
+optimize() { :; }
+""")
+        target = "x86_64-unknown-linux-musl"
+        cargo = self.root / "build/cargo"
+        given = self.root / "given"
+        given.touch()
+        flags = ["--config", "profile.release.lto=false", "--config", "profile.release.codegen-units=16"]
+        for prebuilt in (False, True):
+            for light in (False, True):
+                with self.subTest(prebuilt=prebuilt, light=light):
+                    env = {**self.env, "RATTLE_BOOTSTRAP_JOBS": "2"}
+                    if light:
+                        env["RATTLE_BOOTSTRAP_LIGHT_ANTT"] = "1"
+                    result = subprocess.run(
+                        ["bash", "bootstrap.sh", *([str(given)] if prebuilt else [])],
+                        cwd=self.root, capture_output=True, text=True, env=env, timeout=5,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    lines = [shlex.split(line) for line in result.stdout.splitlines()
+                             if line.startswith(("cargo ", "reference ", "given "))]
+                    self.assertEqual(lines, [
+                        ["cargo", "build", "--jobs", "2", "--release", "--package", "antt", "--target", target,
+                         *(flags if prebuilt or light else []),
+                         "--config", f"resolver.lockfile-path='{cargo}/antt/Cargo.lock'",
+                         "--config", f"patch.crates-io.mimalloc.path='{self.root}/bootstrap/image/for-antt'"],
+                        ["given", str(given), "build/stage1", "compiler/cli/bootstrap"] if prebuilt
+                        else ["reference", "build/stage1/bootstrap"],
+                        ["cargo", "rustc", "--jobs", "2", "--release", "--offline", "--target", target,
+                         "--target-dir", str(cargo), "--manifest-path", str(cargo / "image/Cargo.toml"),
+                         "--bin", "image", "--", "-Lnative=.", "-Clink-arg=--build-id=sha1"],
+                    ])
+
+    def test_cargo_and_reference(self):
+        self.cargo_fixture()
         script = r"""
 build_antt
 lay_out_image() {

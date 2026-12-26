@@ -39,6 +39,19 @@ The optional setting caps both Cargo builds, reference batches, source compilati
 
 This controls scheduling only. Threads inside rustc, LTO and a single large evaluation can still exceed the available memory. In particular the [reference driver](../rattle/reference/stage0/README.md) reports 17 GB to resolve std names even with one worker. The upstream full build calls for 32 GiB. An unfinished build or resource refusal gives no evidence of stage equality. Check the final recursive comparison and the installed file's digest. The resulting executable has the [upstream trust limitations](../rattle/bootstrap/README.md#what-is-trusted).
 
+### Building the standalone checker with less compiler memory
+
+In a fresh disposable checkout with no prebuilt compiler, use
+
+```sh
+cd rattle
+RATTLE_BOOTSTRAP_LIGHT_ANTT=1 RATTLE_BOOTSTRAP_SPLIT_MIR=1 RATTLE_BOOTSTRAP_JOBS=2 ./bootstrap.sh
+```
+
+The optional light setting selects the same two Cargo release overrides already used for the standalone Stage 0 checker when a compiler is supplied. It sets `lto=false` and `codegen-units=16`. Stage 1 still uses AnTT when no compiler argument is given. The later static image uses the original release settings. Omit the variable for the original behavior. Any set value other than `1` is rejected before cleanup.
+
+The largest sampled rustc process used less memory in one comparison. The settings can affect checker runtime. They set no hard memory limit, and a single evaluation or the image build may still exceed the available memory. Keep a separate log and exit status for each build.
+
 ### Checking saved bootstrap evidence
 
 Keep a separate log per invocation and save the driver's actual exit code immediately. In an empty disposable checkout on Linux, with the dependencies already installed, run from the repository root

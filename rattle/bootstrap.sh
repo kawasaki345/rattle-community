@@ -21,6 +21,10 @@ cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
 # Modified by Rattle Community to validate resource settings and both graphs before cleanup.
+if [[ -v RATTLE_BOOTSTRAP_LIGHT_ANTT && $RATTLE_BOOTSTRAP_LIGHT_ANTT != 1 ]]; then
+  echo "error: RATTLE_BOOTSTRAP_LIGHT_ANTT must be 1 or unset" >&2
+  exit 2
+fi
 prepare_jobs
 if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR ]]; then source reference/stage0/group-ends.sh; fi
 crates compiler/cli/bootstrap > /dev/null
@@ -34,8 +38,12 @@ mkdir -p build/stage{1..5}
 export ANTT_CACHE_DIR=$PWD/build/stage1/antt-cache
 
 echo "Stage 0"
-# With a compiler given, antt has little to do, so it isn't worth optimizing fully.
-build_antt ${given:+--config profile.release.lto=false --config profile.release.codegen-units=16}
+# Reuse the given-compiler settings on request for this standalone build only.
+if [[ -n $given || -v RATTLE_BOOTSTRAP_LIGHT_ANTT ]]; then
+  build_antt --config profile.release.lto=false --config profile.release.codegen-units=16
+else
+  build_antt
+fi
 generate_sources
 bootstrap/mounts/generate.sh
 

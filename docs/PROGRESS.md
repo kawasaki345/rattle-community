@@ -91,3 +91,7 @@ Integrated [Md. Jehadur Rahman Emran's Linux RSS reader](https://github.com/Jeha
 ## F24 · 2026-12-26 UTC
 
 [Paired local replies](../audits/F24.md) now distinguish even tasks with identical manifests and different diagnostic lines. The v1 files and commands remain compatible. F14 standalone AnTT accepted the demo and rejected both the hole and a missing name.
+
+## F25 · 2026-12-26 UTC
+
+The [F21 comparison and F25 opt-in](../audits/F25.md) reduced the highest observed Stage 0 rustc high-water mark by 16.7% in a single comparison. Backend reports and grouped plans matched. The light checker used slightly more peak RSS in the grouped replay. F14 passed the 76-crate planning step. The [zero-headroom scheduler probe](../audits/F16.md) agreed with the single-worker cache after an import changed. All three push jobs on b1fa95bd1 passed.

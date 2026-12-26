@@ -130,3 +130,7 @@ Base e5b311277, upstream 3237c1496. Check `git status -sb` and `git diff --stat 
 # F24 handoff · 2026-12-26 UTC
 
 Based on 66e07081e, upstream 3237c1496. See [F24](../audits/F24.md) for integration/adapters/exchange.py, tests and guide. Use `python -B -m unittest discover -s integration/tests` and the [request and receive commands](../integration/INTEGRATION.md). No external consumer support is assumed. F14 entered std name resolution. Check its driver log and the separate F16 probe before scheduling other work. F23 facade tests use a separate tree and will require a new compiler image for end-to-end evidence.
+
+# F25 handoff · 2026-12-26 UTC
+
+Based on b1fa95bd1, upstream 3237c1496. The driver, scheduling tests and [reproduction guide](REGRESSION_TESTS.md#building-the-standalone-checker-with-less-compiler-memory) cover RATTLE_BOOTSTRAP_LIGHT_ANTT=1. Run `python3 -B tests/bootstrap_jobs.py -v` and inspect [F25](../audits/F25.md) before using the setting on a new build. No exchange changes. Never restart the ongoing F14 run in its existing directory. It uses the original Stage 0 configuration. Check the final driver exit and F22 comparison separately. F23 native image tests and F26 monitoring are independent.
