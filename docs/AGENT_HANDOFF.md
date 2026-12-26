@@ -190,3 +190,7 @@ Based on 13ca9a3e0, upstream 3237c1496. See [F41](../audits/F41.md) for app/rech
 ## F42 handoff · 2026-12-26 UTC
 
 Based on d569c0386, upstream 3237c1496. Run `python3 -B tests/bootstrap_graph.py -v` on Linux. See [F42](../audits/F42.md) for driver, steps, graph and scheduling changes. F36 did not establish a lower standalone peak. Compare allocator source paths for the binary difference. F40 matched generated inputs and imports and is rebuilding the image. F14 remains separate. F41 keeps the exchange schema unchanged.
+
+## F36 and F44 handoff · 2026-12-26 UTC
+
+Based on ae4c106d6, upstream 3237c1496. All three prior workflows passed. See [F36](../audits/F36.md) and run `bash tests/native_bindings.sh` with the matching F38 compiler. After a container exit 255, F14 resumed from the original Stage 1 WORK following source and 2,628 module checks. Its two logs and preserved snapshot are private. F40 restarted the incomplete image build. Compare the two F43 checkouts after F40. F45 addresses non-progress on invalid backend budgets. Exchange remains at F24 and F33.

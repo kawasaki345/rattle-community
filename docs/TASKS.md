@@ -453,3 +453,32 @@ F37-L also owns .github/workflows/native-antt.yml for the numeric regression and
 F41-L takes over tests/test_recheck_demo.py after the host handoff to exercise contradictory origin, trust, declaration dependencies and probe data flagged in review.
 
 F42-L takes over tests/bootstrap_graph.py after bench's handoff to inject read failures for both shared modules, as requested by both reviewers.
+
+## F43 · Standalone checker path reproducibility
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F43-L · lead | Keep the two earlier artifacts. In disposable Linux trees test package-scoped path trimming for the local allocator only. Compare two different source paths, the locked dependencies, native workload and generated sources before any rollout. |
+| F43-M · metrics | Read-only review of path remapping options and reproducibility limitations. |
+| F43-A · risk and acceptance | Review before publication. |
+
+## F44 · Binding modes and bootstrap follow-up
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F44-D · diagnostics | Own docs/learning/TYPE_SYSTEM.md. Explain the F38 counterexample using actual fixtures, what type equality fails to capture, reproduction and interview questions. Keep the contribution and verification boundaries clear. |
+| F44-M · metrics | Read-only audit of the remaining Stage 1 memory and recovery risks against the actual scripts and existing tests. Identify a concrete missing regression if any. |
+| F44-A · risk and acceptance | Independent reviews before publication. |
+
+F43-L now owns rattle/bootstrap/steps.sh and docs/REGRESSION_TESTS.md. Allocator-only remapping left different Cargo metadata. Test an isolated workspace with relative allocator paths, the original manifest and a separate resolver lock.
+
+F43-B · bench owns tests/bootstrap_jobs.py. Exercise both standalone profiles, manifest and allocator routing, lock separation, repeated use and unchanged source files. Keep all existing cases.
+
+## F45 · Prevent unbounded assembly batches
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F45-L · lead | Own rattle/bootstrap/assembly-limits.sh, bootstrap/assemble.sh, bootstrap.sh, reference/stage0/stage0.sh, bootstrap/recheck/recheck.sh and docs/REGRESSION_TESTS.md. Validate before cleanup on reference and backend paths. Preserve unset and empty defaults and avoid changing given-compiler builds. |
+| F45-B · bench | Own tests/bootstrap_jobs.py, tests/bootstrap_graph.py and tests/bootstrap_cuts.sh. Cover early rejection, old outputs, standalone assembly with valid limits and ignored settings on the given-compiler path. Use a bounded stand-in. |
+| F45-M · metrics | Reproduced non-progress with a capped trace of the original layout algorithm. |
+| F45-A · risk and acceptance | Independent reviews. |

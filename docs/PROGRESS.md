@@ -151,3 +151,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F42 · 2026-12-26 UTC
 
 [Shared allocator preflight](../audits/F42.md) protects existing build outputs on damaged checkouts and read errors. The prior driver cleared the old stage before reaching the compiler.
+
+## F36 and F44 · 2026-12-26 UTC
+
+[Stage 0 allocator measurements](../audits/F36.md) did not justify a second memory option. Changing only the local patch path restored the baseline executable. The [binding guide](learning/TYPE_SYSTEM.md) traces three F38 patterns through the type checker.
