@@ -127,3 +127,7 @@ Both source generators now cover the production Rust facade and agree on fd1e1f7
 ## F35 · Long reference runs
 
 The reference build now reports worker selection and completed translations, including cache hits. Both planner fixtures preserved failure behavior and avoided duplicate counts. A two-worker [replay](../audits/F35.md) emitted 28 progress records for 2,679 retained calls with no evaluation. The separate F14 run predates this display.
+
+## F29 · 2026-12-26 UTC
+
+[Static image comparison](../audits/F29.md) found a 5.34% lower largest rustc peak in one pair. The image and relinked compiler matched byte for byte. The trimmed run took longer. RATTLE_BOOTSTRAP_TRIM_IMAGE=1 is optional and only affects image construction.

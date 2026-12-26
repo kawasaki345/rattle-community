@@ -25,6 +25,10 @@ if [[ -v RATTLE_BOOTSTRAP_LIGHT_ANTT && $RATTLE_BOOTSTRAP_LIGHT_ANTT != 1 ]]; th
   echo "error: RATTLE_BOOTSTRAP_LIGHT_ANTT must be 1 or unset" >&2
   exit 2
 fi
+if [[ -v RATTLE_BOOTSTRAP_TRIM_IMAGE && $RATTLE_BOOTSTRAP_TRIM_IMAGE != 1 ]]; then
+  echo "error: RATTLE_BOOTSTRAP_TRIM_IMAGE must be 1 or unset" >&2
+  exit 2
+fi
 prepare_jobs
 if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR ]]; then source reference/stage0/group-ends.sh; fi
 crates compiler/cli/bootstrap > /dev/null
@@ -58,6 +62,11 @@ fi
 
 echo "Stage 2"
 compile_with_prover build/stage1/bootstrap build/stage2
+# Reduce retained memory in jemalloc-based rustc processes. build_image
+# clears the caller's environment, so set this through Cargo just for it.
+if [[ -v RATTLE_BOOTSTRAP_TRIM_IMAGE ]]; then
+  cargo_jobs+=(--config "env.MALLOC_CONF='narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0'")
+fi
 build_image
 link build/stage1/bootstrap build/stage2 rattle --image $image
 

@@ -70,6 +70,16 @@ The optional light setting selects the same two Cargo release overrides already 
 
 The largest sampled rustc process used less memory in one comparison. The settings can affect checker runtime. They set no hard memory limit, and a single evaluation or the image build may still exceed the available memory. Keep a separate log and exit status for each build.
 
+### Reducing memory retained while building the static image
+
+The image build after the Stage 2 compilation can have a large single rustc process even with one Cargo job. On the pinned Linux toolchain, try the following in a clean disposable checkout from rattle
+
+```sh
+RATTLE_BOOTSTRAP_TRIM_IMAGE=1 RATTLE_BOOTSTRAP_JOBS=2 CARGO_BUILD_JOBS=1 RATTLE_BOOTSTRAP_SPLIT_MIR=1 ./bootstrap.sh
+```
+
+The optional setting passes `MALLOC_CONF=narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0` through Cargo to the image build's children. It asks jemalloc to use one arena and release unused pages promptly. Other allocators may ignore it. This can increase build time and does not enforce a memory limit. It changes neither the release profile nor the choice of allocator linked into the generated program. Stage 0 uses its original environment. Omit the setting for the original image build. A value other than `1` fails before cleanup.
+
 ### Checking the compiler's file version
 
 After generating the bootstrap sources in a complete Linux checkout, compare both source lists from rattle. Use a fresh build after changing the compiler or its Rust facade.

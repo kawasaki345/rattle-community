@@ -372,3 +372,19 @@ F34 implementation allocation after tracing the two generators.
 | F35-A · risk and acceptance | Independent review before publication. |
 
 F35-L also covers the automatic and explicit job-selection messages in tests/bootstrap_jobs.py after F34-H finished.
+
+## F36 · Standalone checker allocation experiment
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F36-L · lead | Use a fresh Linux copy, the F21 checker build settings and the F29 allocator environment. Compare bytes, lock files and memory with F21. Schedule separately from other large proofs and keep all generated files out of Git. |
+| F36-M · metrics | Read-only review of risk and environment precedence if the image and standalone settings are exposed together. |
+| F36-A · risk and acceptance | Independent review of proposed changes. |
+
+F29 implementation allocation after per-crate profiling. Publication depends on the completed binary comparisons.
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F29-L · lead | rattle/bootstrap.sh and docs/REGRESSION_TESTS.md. Add an optional RATTLE_BOOTSTRAP_TRIM_IMAGE=1 for build_image alone. Set Cargo's env.MALLOC_CONF default to narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0. Keep all release, link and proof options. Compare before adoption. |
+| F29-B · bench | tests/bootstrap_jobs.py only. Test rejected values before cleanup and inspect actual Cargo arguments with and without a job cap, with and without a supplied compiler and the light checker. Preserve the caller's Stage 0 environment and image isolation. |
+| F29-A · risk and acceptance | Independent review of the implementation and comparison boundary. |

@@ -1,4 +1,5 @@
 """Exercise opt-in bootstrap scheduling on Linux without invoking a compiler."""
+from itertools import product
 import os
 from pathlib import Path
 import shlex
@@ -38,7 +39,8 @@ class BootstrapJobs(unittest.TestCase):
             shutil.copyfile(RATTLE / file, target)
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
-                    "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB", "room"):
+                    "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
+                    "RATTLE_BOOTSTRAP_TRIM_IMAGE", "MALLOC_CONF", "room"):
             self.env.pop(key, None)
 
     def shell(self, script, **env):
@@ -112,11 +114,13 @@ grouped_ends 123 """
 printf ' %q' "$@"
 echo
 if [[ $1 = build ]]; then
+  echo "allocator ${MALLOC_CONF-unset}"
   out=$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release
   mkdir -p "$out"
   touch "$out/antt"
 else
   [[ ! -v CARGO_BUILD_JOBS && ! -v RATTLE_BOOTSTRAP_JOBS ]]
+  [[ ! -v MALLOC_CONF && ! -v RATTLE_BOOTSTRAP_TRIM_IMAGE && ! -v RATTLE_BOOTSTRAP_LIGHT_ANTT ]]
 fi""",
             "reference/stage0/stage0.sh": """echo "jobs $JOBS"
 printf 'sample\\n' | xargs -I {} bash -ec '"$ANTT" nf {} value'
@@ -150,6 +154,9 @@ printf 'sample\\n' | xargs -I {} bash -ec '"$ANTT" nf {} value'
 
     def test_light_antt_reject_before_cleanup(self):
         self.check_rejected_option("RATTLE_BOOTSTRAP_LIGHT_ANTT", ("", "0", "2", "01", "yes", "1 ", "1\n"))
+
+    def test_trim_image_reject_before_cleanup(self):
+        self.check_rejected_option("RATTLE_BOOTSTRAP_TRIM_IMAGE", ("", "0", "2", "01", "yes", "1 ", "1\n"))
 
     def test_antt_memory_reject_before_cleanup(self):
         self.check_rejected_option("RATTLE_BOOTSTRAP_ANTT_MIB", (
@@ -245,30 +252,39 @@ optimize() { :; }
         given = self.root / "given"
         given.touch()
         flags = ["--config", "profile.release.lto=false", "--config", "profile.release.codegen-units=16"]
-        for prebuilt in (False, True):
-            for light in (False, True):
-                with self.subTest(prebuilt=prebuilt, light=light):
-                    env = {**self.env, "RATTLE_BOOTSTRAP_JOBS": "2"}
-                    if light:
-                        env["RATTLE_BOOTSTRAP_LIGHT_ANTT"] = "1"
-                    result = subprocess.run(
-                        ["bash", "bootstrap.sh", *([str(given)] if prebuilt else [])],
-                        cwd=self.root, capture_output=True, text=True, env=env, timeout=5,
-                    )
-                    self.assertEqual(result.returncode, 0, result.stderr)
-                    lines = [shlex.split(line) for line in result.stdout.splitlines()
-                             if line.startswith(("cargo ", "reference ", "given "))]
-                    self.assertEqual(lines, [
-                        ["cargo", "build", "--jobs", "2", "--release", "--package", "antt", "--target", target,
-                         *(flags if prebuilt or light else []),
-                         "--config", f"resolver.lockfile-path='{cargo}/antt/Cargo.lock'",
-                         "--config", f"patch.crates-io.mimalloc.path='{self.root}/bootstrap/image/for-antt'"],
-                        ["given", str(given), "build/stage1", "compiler/cli/bootstrap"] if prebuilt
-                        else ["reference", "build/stage1/bootstrap"],
-                        ["cargo", "rustc", "--jobs", "2", "--release", "--offline", "--target", target,
-                         "--target-dir", str(cargo), "--manifest-path", str(cargo / "image/Cargo.toml"),
-                         "--bin", "image", "--", "-Lnative=.", "-Clink-arg=--build-id=sha1"],
-                    ])
+        allocator = ["--config", "env.MALLOC_CONF='narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0'"]
+        for prebuilt, light, trim, capped in product((False, True), repeat=4):
+            with self.subTest(prebuilt=prebuilt, light=light, trim=trim, capped=capped):
+                env = self.env.copy()
+                jobs = ["--jobs", "2"] if capped else []
+                if capped:
+                    env["RATTLE_BOOTSTRAP_JOBS"] = "2"
+                    env["MALLOC_CONF"] = "narenas:3"
+                if trim:
+                    env["RATTLE_BOOTSTRAP_TRIM_IMAGE"] = "1"
+                if light:
+                    env["RATTLE_BOOTSTRAP_LIGHT_ANTT"] = "1"
+                result = subprocess.run(
+                    ["bash", "bootstrap.sh", *([str(given)] if prebuilt else [])],
+                    cwd=self.root, capture_output=True, text=True, env=env, timeout=5,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual([line for line in result.stdout.splitlines() if line.startswith("allocator ")],
+                                 ["allocator " + env.get("MALLOC_CONF", "unset")])
+                lines = [shlex.split(line) for line in result.stdout.splitlines()
+                         if line.startswith(("cargo ", "reference ", "given "))]
+                self.assertEqual(lines, [
+                    ["cargo", "build", *jobs, "--release", "--package", "antt", "--target", target,
+                     *(flags if prebuilt or light else []),
+                     "--config", f"resolver.lockfile-path='{cargo}/antt/Cargo.lock'",
+                     "--config", f"patch.crates-io.mimalloc.path='{self.root}/bootstrap/image/for-antt'"],
+                    ["given", str(given), "build/stage1", "compiler/cli/bootstrap"] if prebuilt
+                    else ["reference", "build/stage1/bootstrap"],
+                    ["cargo", "rustc", *jobs, *(allocator if trim else []),
+                     "--release", "--offline", "--target", target,
+                     "--target-dir", str(cargo), "--manifest-path", str(cargo / "image/Cargo.toml"),
+                     "--bin", "image", "--", "-Lnative=.", "-Clink-arg=--build-id=sha1"],
+                ])
 
     def test_cargo_and_reference(self):
         self.cargo_fixture()

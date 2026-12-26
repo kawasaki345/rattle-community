@@ -166,3 +166,7 @@ Based on 96c57883e, upstream 3237c1496. See [F34](../audits/F34.md) for both boo
 # F35 handoff · 2026-12-26 UTC
 
 Based on 6111aa8aa, upstream 3237c1496. The [F35 check](../audits/F35.md) covers steps.sh, stage0.sh and the cuts and jobs tests. Run `bash tests/bootstrap_cuts.sh` and `python3 -B tests/bootstrap_jobs.py -v`. Progress is local display only. Use bootstrap_evidence after the actual driver exits. Check F29 allocator and F14 logs independently. F34 remains the local compiler. File exchange stays at F24 and F33.
+
+## F29 handoff · 2026-12-26 UTC
+
+Based on 3d0277f73, upstream 3237c1496. See [F29](../audits/F29.md) for rattle/bootstrap.sh and tests/bootstrap_jobs.py. Run `python3 -B tests/bootstrap_jobs.py -v`. F14 continues on its initial source tree. F36 will measure standalone allocation separately. The local compiler remains F34. F24 and F33 exchange are unchanged.
