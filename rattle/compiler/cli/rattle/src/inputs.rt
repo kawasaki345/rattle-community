@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to identify unmatched interface inputs.
 
 //! What a crate's contracts or theorem were made from, so that a later step can tell when they are out of date.
 //!
@@ -205,6 +206,17 @@ impl Inputs {
             }
         }
         Ok(())
+    }
+
+    /// A clue for a failed typing step. Reading an interface doesn't prove its layouts are needed.
+    #[never_panics]
+    pub fn unmatched_interface(&self, supplied: &prover::Interfaces) -> Option<&Name> {
+        for (krate, _) in self.read_interfaces.as_slice() {
+            if !supplied.contains_key(krate) {
+                return Some(krate);
+            }
+        }
+        None
     }
 
     /// Fails if a theorem read an interface that its dependency's proved source doesn't give.

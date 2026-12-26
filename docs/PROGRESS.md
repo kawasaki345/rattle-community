@@ -37,3 +37,9 @@ All three F5 jobs passed at 51dbd5bf6, including [native Linux](https://github.c
 ## 2026-12-26 · F8
 
 F7 [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51516120762) passed. The separate local bootstrap finished through identical stage 4 and 5 trees under a 12 GiB container cap. F8 adds optional grouped MIR planning, native negative tests and a location-only stderr converter. The grouped planner reproduced all 2,679 boundaries under a 4 GiB per-process cap that stopped whole planning. See [evidence and reviews](../audits/F8.md) for the cache control, native checks and limits. No full grouped bootstrap or full compiler proof claim. Unreleased.
+
+## F9 · 2026-12-26 UTC
+
+Both F8 hosted tests passed ([run 1](https://github.com/kawasaki345/rattle-community/actions/runs/51906198512), [run 2](https://github.com/kawasaki345/rattle-community/actions/runs/51906198633)). The grouped projection example returned 0. With independent copies of a warmed cache, both MIR plans matched all saved boundaries. The largest planning process used 73.8% less RSS with grouping. See [measurement and limits](../audits/F9.md).
+
+For [issue 1471](https://github.com/anthropics/rattle/issues/1471), a rejected typing step can now identify a recorded interface with no corresponding contract. The untracked path gives general advice. Both retain the AnTT reason. The optimized executable reproduced itself, two new 837-file trees matched and all 291 selected Bazel tests and the new native regression passed. This incremental comparison used an existing compiler. Full compiler verification remains open. Unreleased.

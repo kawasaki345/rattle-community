@@ -9,9 +9,9 @@ export ANTT=$root/build/cargo/release/antt imports=$here/imports
 source "$root/bootstrap/modules.sh"
 source "$here/group-ends.sh"
 
-work=$(mktemp -d)
+work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")
 trap 'rm -rf -- "$work"' EXIT
-export ANTT_CACHE_DIR=$work/cache
+unset room  # No inherited per-process cap from the reference driver.
 # Each invocation gets its own child rusage, including on cache hits.
 measure() {
   python3 - "$@" <<'PY'
@@ -22,9 +22,12 @@ import time
 
 start = time.monotonic()
 result = subprocess.run([*sys.argv[1:], "-j", "1"], stdin=subprocess.DEVNULL)
-with open("../measurements", "a") as log:
-    print(sys.argv[-2], resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
-          round(time.monotonic() - start, 3), file=log)
+row = (sys.argv[-2], result.returncode, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+       round(time.monotonic() - start, 3))
+with open("measurements", "a") as log:
+    print(*row, file=log)
+if result.returncode:
+    print(*row, file=sys.stderr)
 sys.exit(result.returncode)
 PY
 }
@@ -34,12 +37,11 @@ crates=()
 while read -r name _; do
   crates+=("Crate_$name")
 done < "$root/build/stage1/bootstrap.crates"
-for mode in whole grouped; do
-  mkdir -p "$work/$mode/src"
-  cd "$work/$mode"
-  # A retained work directory may predate the optional helper. Use the current
-  # stage 0 definitions for both routes. All other mounts must still resolve.
-  python3 - "$original/antt-project.json" "$here" <<'PY'
+mkdir -p "$work/project/src" "$work/seed"
+cd "$work/project"
+# A retained work directory may predate the optional helper. Use the current
+# stage 0 definitions for both routes. All other mounts must still resolve.
+python3 - "$original/antt-project.json" "$here" <<'PY'
 import json
 import sys
 from pathlib import Path
@@ -48,18 +50,33 @@ project = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 project["mounts"]["RattleStage0"] = sys.argv[2]
 Path("antt-project.json").write_text(json.dumps(project), encoding="utf-8")
 PY
-  for module in "${crates[@]}" Every; do
-    cp "$original/src/$module.antt" src/
-    echo "pub mod $module" >> src/Lib.antt
-  done
-  echo "$mode (module, max RSS in KiB, wall seconds)" >> ../measurements
+for module in "${crates[@]}" Every; do
+  cp "$original/src/$module.antt" src/
+  echo "pub mod $module" >> src/Lib.antt
+done
+
+# Warm the named imports once, outside the timed calls. Neither planner can
+# change the starting cache of the other.
+ANTT_CACHE_DIR=$work/seed "$ANTT" check -j 1 --step-limit 400000000000 --memory-limit 256GiB src/Every.antt
+artifact=$(find "$work/seed" -type f -name '*.oantt' -size +0c -print -quit)
+[[ -n $artifact ]] || { echo "error: prewarming produced no checked module" >&2; exit 1; }
+
+for mode in whole grouped; do
+  cp -a --reflink=auto "$work/project" "$work/$mode"
+  cd "$work/$mode"
+  export ANTT_CACHE_DIR=$PWD/cache
+  cp -a --reflink=auto "$work/seed" "$ANTT_CACHE_DIR"
+  echo "$mode (module, exit status, max RSS in KiB, wall seconds)"
   if [[ $mode == whole ]]; then
+    expected=1
     echo "batch_ends ${SOURCE_BYTES:-6000} Every" | evaluate Ends 'List ℕ' Every
   else
+    expected=$(( (${#crates[@]} + 7) / 8 + 1 ))
     grouped_ends "${SOURCE_BYTES:-6000}" "${crates[@]}"
   fi
+  cat measurements
+  [[ $(wc -l < measurements) -eq $expected ]] || { echo "error: wrong $mode invocation count" >&2; exit 1; }
   cmp "$original/Ends" Ends
 done
-cat "$work/measurements"
 sha256sum Ends
 echo "Both plans match the saved normal form."

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to preserve the checker reason without guessing at function size.
 
 //! The third step for a crate, which has MIR's type checker run on it.
 //!
@@ -196,7 +197,7 @@ pub fn explain_untyped(
             if let Some(item) = misdescribed(*theorem, *location) {
                 explained.push(Error::Misdescribed(item));
             } else if told.insert(location.file()) {
-                let reason = format!("{}antt says: {message}", largest_function(*theorem));
+                let reason = format!("antt says: {message}");
                 explained.push(Error::NotTyped(theorem.krate.clone(), limits, reason));
             }
         } else {
@@ -204,18 +205,6 @@ pub fn explain_untyped(
         }
     }
     explained
-}
-
-#[never_panics]
-fn largest_function(theorem: &Theorem) -> String {
-    let functions = theorem.mir.functions();
-    match functions.iter().max_by_key(|it| it.item().get().variables.len()) {
-        Some(it) => format!(
-            "if antt ran out of steps, split a large function; `{}` has the most variables\n    ",
-            it.name().as_str()
-        ),
-        None => String::new(),
-    }
 }
 
 /// `typed : TypedCrate x86_64 limits`. A failed check has the crate's `number` for its file.

@@ -9,3 +9,13 @@ In [steps.sh](../../rattle/bootstrap/steps.sh), an unseen label enters the activ
 **What do the two hashes establish?** The ordered lists of labels for the measured revision stayed identical. This does not prove generated executables equivalent. That requires more evidence, including the normal bootstrap comparison. It says nothing about the trusted surface-to-MIR translation.
 
 **What would you ask in an interview?** Draw both dependency graphs. Explain when a node can be shared, why a postorder walk puts interfaces first, and what a failure before cleanup protects. Then explain why a missing baseline cannot be treated as a measured zero in a performance comparison.
+
+## Diagnosing missing contracts
+
+The [typing command](../../rattle/compiler/cli/rattle/src/proofs.rt) reads a theorem and loads the contracts and adjacent layouts of its dependencies. A function can name types from another crate indirectly. For example, constructing a Vec from the prelude can need layouts supplied with alloc. A missing layout can surface as a failed PartPasses computation, even for a tiny function. A Boolean mismatch alone does not identify the cause.
+
+**Where does the name come from?** A tracked theorem [records interfaces](../../rattle/compiler/cli/rattle/src/inputs.rt) by crate and checksum. The command already indexes decoded contracts by crate. After a MIR type rejection, it looks for the first recorded crate absent from that index. This costs at most one map lookup per recorded interface. The hint describes an observed gap. An interface can be read without using its layouts, so treating the gap itself as a rejection would change what the compiler accepts.
+
+**What if the theorem has no record?** Bazel [passes --untracked](../../rattle/bazel/proofs.bzl) when making the theorem. The command then has no recorded names to compare. It reminds the caller to check transitive dependencies. File names alone cannot establish which crate was passed. The command also keeps the original checker explanation. The separate step-limit path retains its existing advice.
+
+**How would you test this in an interview?** Hold the theorem fixed and change one input at a time. Use fresh output paths. Require a nonempty result with complete inputs, a rejection with no typing file when alloc is omitted and the same AnTT failure before and after improving the message. Then remove the tracking metadata and check that the message stops naming the missing crate. See the [regression](../../tests/native_typing.sh).

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to distinguish MIR rejections from step limits.
 
 //! The files that a proving step's errors can be in.
 
@@ -255,7 +256,7 @@ impl<'a> Sources<'a> {
                     krate.as_str()
                 ),
                 Error::NotTyped(krate, limits, reason) => format!(
-                    "error: the MIR of `{}` fails its type check with `--max-type-depth {}`\n    if a larger one doesn't help, this is a compiler bug\n    {reason}\n\n",
+                    "error: the MIR of `{}` fails its type check with type depth {}\n    {reason}\n\n",
                     krate.as_str(),
                     limits.max_type_depth()
                 ),

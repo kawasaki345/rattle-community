@@ -84,3 +84,21 @@ F8-L2 · lead. Target the largest sampled AnTT process, StepEnds. Prototype boun
 F8-L2 scope update · lead. Validate the split option before cleanup in both entry points, including rattle/bootstrap.sh. Extend tests/bootstrap_jobs.py with malformed options, group boundaries, order and failed evaluators. Add tests/bootstrap_batches.sh for rechecking complete plans with a trusted stage 1 workspace.
 
 F8-N integration · lead after native handoff. Retain the original golden bytes and allow only the five known Git link placeholders in a Windows checkout to select their tracked Rust fixture targets. Rerun all 286 actual refusals on WSL and on the full Linux tree. No changes to the upstream fixtures.
+
+## F9 · Missing contract diagnostics · revision 1
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F9-L · lead | In rattle/compiler/cli/rattle and compiler/proving/prover, fix misleading typing failure advice for issue 1471. Rebuild in isolation, compare success and rejection, preserve the underlying reason, check proofs where feasible and document results. Own docs and audits. |
+| F9-N · native | tests/native_typing.sh only. Build a fresh tracked Vec example against trusted Bazel outputs. Require complete inputs to succeed, omission of alloc to fail without a typing artifact and a useful named hint without false limit advice. Coordinate Linux execution with L. |
+| F9-D · diagnostics | Read-only trace of the available metadata, alternative causes and appropriate scope for advice on untracked and tracked typing errors. No builds. |
+| F9-M · metrics | Read-only inspection of grouped planner reproduction and comparison procedure. Identify a low-cost reproducible route to matched-cache memory measurements without additional toolchains. No builds. |
+| F9-A · acceptance and risk | Independently review the integrated tree after N and L, including proof and diagnostic boundaries. |
+
+F9-N integration · lead after native handoff. N2 repeat with an untracked theorem, require the same refusal without attributing it to a specific dependency. N3 check duplicate contract handling. Both cases use fresh output paths. F9-L also owns docs/learning/COMPILER_INTERNALS.md.
+
+F9-M2 · metrics. After the read-only review, own only tests/bootstrap_batches.sh. Give each planner a fresh independent copy of one cache warmed on Every, validate that prewarming populated the cache, preserve both comparisons with the original Ends, record status and peak for each invocation and ensure the expected number of invocations. Use a fresh absolute workspace on every run. Keep the default uncapped and fail any unsuccessful run. Lead will run in Linux and update documentation.
+
+F9-P · diagnostics. Independent read-only analysis of issue 1712 in ordinary function contracts. Identify existing main compiler protections, find representative positive controls in the repository and advise on the appropriate test phase. No implementation or upstream interaction. Lead owns isolated native compatibility probes with the F7 compiler. No changes to accepted syntax in F9.
+
+F9 revision 2 · lead. Restore the depth wording expected by the existing tests/prover/refusals.sh checks for both typing and verdict. Keep all upstream checks intact. Strengthen the untracked test against naming alloc without evidence. Rebuild an optimized compiler, exercise the refusal cases, check the second optimized tree, and repeat both reviews.

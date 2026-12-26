@@ -66,3 +66,9 @@ Check hosted runs for the new revision. Inspect the current isolated build befor
 Unreleased on community/foundation, same upstream. Check `git status -sb`, `git diff --stat a7c0cb1ba..HEAD` and hosted runs. See [F8](../audits/F8.md) and [commands](REGRESSION_TESTS.md). The prior bounded bootstrap completed. Keep the local executable and caches out of Git. The CLI, proof rules and exchange protocol were unchanged in F8.
 
 Check the ongoing grouped header_projection reference run and Bazel error suite. Continue with issue 1471 on an isolated compiler copy. Run the same theorem with complete and incomplete inputs in separate fresh typing caches. Preserve the rejection and underlying AnTT reason. Verify successful proof inputs still work.
+
+# F9 handoff · 2026-12-26 UTC
+
+Unreleased on community/foundation. Base 6300d60d6, upstream 3237c1496. Inspect `git status -sb`, `git diff --stat 6300d60d6..HEAD` and hosted checks. The [audit](../audits/F9.md) covers the CLI, prover diagnostics, tests/native_typing.sh, tests/bootstrap_batches.sh, documentation and independent reviews. No exchange protocol changes.
+
+The local Linux executable and matching interfaces are in ignored build storage. From a full Linux tree with matching Bazel outputs run `bash tests/native_typing.sh` and `python3 -B -m unittest discover -s tests -p native_rattle.py -v`. Inspect the existing compiler prover run before starting another. Keep full compiler verdicts separate from prebuilt-compiler equality. [Issue 1756](https://github.com/anthropics/rattle/issues/1756) reproduced four omega refusals involving division or remainder by zero on Linux. Check antt-tactics/src/omega and antt/tests/omega.rs with true and false controls. Keep proof construction and kernel checking mandatory.

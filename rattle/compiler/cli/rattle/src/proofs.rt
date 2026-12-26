@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to explain possible gaps in typing inputs.
 
 //! What each proving step reads and writes.
 
@@ -462,6 +463,31 @@ fn add_computed_scalars(ids: &mut Vec<base::ItemId>, items: &types::Items) {
     }
 }
 
+#[never_panics]
+fn typing_errors(
+    mut errors: Vec<prover::Error>,
+    inputs: &Inputs,
+    interfaces: &Interfaces,
+) -> String {
+    for error in errors.iter_mut() {
+        if let prover::Error::NotTyped(_, _, reason) = error
+            && !reason.contains("step limit")
+        {
+            let hint = match inputs.unmatched_interface(interfaces) {
+                Some(name) => format!(
+                    "the theorem read an interface for `{}`, but no `--contracts` input for `{}` was supplied",
+                    name.as_str(),
+                    name.as_str()
+                ),
+                None => String::from("check the `--contracts` inputs and layouts for all transitive dependencies"),
+            };
+            *reason = format!("{hint}\n    {reason}");
+            break;
+        }
+    }
+    without_sources(errors)
+}
+
 #[unconfined]
 pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
     panics_only_if { AnttMayPanic }
@@ -495,7 +521,11 @@ pub fn typing(arguments: &Arguments<'_>) -> Result<(), String>
             &layouts,
             arguments.limits,
         )
-        .map_err(without_sources)?;
+        .map_err(
+            |errors|
+                panics_only_if { ⊥ }
+            { typing_errors(errors, &inputs, &interfaces) },
+        )?;
 
     // A verdict reads the untyped theorem, and type checks its own slice.
     if arguments.is_sliced {

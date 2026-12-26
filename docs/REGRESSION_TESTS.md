@@ -43,7 +43,7 @@ For a new build in a disposable Linux checkout, set `RATTLE_BOOTSTRAP_SPLIT_MIR=
 
 The reference front end normally evaluates the weights of every item in one process. Grouped planning passes up to eight complete crates at a time to the same cut calculation. Each noninitial root has a nonzero ID equal to its crate ID. This forces a cut and resets the weight, so a group can start without any previous group's weight. Only the final group appends the total item count. AnTT concatenates the cuts before the original MIR translation loop. Proof checks, the item weights and the skipped and uncompiled item checks remain unchanged.
 
-From the repository root run `bash tests/bootstrap_batches.sh` on a trusted Linux bootstrap that retained stage 1. It creates temporary projects with a shared, initially empty private cache. Both routes must reproduce the original Ends file byte for byte. Set SOURCE_BYTES to the original value if it was overridden. The script prints Linux child peak RSS and wall time per invocation. Cache state and runtime vary. This is a check of the planner, not a full rebuild. Other steps may still need more memory.
+From the repository root run `bash tests/bootstrap_batches.sh` on a trusted Linux bootstrap that retained stage 1. Set SOURCE_BYTES to the original value if it was overridden. The script checks Every once to populate a fresh cache outside the timed calls. It copies this project and cache independently for each planner. Both routes must execute the expected number of calls and reproduce the original Ends file byte for byte. The table gives exit status, Linux child peak RSS and wall time per invocation. For a process memory comparison, take the largest RSS in each section. The OS page cache can still affect timing. This replay runs both paths without a per-process cap, so allow room for the whole planner. Other bootstrap steps may have different peaks.
 
 ## Main compiler diagnostics
 
@@ -57,6 +57,19 @@ python3 -B -m unittest discover -s tests -p native_rattle.py -v
 The converter accepts one trusted, complete main frontend stderr file in UTF-8, up to 8 MiB. It checks the final count, locations, excerpts, underlines and known notes. Output contains only the count and one-based line and character column of each primary arrow. Duplicates stay in display order. Exit 0 means conversion succeeded. No compilation or proof verdict is inferred. Exit 2 covers missing locations, truncated reports, unsupported layouts, ambiguous paths containing colons and invalid input.
 
 The native test requires the Linux build/rattle and matching core and std interface pairs from build/stage5. Set RATTLE_ROOT to the trusted rattle/ tree when it is outside this checkout. The test compiles the linked low fixture and checks each of the 286 frontend refusals against upstream stderr, including two unlocated module errors. A Windows checkout under WSL may contain five Git link placeholders. For those exact relative links the test reads the corresponding tracked files in third_party/rust. This accommodation applies only to the fixture run. Full builds require actual symlinks.
+
+### Missing contracts in the typing step
+
+Use a disposable Linux checkout with a trusted, matching compiler in rattle/build/rattle and the pinned Bazel. Build the checked library outputs before running the test. From the repository root run
+
+```sh
+(cd rattle && bazel test --jobs=2 //tests/runner/stack:stack_test)
+bash tests/native_typing.sh
+```
+
+The test uses the default Bazel output layout and local call table. Set RATTLE_ROOT to the absolute rattle/ directory if needed. Changing the compiler can invalidate all generated files. Rebuild them together. The test creates a small total function returning an empty Vec. It produces a tracked theorem and an untracked one and checks each with all contracts, then without alloc. All typing outputs have separate cache paths. A duplicate input must retain the original duplicate diagnostic.
+
+For [issue 1471](https://github.com/anthropics/rattle/issues/1471), the tracked case must identify the absent input, and the untracked case must advise checking transitive inputs. Both refusals must preserve AnTT's PartPasses error without advice about function size or a compiler bug. See [how the hint is selected](learning/COMPILER_INTERNALS.md#diagnosing-missing-contracts).
 
 ## Native AnTT checks
 
