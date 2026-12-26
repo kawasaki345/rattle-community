@@ -32,11 +32,14 @@ class BootstrapJobs(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "rattle"
         for file in ("bootstrap.sh", "bootstrap/steps.sh", "bazel/rust.bzl",
-                     "compiler/antt-facade/src/lib.rs",
+                     "compiler/antt-facade/src/lib.rs", "bootstrap/image/allocator.rs",
                      "reference/stage0/stage0.sh", "reference/stage0/group-ends.sh"):
             target = self.root / file
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(RATTLE / file, target)
+        # Copy the actual Rust source even when Git materialized the link as path text.
+        shutil.copyfile(RATTLE / "third_party/llvm-libc/bootstrap/image/memory.rs",
+                        self.root / "bootstrap/image/memory.rs")
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",

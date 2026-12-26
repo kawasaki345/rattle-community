@@ -451,3 +451,5 @@ F37-L also owns .github/workflows/native-antt.yml for the numeric regression and
 | F42-A · risk and acceptance | Independent reviews. |
 
 F41-L takes over tests/test_recheck_demo.py after the host handoff to exercise contradictory origin, trust, declaration dependencies and probe data flagged in review.
+
+F42-L takes over tests/bootstrap_graph.py after bench's handoff to inject read failures for both shared modules, as requested by both reviewers.

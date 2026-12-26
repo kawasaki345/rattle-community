@@ -9,6 +9,7 @@ from pathlib import Path
 RATTLE = Path(__file__).resolve().parents[1] / "rattle"
 BOOT = "compiler/cli/bootstrap"
 MAIN = "compiler/cli/rattle"
+MEMORY = "third_party/llvm-libc/bootstrap/image/memory.rs"
 
 
 def graph(root, target):
@@ -122,6 +123,72 @@ class BootstrapTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn(entry, result.stderr)
         self.assertEqual(result.stdout, "")
+
+    def image_fixture(self):
+        self.write("compiler/antt-facade/src/lib.rs", "facade")
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("\nbuild_antt() { return 17; }\n")
+        image = self.root / "bootstrap/image"
+        image.mkdir()
+        shutil.copyfile(RATTLE / "bootstrap/image/allocator.rs", image / "allocator.rs")
+        return image / "memory.rs"
+
+    def test_invalid_image_sources_before_cleanup(self):
+        memory = self.image_fixture()
+        for kind in ("missing", "empty", "directory", "dangling", "flattened", "flattened-crlf", "missing allocator"):
+            path = memory
+            if kind == "empty":
+                memory.touch()
+            elif kind == "directory":
+                memory.mkdir()
+            elif kind == "dangling":
+                memory.symlink_to("../../" + MEMORY)
+            elif kind == "flattened":
+                memory.write_text("../../" + MEMORY)
+            elif kind == "flattened-crlf":
+                memory.write_bytes(("../../" + MEMORY + "\r\n").encode())
+            elif kind == "missing allocator":
+                shutil.copyfile(RATTLE / MEMORY, memory)
+                path = memory.with_name("allocator.rs")
+                path.unlink()
+            for args in ([], ["build/rattle"]):
+                with self.subTest(kind=kind, args=args):
+                    self.assert_driver_blocked(path.relative_to(self.root).as_posix(), args)
+            if memory.is_dir():
+                memory.rmdir()
+            else:
+                memory.unlink(missing_ok=True)
+
+    def test_image_read_failure_before_cleanup(self):
+        memory = self.image_fixture()
+        shutil.copyfile(RATTLE / MEMORY, memory)
+        for name in ("memory.rs", "allocator.rs"):
+            path = "bootstrap/image/" + name
+            with (self.root / "bootstrap/steps.sh").open("a") as steps:
+                steps.write("grep() { if [[ ${!#} == " + path + " ]]; then return 2; fi; command grep \"$@\"; }\n")
+            for args in ([], ["build/rattle"]):
+                with self.subTest(path=path, args=args):
+                    self.assert_driver_blocked(path, args)
+
+    def test_image_source_link_and_copy(self):
+        memory = self.image_fixture()
+        for kind in ("copy", "link"):
+            # The Windows checkout can contain only the Git link text at memory.rs.
+            if kind == "copy":
+                shutil.copyfile(RATTLE / MEMORY, memory)
+            else:
+                memory.unlink()
+                target = self.root / MEMORY
+                target.parent.mkdir(parents=True)
+                shutil.copyfile(RATTLE / MEMORY, target)
+                memory.symlink_to("../../" + MEMORY)
+            for args in ([], ["build/rattle"]):
+                with self.subTest(kind=kind, args=args):
+                    self.write("build/rattle", "old")
+                    run = subprocess.run(["bash", "bootstrap.sh", *args], cwd=self.root,
+                                         capture_output=True, text=True, timeout=15)
+                    self.assertEqual(run.returncode, 17, run.stderr)
+                    self.assertIn("Stage 0", run.stdout)
 
     def test_compiler_stamp(self):
         sources = self.stamp_sources()

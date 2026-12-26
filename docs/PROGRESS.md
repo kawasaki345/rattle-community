@@ -147,3 +147,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F41 · 2026-12-26 UTC
 
 [Local proof recheck](../audits/F41.md) now requires fresh declaration and hole evidence alongside both process statuses. Two native tool pairs passed the demonstration. The F37 cross-package printer suite also passed all 16 tests.
+
+## F42 · 2026-12-26 UTC
+
+[Shared allocator preflight](../audits/F42.md) protects existing build outputs on damaged checkouts and read errors. The prior driver cleared the old stage before reaching the compiler.

@@ -134,6 +134,26 @@ require_facade() {
   [[ -f $entry ]] || { echo "error: missing $entry" >&2; return 1; }
 }
 
+# Both the standalone checker and the static image compile these modules.
+# Git can leave the memory.rs symlink as a regular file containing its path.
+require_image_sources() {
+  local file target=../../third_party/llvm-libc/bootstrap/image/memory.rs
+  for file in bootstrap/image/{allocator,memory}.rs; do
+    if [[ ! -f $file || ! -r $file || ! -s $file ]]; then
+      echo "error: missing, empty or unreadable $file" >&2
+      return 1
+    fi
+    # Read to EOF. Only status 1 means the file was read without a match.
+    if grep -Fx -e "$target" -e "$target"$'\r' "$file" >/dev/null; then
+      echo "error: $file contains a link path. Restore the symlink or its Rust source." >&2
+      return 1
+    elif [[ $? != 1 ]]; then
+      echo "error: failed to read $file" >&2
+      return 1
+    fi
+  done
+}
+
 # Every stage puts this hash in the files that it writes. Keep the source
 # list in sync with //compiler/cli:source_hash, including the Rust facade.
 hash_compiler() {

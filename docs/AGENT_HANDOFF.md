@@ -186,3 +186,7 @@ Based on 3a1b4be6f, upstream 3237c1496. Run `python -B -m integration.adapters.c
 ## F41 handoff · 2026-12-26 UTC
 
 Based on 13ca9a3e0, upstream 3237c1496. See [F41](../audits/F41.md) for app/recheck_demo.py, the shared report reader and the two tests. Run `python -B -m app.recheck_demo integration/examples/result.json --antt /path/to/antt`. The pairing schema remains unchanged. F39 workflows passed. F42 protects old artifacts on missing allocator inputs. F14 and the separate F40 image build continue.
+
+## F42 handoff · 2026-12-26 UTC
+
+Based on d569c0386, upstream 3237c1496. Run `python3 -B tests/bootstrap_graph.py -v` on Linux. See [F42](../audits/F42.md) for driver, steps, graph and scheduling changes. F36 did not establish a lower standalone peak. Compare allocator source paths for the binary difference. F40 matched generated inputs and imports and is rebuilding the image. F14 remains separate. F41 keeps the exchange schema unchanged.

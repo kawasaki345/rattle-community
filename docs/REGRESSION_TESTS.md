@@ -24,6 +24,13 @@ bash tests/bootstrap_replay.sh
 
 The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The third exercises the upstream test scheduler. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
 
+The checker and static image both need `bootstrap/image/allocator.rs` and
+`bootstrap/image/memory.rs`. Before replacing build outputs the driver checks
+for readable, nonempty source files. Preserve the latter symlink and its target
+under `third_party/llvm-libc`, or materialize the actual Rust source. Some
+checkouts store only a relative path. The preflight rejects that placeholder.
+It does not compile the files or validate all other links.
+
 ### Choosing bootstrap parallelism
 
 Run `python3 -B -m app.bootstrap_resources` inside the target Linux environment. Read the JSON status before choosing a value. An estimate uses CPU affinity, visible cgroup v2 quotas, MemAvailable and room below each visible memory.high and memory.max. It reserves 2 GiB and budgets another 4 GiB per parallel worker. The estimate is advisory. Missing data, hidden ancestors, unsupported systems or insufficient capacity give a null suggestion. OOM counters are cumulative and may overlap.
