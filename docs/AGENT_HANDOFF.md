@@ -60,3 +60,9 @@ Next, verify hosted checks and review the [test instructions](REGRESSION_TESTS.m
 Unreleased, community/foundation, same upstream. Run `git status -sb` and `git diff --stat 51dbd5bf6..HEAD`. The changes cover rattle/bootstrap.sh and bootstrap/steps.sh, app/bootstrap_resources.py, host and native regressions, CI and documentation. See [results and review](../audits/F7.md) and [cache semantics](CACHE_TESTS.md). The exchange format and local integration boundary are unchanged.
 
 Check hosted runs for the new revision. Inspect the current isolated build before starting any other build. On Linux run `python3 -B -m app.bootstrap_resources` and `python3 -B tests/bootstrap_jobs.py -v`. To reproduce from a disposable full checkout with prerequisites installed, use `cd rattle && RATTLE_BOOTSTRAP_JOBS=2 JOBS=2 CARGO_BUILD_JOBS=2 ./bootstrap.sh`. The initial checkpoint covers only a partial Cargo build. Record the driver exit, last completed stage, memory.peak and memory.events. For reference failures distinguish macro parts, imports and final headers by the failing Step module. Keep the original proof checks and final recursive comparison.
+
+# F8 handoff · 2026-12-26 UTC
+
+Unreleased on community/foundation, same upstream. Check `git status -sb`, `git diff --stat a7c0cb1ba..HEAD` and hosted runs. See [F8](../audits/F8.md) and [commands](REGRESSION_TESTS.md). The prior bounded bootstrap completed. Keep the local executable and caches out of Git. The CLI, proof rules and exchange protocol were unchanged in F8.
+
+Check the ongoing grouped header_projection reference run and Bazel error suite. Continue with issue 1471 on an isolated compiler copy. Run the same theorem with complete and incomplete inputs in separate fresh typing caches. Preserve the rejection and underlying AnTT reason. Verify successful proof inputs still work.

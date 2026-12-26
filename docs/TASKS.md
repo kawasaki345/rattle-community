@@ -68,3 +68,19 @@ Revision 3 · W4–W5 (lead). Use a regular placeholder to reach the input diges
 F7-N · exchange. Read-only analysis of splitting the single-process reference name-resolution peak into equivalent batches. Identify existing boundaries, invariants, comparison tests and constraints. No source changes or builds. Input to L.
 
 F7 revision 2 · L2 (lead). Apply the ceiling after the automatic reference estimate. Keep the cap private to callers of prepare_jobs. Exercise a one-CPU estimate below the cap and a separate profile-style caller that sources steps without enabling bootstrap settings. Repeat both reviews.
+
+## F8 · Bootstrap evidence and main compiler regressions · revision 1
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F8-L · lead | Verify F7 exit and byte equality, retain the executable only in ignored local storage, measure memory and exercise real programs and proof checks on Linux. Integrate tooling, run suites, maintain README, docs and audits. |
+| F8-D · diagnostics | app/rattle_diagnostics.py and tests/test_rattle_diagnostics.py. D1 parse main compiler location headers and final counts into redacted JSON. D2 handle multiple errors, notes and malformed or incomplete output conservatively. D3 test CLI and location semantics with synthetic inputs. Coordinate real fixtures with L and N. |
+| F8-N · native | tests/native_rattle.py only. N1 run the installed compiler on upstream positive and negative inputs, compare stable locations and counts. N2 check the redacted adapter on real refusals after D. Use isolated temporary outputs, explicit native prerequisites and a bounded timeout. |
+| F8-M · metrics | Read-only independent evaluation of F7 metrics in the isolated build. M1 calculate duration, peak and swap, OOM counts, std and largest workers with caveats. M2 advise L about evidence. |
+| F8-A · acceptance and risk | Independently inspect the same staged tree, trust boundaries, tests and evidence. |
+
+F8-L2 · lead. Target the largest sampled AnTT process, StepEnds. Prototype bounded grouping at crate boundaries in rattle/reference/stage0/{stage0.sh,src/Lib.antt} and a sourced helper if needed. Compare all 2,679 original batch boundaries byte for byte in an isolated copy, run positive and negative checks, measure process peaks and preserve the original default. Keep the change only with supporting evidence. F8-A will review the integrated version.
+
+F8-L2 scope update · lead. Validate the split option before cleanup in both entry points, including rattle/bootstrap.sh. Extend tests/bootstrap_jobs.py with malformed options, group boundaries, order and failed evaluators. Add tests/bootstrap_batches.sh for rechecking complete plans with a trusted stage 1 workspace.
+
+F8-N integration · lead after native handoff. Retain the original golden bytes and allow only the five known Git link placeholders in a Windows checkout to select their tracked Rust fixture targets. Rerun all 286 actual refusals on WSL and on the full Linux tree. No changes to the upstream fixtures.

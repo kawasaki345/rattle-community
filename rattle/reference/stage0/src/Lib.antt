@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by Rattle Community to evaluate batch boundaries by crate group.
 
 -- The steps of `stage0.sh`. Each runs in a process of its own, and prints a value for later ones.
 
@@ -224,6 +225,12 @@ cuts limit so_far (first ∷ rest) =
 -- Where each batch of items ends.
 abbrev pub batch_ends : (limit : ℕ) → Items → List Id
 batch_ends limit items = std.List.◌++◌ (cuts limit 0 (listed items)) [ items.count ]
+
+-- A noninitial crate root has id = crate > 0, so cuts always emits its id
+-- and resets the running weight there. Only the final group adds the end.
+abbrev pub group_ends : (limit : ℕ) (first : Named) (final : Bool) → Items → List Id
+group_ends limit first final items =
+    std.List.◌++◌ (cuts limit 0 (since first.count items)) (if final then [ items.count ] else [])
 
 pub record Translated : Type 0 where
   pub failures : List (Id × Failure)

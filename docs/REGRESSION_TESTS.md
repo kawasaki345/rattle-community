@@ -37,6 +37,27 @@ The optional setting caps both Cargo builds, reference batches, source compilati
 
 This controls scheduling only. Threads inside rustc, LTO and a single large evaluation can still exceed the available memory. In particular the [reference driver](../rattle/reference/stage0/README.md) reports 17 GB to resolve std names even with one worker. The upstream full build calls for 32 GiB. An unfinished build or resource refusal gives no evidence of stage equality. Check the final recursive comparison and the installed file's digest. The resulting executable has the [upstream trust limitations](../rattle/bootstrap/README.md#what-is-trusted).
 
+### Planning MIR batches in smaller groups
+
+For a new build in a disposable Linux checkout, set `RATTLE_BOOTSTRAP_SPLIT_MIR=1` alongside the job cap. Leave it unset or set it to 0 for the original planner. Both bootstrap entry points reject any other value before cleanup. With standalone stage0.sh, use fresh WORK and ANTT_CACHE_DIR directories after changing inputs or settings. Never combine outputs from unrelated runs.
+
+The reference front end normally evaluates the weights of every item in one process. Grouped planning passes up to eight complete crates at a time to the same cut calculation. Each noninitial root has a nonzero ID equal to its crate ID. This forces a cut and resets the weight, so a group can start without any previous group's weight. Only the final group appends the total item count. AnTT concatenates the cuts before the original MIR translation loop. Proof checks, the item weights and the skipped and uncompiled item checks remain unchanged.
+
+From the repository root run `bash tests/bootstrap_batches.sh` on a trusted Linux bootstrap that retained stage 1. It creates temporary projects with a shared, initially empty private cache. Both routes must reproduce the original Ends file byte for byte. Set SOURCE_BYTES to the original value if it was overridden. The script prints Linux child peak RSS and wall time per invocation. Cache state and runtime vary. This is a check of the planner, not a full rebuild. Other steps may still need more memory.
+
+## Main compiler diagnostics
+
+From the repository root run
+
+```sh
+python3 -B -m app.rattle_diagnostics rattle/tests/errors/bodies.stderr
+python3 -B -m unittest discover -s tests -p native_rattle.py -v
+```
+
+The converter accepts one trusted, complete main frontend stderr file in UTF-8, up to 8 MiB. It checks the final count, locations, excerpts, underlines and known notes. Output contains only the count and one-based line and character column of each primary arrow. Duplicates stay in display order. Exit 0 means conversion succeeded. No compilation or proof verdict is inferred. Exit 2 covers missing locations, truncated reports, unsupported layouts, ambiguous paths containing colons and invalid input.
+
+The native test requires the Linux build/rattle and matching core and std interface pairs from build/stage5. Set RATTLE_ROOT to the trusted rattle/ tree when it is outside this checkout. The test compiles the linked low fixture and checks each of the 286 frontend refusals against upstream stderr, including two unlocated module errors. A Windows checkout under WSL may contain five Git link placeholders. For those exact relative links the test reads the corresponding tracked files in third_party/rust. This accommodation applies only to the fixture run. Full builds require actual symlinks.
+
 ## Native AnTT checks
 
 See also the [cache invalidation test](CACHE_TESTS.md) for the distinction between a warm report and a fresh kernel check.
@@ -70,7 +91,7 @@ For [issue 1454](https://github.com/anthropics/rattle/issues/1454), run `cd antt
 
 The editor records byte ranges with an exclusive upper bound. A tuple or nested action can occupy the entire pair of parentheses. Pure grouping has no node of its own. The search now includes nodes starting on the opening parenthesis if they end just past the closing one. The largest eligible range wins. The inner expression still wins for ordinary grouping. This changes which type and span the editor displays, with no change to elaboration or kernel judgments.
 
-## Full compiler baseline still required
+## Full compiler and proof suites
 
 Follow [upstream requirements](../rattle/README.md#building-from-source), including AVX2, 32 GiB memory for bootstrap, gcc, Bash, GNU tools, rustup and Bazelisk as bazel. Allow 100 GB for full tests. From a fresh, disposable Linux clone run
 

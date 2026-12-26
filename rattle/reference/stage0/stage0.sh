@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community for optional grouped batch planning.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -19,6 +20,7 @@ fi
 shift
 
 here=$(dirname "$(realpath "$0")") manifest=$(realpath "$1") output=$(realpath "$2")
+source "$here/group-ends.sh"
 rm -f "$output"
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
 "$here/../mounts/generate.sh" --check
@@ -148,7 +150,11 @@ translate() {
 }
 export -f step translate
 
-echo "batch_ends ${SOURCE_BYTES:-6000} Every" | evaluate Ends 'List ℕ' Every
+if [[ ${RATTLE_BOOTSTRAP_SPLIT_MIR:-} = 1 ]]; then
+  grouped_ends "${SOURCE_BYTES:-6000}" "${crates[@]}"
+else
+  echo "batch_ends ${SOURCE_BYTES:-6000} Every" | evaluate Ends 'List ℕ' Every
+fi
 cuts=(0 $(grep -oE '[0-9]+' Ends))
 echo "MIR: $((${#cuts[@]} - 1)) batches" >&2
 

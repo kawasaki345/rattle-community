@@ -29,12 +29,13 @@ class BootstrapJobs(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "rattle"
-        for file in ("bootstrap.sh", "bootstrap/steps.sh", "bazel/rust.bzl"):
+        for file in ("bootstrap.sh", "bootstrap/steps.sh", "bazel/rust.bzl",
+                     "reference/stage0/stage0.sh", "reference/stage0/group-ends.sh"):
             target = self.root / file
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(RATTLE / file, target)
         self.env = os.environ.copy()
-        for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS"):
+        for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR"):
             self.env.pop(key, None)
 
     def shell(self, script, **env):
@@ -55,6 +56,49 @@ class BootstrapJobs(unittest.TestCase):
                 self.assertEqual(result.returncode, 2, (key, bad, result.stderr))
                 self.assertIn(key + " must", result.stderr)
                 self.assertTrue(marker.exists())
+
+    def test_split_option_before_cleanup(self):
+        marker = self.root / "build/rattle"
+        marker.parent.mkdir()
+        marker.touch()
+        for value in ("", "2", "01", "yes", "-1"):
+            for args in (["bootstrap.sh"], ["reference/stage0/stage0.sh", "--unproved", "list", str(marker)]):
+                result = subprocess.run(["bash", *args], cwd=self.root, capture_output=True,
+                                        env={**self.env, "RATTLE_BOOTSTRAP_SPLIT_MIR": value}, timeout=5)
+                self.assertEqual(result.returncode, 2, (args, value, result.stderr))
+                self.assertIn(b"RATTLE_BOOTSTRAP_SPLIT_MIR must", result.stderr)
+                self.assertTrue(marker.exists())
+
+    def test_split_order_and_failure(self):
+        script = """
+source reference/stage0/group-ends.sh
+imports=$PWD/imports
+touch "$imports"
+evaluate() {
+  read -r expression
+  [[ $1 != "$fail" ]] || return 17
+  printf '%s|%s|%s\\n' "$1" "${*:3}" "$expression"
+  echo '[]' > "$1"
+}
+define() { cat > /dev/null; }
+grouped_ends 123 """
+        for count in (1, 8, 9, 16, 17):
+            crates = [f"Crate_{i}" for i in range(count)]
+            groups = [crates[i:i + 8] for i in range(0, count, 8)]
+            result = self.shell(script + " ".join(crates), fail="", RATTLE_BOOTSTRAP_SPLIT_MIR="1")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            lines = result.stdout.splitlines()
+            self.assertEqual(len(lines), len(groups) + 1)
+            for i, members in enumerate(groups):
+                last = str(i == len(groups) - 1).lower()
+                self.assertTrue(lines[i].startswith(
+                    f"GroupEnds{i}|{' '.join(members)}|group_ends 123 {members[0]} {last} "))
+            names = [f"GroupEnds{i}" for i in range(len(groups))]
+            self.assertEqual(lines[-1], f"Ends|{' '.join(names)}|{' ++ '.join(names)} ++ []")
+        result = self.shell(script + " ".join(crates), fail="GroupEnds1")
+        self.assertEqual(result.returncode, 17, result.stderr)
+        self.assertEqual(len(result.stdout.splitlines()), 1)
+        self.assertEqual(self.shell(script, fail="").returncode, 2)
 
     def test_cargo_and_reference(self):
         antt = self.root.parent / "antt"

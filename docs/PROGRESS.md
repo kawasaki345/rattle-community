@@ -33,3 +33,7 @@ The three F4 jobs passed at 414e69a7f, including [native Linux](https://github.c
 ## F7 · 2026-12-24 UTC
 
 All three F5 jobs passed at 51dbd5bf6, including [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51401420921). F7 bounds bootstrap scheduling on request and adds a Linux resource snapshot and a native import invalidation regression. The [review](../audits/F7.md) separates test results from the live source build. A single evaluation may still exceed available memory.
+
+## 2026-12-26 · F8
+
+F7 [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/51516120762) passed. The separate local bootstrap finished through identical stage 4 and 5 trees under a 12 GiB container cap. F8 adds optional grouped MIR planning, native negative tests and a location-only stderr converter. The grouped planner reproduced all 2,679 boundaries under a 4 GiB per-process cap that stopped whole planning. See [evidence and reviews](../audits/F8.md) for the cache control, native checks and limits. No full grouped bootstrap or full compiler proof claim. Unreleased.

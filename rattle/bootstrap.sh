@@ -22,6 +22,7 @@ source bootstrap/steps.sh
 
 # Modified by Rattle Community to validate resource settings and both graphs before cleanup.
 prepare_jobs
+if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR ]]; then source reference/stage0/group-ends.sh; fi
 crates compiler/cli/bootstrap > /dev/null
 crates compiler/cli/rattle > /dev/null
 
