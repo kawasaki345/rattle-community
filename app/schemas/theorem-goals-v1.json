@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:rattle:theorem-goals:v1",
+  "title": "Rattle theorem goal report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema", "error_count", "groups"],
+  "properties": {
+    "schema": {"type": "integer", "const": 1},
+    "error_count": {
+      "description": "All checker errors, including those without a goal group.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "function", "goals"],
+        "properties": {
+          "kind": {"enum": ["unanswered", "tactic_failed"]},
+          "function": {"type": "string"},
+          "goals": {
+            "description": "An unanswered group can include answered goals. A tactic_failed group lists only refused goals.",
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["name", "line"],
+              "properties": {
+                "name": {"type": "string"},
+                "line": {"type": ["integer", "null"], "minimum": 1}
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

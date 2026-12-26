@@ -106,6 +106,16 @@ For [issue 1746](https://github.com/anthropics/rattle/issues/1746), add `--goals
 * `line` is the goal's one-based source line when known, otherwise null. It can differ from the function header. Names can change across edits. Treat names and locations as local to that run.
 * Success and failures before theorem checking produce no goal report. Always check exit status and keep stderr. A trial can succeed without writing a theorem. Keep reports for private code local.
 
+The [version 1 schema](../app/schemas/theorem-goals-v1.json) describes the compiler report. To get counts without printing names or source locations, run the reader from the repository root on a trusted local capture.
+
+```sh
+python -B -m app.goal_reports goals.json
+```
+
+The reader returns 0 for a well-formed error report and 2 for invalid or missing input. A valid error report still describes a failed check. The output gives the schema version, error_count, number of groups, unanswered_listed, tactic_failed and without_line. The last three count entries in unanswered groups, entries in failed tactic groups and entries with null lines across both kinds. Repeated entries count separately. Do not add these counts to estimate outstanding proof obligations.
+
+The Python API `app.goal_reports.summarize(raw_bytes)` accepts a single UTF-8 JSON document up to 8 MiB. The CLI reads a regular file and rejects a final symbolic link. The reader additionally rejects duplicate keys, isolated Unicode surrogates, noninteger number spellings, values outside unsigned 64-bit range and more groups than errors. The size limit applies to this tool only. This format is separate from the Proof Lab exchange schema.
+
 From a complete Linux checkout with the matching compiler and Bazel dependencies, run
 
 ```sh

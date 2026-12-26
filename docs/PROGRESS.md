@@ -71,3 +71,7 @@ Both [first](https://github.com/kawasaki345/rattle-community/actions/runs/519300
 The F16 [native workflow](https://github.com/kawasaki345/rattle-community/actions/runs/51930319479) and both community workflows passed. The [F12 proof_terms theorem](../audits/F12.md#single-worker-follow-up) finished with a single worker in 1,269.96 seconds at a peak RSS of 8,900,984 KiB. This was the direct theorem action only. An additional local scheduler probe with a zero-headroom callback timed out building antt-elab after ten minutes, before executing the probe.
 
 The [planner replay](../audits/F17.md) can now select a single path and apply a per-process memory limit to AnTT prewarming and measurement. This lets a small builder check grouped planning without running the larger whole planner first.
+
+## F18 · 2026-12-26 UTC
+
+The [theorem report reader](../audits/F18.md) validates local F12 captures and counts entries without printing names or locations. All five native fixture reports matched, including a 101-error report and a checker refusal without goals. This host tool is independent of Proof Lab exchange and checker decisions.

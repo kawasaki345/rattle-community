@@ -108,3 +108,7 @@ Continue the constrained replay of each planner on the retained stage 1 outputs.
 Based on 5787bd63d. Inspect `git diff --stat 5787bd63d..HEAD` and hosted jobs. [F17](../audits/F17.md) covers the independent replay, test and workflow. From the root run `bash tests/bootstrap_replay.sh` or on a complete Linux build `bash tests/bootstrap_batches.sh --planner grouped --process-memory 4GiB`. Keep the stage 1 modules and reference mounts intact. The grouped replay matched, while the whole planner hit the process cap. The F12 theorem replay passed separately. No exchange changes or release.
 
 Inspect the F14 bootstrap log and memory samples before another large process. The optional zero-headroom scheduler test needs a longer compile window.
+
+# F18 handoff · 2026-12-26 UTC
+
+Based on 9d4604ca1. Check `git status -sb` and the [F18 audit](../audits/F18.md) for app/goal_reports.py, its schema, documentation and tests. Run `python -B -m unittest discover -s tests -p test_goal_reports.py -v` or `python -B -m app.goal_reports goals.json` on a trusted local F12 capture. A valid report still describes a rejection. Keep private captures local. Inspect F14 before further build activity.

@@ -195,3 +195,12 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F17-N · native | Only new tests/bootstrap_replay.sh. Use a temporary fake trusted build and stand-in antt to assert mode selection, caps on prewarm and planner, independent warm cache, failures, mismatches and argument handling. Test default and single modes, keeping test data local. |
 | F17-L · lead | Coordinate evidence, CI, regression instructions and isolated reproduction with the retained named modules. Keep limits separate from actual bootstrap options. |
 | F17-A · acceptance and risk | Independent checks of staged implementation and native evidence. |
+
+## F18 · A consumable theorem report contract
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F18-D · diagnostics | New app/schemas/theorem-goals-v1.json only. Draft 2020-12 schema for the existing compiler JSON, closed nested records, version 1, positive error_count, groups of either known kind, function and goal names as strings, line null or a positive integer. Do not require a nonempty list, invent locations or change exchange v1. |
+| F18-N · native | New tests/test_goal_reports.py only. Exercise app.goal_reports.summarize(raw_bytes) and main CLI with valid and invalid reports. Pin ordering-independent counts and no string leakage. Include duplicate keys, invalid numbers, unknown fields, absent groups, null line, 101 errors, mixed and empty groups. |
+| F18-L · lead | app/goal_reports.py and docs. Validate raw reports using the local schema with additional integer and consistency checks. Produce {"schema":1,"error_count":N,"groups":G,"unanswered_listed":U,"tactic_failed":T,"without_line":L}. U and T count entries as listed. No names or locations in output. API raises ValueError. CLI python -B -m app.goal_reports FILE returns 0 for valid input and 2 for invalid or missing input without echoing report data. Check real native output through the reader. |
+| F18-A · acceptance and risk | Independent schema, implementation and evidence reviews. No change to compiler, trust or interchange format. |
