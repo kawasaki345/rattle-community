@@ -103,3 +103,7 @@ The [Linux session observer](../audits/F26.md) measured F14 without collecting c
 ## F28 · MIR resume validation
 
 Both planners now check retained translation steps before starting any translation. All 16 negative cases reached mock assembly on 78bfd81d0 and failed before dispatch on the revision. The [F7 plan replay](../audits/F28.md) accepted all 2,679 retained invocations. WSL passed 97 host, 27 exchange, five graph and nine job tests plus the cuts, replay and parallel harness cases. Windows passed the host suite with six skips and all 27 exchange tests. Both workflow files parsed.
+
+## F23 · Contract patterns
+
+Integrated two attributed changes and fixed nested field labels and large imports. The [native comparison](../audits/F23.md) covers 13 facade targets, the upstream refusals target, eleven paired contracts and the 286 frontend fixtures. The final assertion formatting rerun executed check_test and reused twelve cached passes. These results use a relinked compiler. F14 remains a separate source build.

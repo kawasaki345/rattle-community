@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community using lephus/rattle's pattern tests.
 
 //! A build in three steps: the first states a claim, the second proves it, and the last uses it.
 
@@ -335,6 +336,59 @@ pub data Request : Type 0 where
             assert!(error.message().contains(words), "{name}: {error:?}");
             assert_eq!(error.location_id(), CLAIM, "{name}: {error:?}");
         }
+    }
+}
+
+// Rattle Community regression for field labels inside another pattern.
+#[test]
+fn a_record_label_is_not_a_binding_in_a_nested_pattern() {
+    let specs = "pub record VR : Type 0 where\n  pub 0 : ℕ\n  pub 1 : ℕ";
+    let bind = |name: &str| {
+        let text = format!(
+            "let (record {{ 0 = {name} ; 1 = b }} , c) : specs.VR × specs.ℕ = \
+             (record {{ 0 = 2 ; 1 = 3 }} , 4) in b"
+        );
+        check_beside(specs, &text)
+    };
+    bind("a").unwrap();
+    let error = bind("1u8").unwrap_err();
+    assert!(error.message().contains("`1u8` in a pattern"), "{error:?}");
+    assert_eq!(error.location_id(), CLAIM);
+}
+
+#[test]
+fn a_constant_in_a_tuple_pattern_is_refused_across_the_module_size_cutoff() {
+    let types = path(&["Host", "types"]);
+    let nat = path(&["Prim", "Native", "Nat"]);
+    for count in [1000, 1001] {
+        let natural = || Term::global(nat.clone(), "ℕ");
+        let mut constants = Module::default();
+        constants.use_module(nat.clone());
+        constants.define("LIMIT", natural(), Term::Number(7), false, NO_LOCATION);
+        for index in 1..count {
+            constants.define(
+                &format!("item{index}"),
+                natural(),
+                Term::Number(1),
+                false,
+                NO_LOCATION,
+            );
+        }
+        let mut user = Module::default();
+        user.use_module(types.clone());
+        user.use_module(nat.clone());
+        let text = "let (LIMIT , x) : Nat.ℕ × Nat.ℕ = (2 , 3) in x";
+        let body = Term::snippet(text, 0, CLAIM, "");
+        user.define("it", natural(), body, false, NO_LOCATION);
+        let mut project = Project::default();
+        project.add_module(&types, constants);
+        project.add_module(&path(&["Host", "claims"]), user);
+        let error = check(project, "generated").unwrap_err();
+        assert!(
+            error.message().contains("`LIMIT` in a pattern"),
+            "{error:?}"
+        );
+        assert_eq!(error.location_id(), CLAIM);
     }
 }
 

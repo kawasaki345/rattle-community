@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community using lephus/rattle's pattern checks.
 
 //! What a term has at each position of a λ or an application, from antt's parser alone.
 
@@ -68,38 +69,33 @@ const PATTERN_MARKS: [&str; 3] = ["↦", ",", "record"];
 
 /// What can end a number in Rust.
 const NUMBER_TYPES: [&str; 14] = [
-    "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32", "f64",
+    "u8", "u16", "u32", "u64", "u128", "usize", "i8", "i16", "i32", "i64", "i128", "isize", "f32",
+    "f64",
 ];
 
-/// Whether one of the term's patterns has a `$name`, which it would then bind afresh: the left side of a
-/// case, or a tuple's or a record's pattern in a `let`, a λ or a `do`. A binder that is only a name is no
-/// pattern. A term that doesn't parse may have one.
-pub(crate) fn has_dollar_pattern(snippet: &Snippet, stack: StackBudget) -> bool {
-    let may_have =
-        snippet.text.contains('$') && PATTERN_MARKS.iter().any(|mark| snippet.text.contains(mark));
-    may_have && read_dollar_pattern(snippet, stack).unwrap_or(true)
-}
-
-fn read_dollar_pattern(snippet: &Snippet, stack: StackBudget) -> Option<bool> {
-    let words = read_patterns(snippet, stack)?;
-    let mut words = words.iter();
-    Some(words.any(|word| word.len() > 1 && word.starts_with('$')))
-}
-
-/// The words of the term's patterns, which are none if it doesn't parse.
-pub(crate) fn words_in_patterns(snippet: &Snippet, stack: StackBudget) -> Vec<String> {
-    let may_have = PATTERN_MARKS.iter().any(|mark| snippet.text.contains(mark));
-    let words = may_have.then(|| read_patterns(snippet, stack));
-    words.flatten().unwrap_or_default()
-}
-
-fn read_patterns(snippet: &Snippet, stack: StackBudget) -> Option<Vec<String>> {
+/// Collect words on case left sides and in tuple and record patterns once for
+/// both checks. A single name in a let or lambda is an ordinary binder.
+pub(crate) fn words_in_patterns(snippet: &Snippet, stack: StackBudget) -> Option<Vec<String>> {
+    if !PATTERN_MARKS.iter().any(|mark| snippet.text.contains(mark)) {
+        return Some(Vec::new());
+    }
     let file = as_file(&(" ".repeat(snippet.column as usize) + &snippet.text));
     let tokens = layout(&file, lex(&file).ok()?).ok()?;
     let tree = parse(&file, &tokens, stack).ok()?;
 
     let patterns = patterns_in(&tree).into_iter().chain(taken_apart_in(&tree));
-    let in_patterns = patterns.flatten();
+    // A nested record lies inside the outer pattern's token range. Its field
+    // labels can be numerals. Only the expressions after '=' bind variables.
+    let mut labels = BTreeSet::new();
+    for expr in tree.exprs() {
+        let Expr::Seq(items) = expr else { continue };
+        for item in items.iter() {
+            if let Item::RecordLit { fields, .. } = item {
+                labels.extend(fields.iter().map(|field| field.name.0));
+            }
+        }
+    }
+    let in_patterns = patterns.flatten().filter(|it| !labels.contains(it));
     let words = in_patterns.map(|it| tokens.text(&file, TokIx(it)).to_string());
     Some(words.collect())
 }

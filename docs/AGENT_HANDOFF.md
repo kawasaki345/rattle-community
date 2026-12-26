@@ -142,3 +142,7 @@ Based on 22ccb042d, upstream 3237c1496. See [F26](../audits/F26.md) for app/boot
 # F28 handoff · 2026-12-26 UTC
 
 Based on 78bfd81d0, upstream 3237c1496. See [F28](../audits/F28.md) for stage0.sh, group-ends.sh, tests/bootstrap_cuts.sh and the [resume guidance](REGRESSION_TESTS.md). Run `bash tests/bootstrap_cuts.sh` on Linux. Only the plan was replayed against retained native outputs. F14 continues in its original checkout. Check its driver exit before stage comparison. F23 image verification is separate. Exchange remains at F24.
+
+# F23 handoff · 2026-12-26 UTC
+
+Based on 47c72232c plus 71289ffb0 and 288d45706, upstream 3237c1496. [F23](../audits/F23.md) records the facade, tests, threat model, skill and attribution changes. Run `bazel test --jobs=1 //compiler/antt-facade:all` from rattle. Rebuild the static image before testing contracts. F14 uses earlier sources and must finish independently. F29 compares image memory in separate copies. F30 packages the contract cases. Exchange remains at F24.

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community using lephus/rattle's pattern checks.
 
 //! Adds an author's imports to a snippet's scope.
 //!
@@ -405,7 +406,15 @@ impl<'m, 't> Replay<'m, '_, '_, 't> {
             let outer = name.strip_suffix(spelling);
             outer.is_some_and(|it| it.is_empty() || it.ends_with('-'))
         };
-        let mut used = self.scope.uses.iter().filter_map(|it| match &it.brings {
+        // A tuple or record pattern can appear without a case arrow. The
+        // snippet reader omits unnamed large modules then. Include them for
+        // this diagnostic only, leaving the elaborator's scope unchanged.
+        let omitted = self
+            .large_uses
+            .iter()
+            .filter(|it| !self.scope.uses.contains(it));
+        let modules = self.scope.uses.iter().chain(omitted);
+        let mut used = modules.filter_map(|it| match &it.brings {
             GuestBrings::Module { .. } => Some(&it.path),
             _ => None,
         });

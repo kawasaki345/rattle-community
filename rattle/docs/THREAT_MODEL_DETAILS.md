@@ -1,5 +1,7 @@
 # Threat model
 
+<!-- Rattle Community updated contract pattern limitations using lephus/rattle. -->
+
 Rattle defends against a wrong proof. It doesn't defend against a wrong specification, a bug in its own trusted parts, or an attacker on the build machine.
 
 Proofs are about MIR, the compiler's intermediate code, and **only the step from MIR to the executable is proved:**
@@ -109,11 +111,13 @@ No command prints what a clause resolves to, and an open goal repeats the clause
 
 ### Contracts that mislead
 
-The compiler accepts each of these with no warning. They are easy to write by accident:
+The compiler can accept the following misleading contracts without a warning. Pattern diagnostics cover only some spellings. The additional checks apply to snippets in clauses. They do not apply to definitions in `specs/`.
 
-- A parameter's name in a pattern binds a variable, so `Some count` matches any `Some`. Write `result ≡ Some count`. So does a constant's, which is refused only if it is in capitals and a module that the clause can name has it: `Some LIMIT` is, but not a `LIMIT` that only another crate has. A misspelled constructor after the first case binds one too, in a clause or in `specs/`, and AnTT's warning isn't shown. So does a variant's own name inside a pattern, if its type is one of the recursive types whose fields clauses can't see. For a `Json` that recurs through a map, `Some Null` matches any `Some`.
+- A parameter's name in a pattern binds a variable, so `Some count` matches any `Some`. Write `result ≡ Some count`.
+- A constant's name can bind a fresh variable too. A clause can refuse `Some LIMIT` when a module it uses exports that spelling. The check looks for uppercase names of at least two characters and exempts items already in scope to allow constructors. An opened constant, a name like `K` or a constant in another crate can still escape it. Compare explicitly with `types.LIMIT`.
+- A misspelled constructor after the first case can bind a variable in a clause or in `specs/`, and AnTT's warning isn't shown. So can a variant's own name inside a pattern, if its type is one of the recursive types whose fields clauses can't see. For a `Json` that recurs through a map, `Some Null` matches any `Some`.
 - A variant's name, alone or as `Color::Red`, binds a variable too wherever the value isn't that enum itself, such as a reference, a cell, a wrapper or a type parameter. So `Some Color::Red` matches any `Some` of an `Option<&Color>`.
-- A constructor of AnTT's that isn't in scope, such as `zero`, also binds a variable. In `specs/`, so does a literal with a suffix, a sign or quotes, such as `1u8`, `-1` or `'a'`, which a clause's pattern can't have.
+- A constructor of AnTT's that isn't in scope, such as `zero`, also binds a variable. In `specs/`, so can a literal with a suffix, a sign or quotes. Clauses now reject unbound spellings such as `1u8`, `-1` and `'a'` in patterns.
 - In a `let`'s pattern, `Hue::Warm` binds a variable too, so `let (Hue::Warm , n) = result` tests nothing, and nor does `let Warm = result`. An operator with no spaces around it is part of a name, so the pattern `n-1` is one variable, which matches any number. In a clause, `n+1` and `x∷[]` are refused, but not in `specs/`.
 - `T-Trait` and `result-Trait` go by a trait's declared name. So with a renamed import they can mean another bound than the one that is written so.
 - A clause is AnTT: `--` starts a comment, `^` is a power, `-` stops at 0 and a division by 0 gives 0.

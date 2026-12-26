@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community using lephus/rattle's pattern checks.
 
 //! Replays one term.
 
@@ -39,7 +40,6 @@ use crate::module::tactics_module;
 use crate::outline::unescaped;
 use crate::packed::Named;
 use crate::packed::Subterm;
-use crate::positions::has_dollar_pattern;
 use crate::positions::is_like_a_constant;
 use crate::positions::is_like_a_value;
 use crate::positions::words_in_patterns;
@@ -448,11 +448,6 @@ impl<'t> Replay<'_, '_, '_, 't> {
             .stretch(self.snippets.partition_point(|other| *other < snippet));
         let node = self.filling.term(&mut self.names, group, text, &self.scope);
 
-        // A macro's `$name` reads as its value, even in a pattern.
-        if node.is_ok() && has_dollar_pattern(snippet, self.filling.stack()) {
-            let message = "a `$name` would match anything in a pattern; compare with it instead";
-            return Err(Refusal::new(at, message));
-        }
         if node.is_ok() {
             self.check_patterns(snippet, at)?;
         }
@@ -462,7 +457,18 @@ impl<'t> Replay<'_, '_, '_, 't> {
     /// In a pattern, antt reads each name that isn't in scope as a new variable, and so also what an author
     /// would take for a value there.
     fn check_patterns(&mut self, snippet: &Snippet, at: Span) -> Result<(), Refusal> {
-        for word in words_in_patterns(snippet, self.filling.stack()) {
+        let words = words_in_patterns(snippet, self.filling.stack());
+        // Keep the conservative macro check if the separate parse failed.
+        let has_macro = |words: &[String]| {
+            words
+                .iter()
+                .any(|word| word.len() > 1 && word.starts_with('$'))
+        };
+        if snippet.text.contains('$') && words.as_deref().is_none_or(has_macro) {
+            let message = "a `$name` would match anything in a pattern; compare with it instead";
+            return Err(Refusal::new(at, message));
+        }
+        for word in words.unwrap_or_default() {
             let is_constant = is_like_a_constant(&word);
             if !is_constant && !is_like_a_value(&word) || self.is_item(&word) {
                 continue;

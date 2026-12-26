@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community using lephus/rattle's pattern tests.
 
 //! What each form of generated term means, and what a snippet sees around it.
 
@@ -365,7 +366,13 @@ fn a_macros_variable_is_refused_where_a_value_is_taken_apart() {
     let checked = |text: &str| {
         let mut module = Module::default();
         module.use_module(path("Prim.Native.Nat"));
-        module.define("it", natural(), let_number("$n", 1, snippet(text)), false, 0);
+        module.define(
+            "it",
+            natural(),
+            let_number("$n", 1, snippet(text)),
+            false,
+            0,
+        );
         check(module, "")
     };
     let in_do = |statement: &str| {
@@ -399,7 +406,10 @@ fn a_macros_variable_is_refused_where_a_value_is_taken_apart() {
         &in_do("let ($n , a) : ℕ × ℕ = (2 , 3)"),
     ] {
         let error = checked(text).expect_err(text);
-        assert!(error.message().contains("match anything"), "{text}: {error:?}");
+        assert!(
+            error.message().contains("match anything"),
+            "{text}: {error:?}"
+        );
         assert_eq!(error.location_id(), SNIPPET, "{text}: {error:?}");
     }
 }

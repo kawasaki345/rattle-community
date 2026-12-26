@@ -1,5 +1,7 @@
 # Messages and open goals
 
+<!-- Rattle Community added guidance on lephus/rattle's pattern diagnostics. -->
+
 Search this page for a few plain words of what you see, since names that a message quotes have no marks here. "Open" means a goal that the default tactic leaves. The most common come first.
 
 | Seen | Cause | Write |
