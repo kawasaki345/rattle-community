@@ -123,3 +123,7 @@ A separate local adapter classified 78 of 999 upstream primary errors with expli
 ## F34 · File compatibility across facade changes
 
 Both source generators now cover the production Rust facade and agree on fd1e1f7953b2f5a5. Two complete optimized trees matched across 837 files. Old interfaces fail explicitly. The proof example previously failed a separate AnTT check, and now rejects the older file version first. See [F34](../audits/F34.md). The [F32 cold run](../audits/F32.md) elaborated all 1,712 imports without cache hits.
+
+## F35 · Long reference runs
+
+The reference build now reports worker selection and completed translations, including cache hits. Both planner fixtures preserved failure behavior and avoided duplicate counts. A two-worker [replay](../audits/F35.md) emitted 28 progress records for 2,679 retained calls with no evaluation. The separate F14 run predates this display.

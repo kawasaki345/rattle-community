@@ -291,11 +291,14 @@ compile_with_antt build/stage1
             for action in ("build", "rustc"):
                 self.assertIn(f"cargo {action} --jobs {expected[1]} --release", result.stdout)
             self.assertIn(f"jobs {expected[0]}\nantt nf sample value -j 1\n", result.stdout)
+            self.assertRegex(result.stderr, rf"reference jobs: {expected[0]} \(JOBS={legacy}, "
+                                           rf"memory estimate=[0-9]+, CPUs=[0-9]+, ceiling={jobs}\)")
 
         # With JOBS unset a high ceiling must preserve the smaller automatic estimate.
         result = self.shell("nproc() { echo 1; }\n" + script, RATTLE_BOOTSTRAP_JOBS="8")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("jobs 1\nantt nf sample value -j 1\n", result.stdout)
+        self.assertRegex(result.stderr, r"reference jobs: 1 \(JOBS=auto, memory estimate=[0-9]+, CPUs=1, ceiling=8\)")
 
     def check_trace(self, cap, fail=""):
         events = self.root / "events"

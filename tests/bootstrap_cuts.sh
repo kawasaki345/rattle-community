@@ -7,7 +7,7 @@ root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
 work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")
 trap 'rm -rf -- "$work"' EXIT
 cd "$work"
-unset RATTLE_BOOTSTRAP_SPLIT_MIR TIME SKIPPED UNCOMPILED
+unset RATTLE_BOOTSTRAP_SPLIT_MIR TIME SKIPPED UNCOMPILED room JOB_MEMORY
 source "$root/reference/stage0/group-ends.sh"
 
 # Run the actual driver up to assembly. Its evaluator caches results by
@@ -26,9 +26,26 @@ set -eu
 if [[ $1 = check ]]; then exit 0; fi
 [[ $1 = nf ]]
 case ${*: -2:1} in
+  src/StepSyntax*.antt)
+    if [[ $MIR_TEST_MODE = parse ]]; then exit 17; fi
+    echo '[]' ;;
   src/StepCrate_core.antt) echo 'record {failures = []; count = 0;}' ;;
-  src/StepEnds.antt|src/StepGroupEnds0.antt) echo '(0 ∷ 1 ∷ 2 ∷ [])' ;;
-  src/StepMir*.antt) echo "$*" >> translations; echo '[]' ;;
+  src/StepEnds.antt|src/StepGroupEnds0.antt)
+    if [[ $MIR_TEST_MODE = many ]]; then
+      printf '%s ∷ ' {1..101}
+      echo '[]'
+    else
+      echo '(0 ∷ 1 ∷ 2 ∷ [])'
+    fi ;;
+  src/StepMir*.antt)
+    step=${*: -2:1}
+    echo "$step ${room:-serial}" >> translations
+    if [[ $step = src/StepMir1.antt ]] &&
+       [[ $MIR_TEST_MODE = fail || ( $MIR_TEST_MODE = retry && -n ${room:-} ) ]]; then
+      echo partial
+      exit 17
+    fi
+    echo '[]' ;;
   src/StepMain.antt) echo 1 ;;
   *) echo '[]' ;;
 esac
@@ -37,7 +54,8 @@ chmod +x antt bootstrap/assemble.sh
 
 run_driver() {
   status=0
-  WORK=$work/run$split ANTT=$work/antt JOBS=1 SOURCE_BYTES=1 RATTLE_BOOTSTRAP_SPLIT_MIR=$split \
+  WORK=$work/run$split${1:+-$1} MIR_TEST_MODE=${1:-normal} ANTT=$work/antt \
+    JOBS=${2:-1} SOURCE_BYTES=1 RATTLE_BOOTSTRAP_SPLIT_MIR=$split \
     bash reference/stage0/stage0.sh --unproved crates app || status=$?
 }
 
@@ -89,6 +107,51 @@ check_resume() {
   cp saved-raw "$run/Mir1"
 }
 
+check_progress() {
+  local mode=$1 run=run$split-$1 expected=$'1/2\n2/2'
+  run_driver "$mode" 2 > progress.out 2> progress.err
+  if [[ $mode = parse ]]; then
+    [[ $status != 0 && $status != 42 && ! -e $run/translations ]]
+    expect_progress ""
+    return
+  fi
+  if [[ $mode = fail ]]; then
+    [[ $status != 0 && $status != 42 && ! -e $run/Mir1 ]]
+    expected=1/2
+  else
+    [[ $status = 42 ]] || { cat progress.err >&2; exit 1; }
+  fi
+  if [[ $mode = many ]]; then
+    expected=$'1/101\n100/101\n101/101'
+  else
+    [[ $(grep -c '^src/StepMir0.antt ' "$run/translations") = 1 ]]
+    [[ $(grep -c '^src/StepMir1.antt ' "$run/translations") = 2 ]]
+    grep -Fxq 'src/StepMir1.antt 4GiB' "$run/translations"
+    grep -Fxq 'src/StepMir1.antt serial' "$run/translations"
+  fi
+  if [[ $mode = retry ]]; then
+    [[ $(< "$run/Mir1") = '[]' ]]
+    expect_progress "$expected"
+    # Both cached calls must count on the next run, without another evaluation.
+    run_driver "$mode" 2 > progress.out 2> progress.err
+    [[ $status = 42 && $(wc -l < "$run/translations") = 3 ]]
+  fi
+  expect_progress "$expected"
+}
+
+expect_progress() {
+  local actual
+  if grep -Fq 'MIR progress:' progress.out; then
+    echo "Unexpected progress on stdout (split=$split)" >&2
+    exit 1
+  fi
+  actual=$(sed -nE '/MIR progress:/ { s/^MIR progress: ([0-9]+\/[0-9]+) core [0-9]+s$/\1/; p; }' progress.err)
+  if [[ $actual != "$1" ]]; then
+    echo "Unexpected MIR progress (split=$split, $mode): $actual" >&2
+    ((failures += 1))
+  fi
+}
+
 for split in 0 1; do
   run_driver
   [[ $status = 42 ]] || { echo "Expected to reach assembly, got $status" >&2; exit 1; }
@@ -108,6 +171,10 @@ for split in 0 1; do
   run_driver 2> stale.log
   [[ $status = 1 ]]
   grep -Fq 'cached Mir0 has a different range' stale.log
+  check_progress parse
+  check_progress retry
+  check_progress fail
+  check_progress many
 done
 
 expect_cuts() {

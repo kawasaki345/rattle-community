@@ -202,16 +202,18 @@ hash_logic() {
 
 # compile_with_antt OUTPUT. Estimate about 4 GiB per worker for scheduling.
 compile_with_antt() {
-  local crate dependency fit workers
+  local crate dependency fit workers cpus
   for crate in $(crates compiler/cli/bootstrap); do
     echo "$(name "$crate") $PWD/$(root "$crate")" $(for dependency in $(dependencies "$crate"); do name "$dependency"; done)
   done > "$1.crates"
 
   fit=$(awk '/^MemAvailable/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo)
-  workers=${JOBS:-$((fit < $(nproc) ? fit : $(nproc)))}
+  cpus=$(nproc)
+  workers=${JOBS:-$((fit < cpus ? fit : cpus))}
   if [[ -n $bootstrap_jobs ]] && ((workers > bootstrap_jobs)); then
     workers=$bootstrap_jobs
   fi
+  echo "reference jobs: $workers (JOBS=${JOBS:-auto}, memory estimate=$fit, CPUs=$cpus, ceiling=${bootstrap_jobs:-none})" >&2
   ANTT=$antt_driver \
     JOBS=$workers WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
     reference/stage0/stage0.sh --unproved "$1.crates" "$1"

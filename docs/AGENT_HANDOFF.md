@@ -162,3 +162,7 @@ Based on 84faff2c1, upstream 3237c1496. See [F33](../audits/F33.md) for the shar
 # F34 handoff · 2026-12-26 UTC
 
 Based on 96c57883e, upstream 3237c1496. See [F34](../audits/F34.md) for both bootstrap scripts, two Bazel manifests and tests, and the [comparison](REGRESSION_TESTS.md#checking-the-compilers-file-version). The installed F23 binary and four interfaces were backed up before installation of the five matching F34 files. All digests were verified. WSL passed `python3 -B -m unittest discover -s tests -p native_rattle.py -v`. Rebuild old intermediate files. Do not install F14 outputs over this version. Monitor the independent F29 experiment and F14 driver. F33 compiler projection and F24 pairing remain local.
+
+# F35 handoff · 2026-12-26 UTC
+
+Based on 6111aa8aa, upstream 3237c1496. The [F35 check](../audits/F35.md) covers steps.sh, stage0.sh and the cuts and jobs tests. Run `bash tests/bootstrap_cuts.sh` and `python3 -B tests/bootstrap_jobs.py -v`. Progress is local display only. Use bootstrap_evidence after the actual driver exits. Check F29 allocator and F14 logs independently. F34 remains the local compiler. File exchange stays at F24 and F33.

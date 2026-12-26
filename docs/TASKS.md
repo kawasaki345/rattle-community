@@ -361,3 +361,14 @@ F34 implementation allocation after tracing the two generators.
 | F34-N · native | rattle/compiler/antt-facade/BUILD.bazel and rattle/compiler/cli/BUILD.bazel only. Share production Rust sources, require src/lib.rs and avoid graph-parser side effects. No compiled targets in the new dependency. |
 | F34-B · bench | tests/bootstrap_graph.py only. Exercise production versus nonproduction edits, both generated path spellings, missing compiler/antt-facade/src/lib.rs before cleanup and unchanged graph baselines. |
 | F34-H · host | tests/bootstrap_jobs.py only. Adapt isolated fixtures to the new facade entry file preflight. Avoid hiding other failures. |
+
+## F35 · Visible reference translation progress
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F35-L · lead | Own rattle/reference/stage0/stage0.sh, the selection message in rattle/bootstrap/steps.sh and docs/REGRESSION_TESTS.md. Report actual selected jobs and the controls that explain them. Count successful MIR calls including reuse through a separate descriptor and one reader. Show the last returning crate and elapsed seconds on stderr without touching retry records or changing translation data. |
+| F35-B · bench | Own tests/bootstrap_cuts.sh. Assert progress lines and verify a parallel failure and successful retry count only once. A persistent failure must stay nonzero and never report full completion. Preserve both planner and stale-cache tests. |
+| F35-M · metrics | Read-only review of shell descriptor handling and error propagation. |
+| F35-A · risk and acceptance | Independent review before publication. |
+
+F35-L also covers the automatic and explicit job-selection messages in tests/bootstrap_jobs.py after F34-H finished.

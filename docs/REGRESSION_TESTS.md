@@ -39,6 +39,12 @@ The optional setting caps both Cargo builds, reference batches, source compilati
 
 This controls scheduling only. Threads inside rustc, LTO and a single large evaluation can still exceed the available memory. In particular the [reference driver](../rattle/reference/stage0/README.md) reports 17 GB to resolve std names even with one worker. The upstream full build calls for 32 GiB. An unfinished build or resource refusal gives no evidence of stage equality. Check the final recursive comparison and the installed file's digest. The resulting executable has the [upstream trust limitations](../rattle/bootstrap/README.md#what-is-trusted).
 
+### Following a long reference build
+
+During a source bootstrap the driver prints the selected number of reference jobs to stderr. Automatic selection takes the smaller of the available processor count and the estimate from MemAvailable. An explicit JOBS replaces that estimate. RATTLE_BOOTSTRAP_JOBS caps either choice.
+
+The MIR translation log reports the first completed batch, every hundredth and the final total. For example, `MIR progress: 1000/2679 mir 9s` means 1,000 distinct calls returned successfully in that dispatch, including cached results. The last one to report belonged to the mir crate. The seconds count starts at dispatch and can include scheduling delays. Parallel results can arrive out of order. Retries count only once. The final line requires a successful pipeline. Assembly and subsequent stages still have to run.
+
 ### Choosing a Stage 1 AnTT process limit
 
 For the reference compilation launched by `rattle/bootstrap.sh` without a supplied compiler, set `RATTLE_BOOTSTRAP_ANTT_MIB` to a positive decimal MiB value from 1 to 999999 without leading zeros. Invalid values stop the driver before cleanup. For example, on a machine with room for two workers plus overhead, from rattle run

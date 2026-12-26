@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for grouped planning and MIR resume checks.
+# Modified by Rattle Community for grouped planning, MIR resume checks and progress.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -146,9 +146,27 @@ echo "$items" | define Every Items "${crates[@]}"
 
 # MIR, in batches of items.
 translate() {
-  echo "translate_batch Seen_$3 $1 $2" | step "Mir$1" Translated "Seen_$3"
+  echo "translate_batch Seen_$3 $1 $2" | step "Mir$1" Translated "Seen_$3" 3>&- >&2
+  printf '%s %s\n' "$1" "$3" >&3
 }
 export -f step translate
+
+# Only successful calls send a crate name, including calls that reused a
+# previous result. Workers can finish out of order across several rounds.
+report_mir() {
+  local start=$SECONDS count=0 total=${#translations[@]} id crate last=
+  local -A seen=()
+  while read -r id crate; do
+    [[ ! ${seen[$id]+yes} ]] || continue
+    seen[$id]=1
+    count=$((count + 1))
+    last=$crate
+    if ((count < total && (count == 1 || count % 100 == 0))); then
+      echo "MIR progress: $count/$total $crate $((SECONDS - start))s" >&2
+    fi
+  done
+  echo "$count $last $((SECONDS - start))"
+}
 
 if [[ ${RATTLE_BOOTSTRAP_SPLIT_MIR:-} = 1 ]]; then
   grouped_ends "${SOURCE_BYTES:-6000}" "${crates[@]}"
@@ -171,7 +189,15 @@ while read -r name root dependencies || [ "$name" ]; do
 done < "$manifest"
 
 plan_translations
-printf '%s\n' "${translations[@]}" | each translate
+# Keep progress on fd 3 separate from each's retry list. Only announce
+# completion after the entire pipeline succeeds, including the last retry.
+progress=$(printf '%s\n' "${translations[@]}" | each translate 3>&1 >&2 | report_mir)
+read -r completed last elapsed <<< "$progress"
+if ((completed != ${#translations[@]})); then
+  echo "error: incomplete MIR translation progress" >&2
+  exit 1
+fi
+echo "MIR progress: $completed/$completed $last ${elapsed}s" >&2
 
 # Each line has a skipped item's id, its path and the reason.
 { grep -ho 'skipped = [^[][^;]*' src/Mir*.antt || [ $? = 1 ]; } | sed -E 's/\(([0-9]+),/\n\1/g' | awk '
