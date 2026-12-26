@@ -65,3 +65,9 @@ Both community jobs and the native workflow passed on c1a8586e8. The main compil
 ## F16 · 2026-12-26 UTC
 
 Both [first](https://github.com/kawasaki345/rattle-community/actions/runs/51930082046) and [second](https://github.com/kawasaki345/rattle-community/actions/runs/51930082074) community jobs passed on 64c21ca81. AnTT [retains a known cgroup bound](../audits/F16.md) when cache statistics cannot be read. The failing synthetic case went from 700 to 100 bytes of headroom. The combined meter and term regressions passed on Linux. This is separate from the earlier bootstrap measurements.
+
+## F17 · 2026-12-26 UTC
+
+The F16 [native workflow](https://github.com/kawasaki345/rattle-community/actions/runs/51930319479) and both community workflows passed. The [F12 proof_terms theorem](../audits/F12.md#single-worker-follow-up) finished with a single worker in 1,269.96 seconds at a peak RSS of 8,900,984 KiB. This was the direct theorem action only. An additional local scheduler probe with a zero-headroom callback timed out building antt-elab after ten minutes, before executing the probe.
+
+The [planner replay](../audits/F17.md) can now select a single path and apply a per-process memory limit to AnTT prewarming and measurement. This lets a small builder check grouped planning without running the larger whole planner first.

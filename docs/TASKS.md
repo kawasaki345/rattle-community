@@ -186,3 +186,12 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F16-H · host | Read-only trace of the meter call sites and possible scheduling effects when no cache statistics are present. Check for relevant existing upstream tests, limitations and interaction with zero reported headroom. |
 | F16-L · lead | Run a native isolated baseline and fixed regression, workspace checks as applicable, audit and handoff. Distinguish missing statistics from actual build pressure. |
 | F16-A · acceptance and risk | Independently review the staged code and native evidence. |
+
+## F17 · Replaying a single MIR planner under a process limit
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F17-B · bench | Only tests/bootstrap_batches.sh. Add --planner whole or --planner grouped and optional --process-memory positive integer MiB or GiB. Default remains both. Pass the same process limit to prewarm and every measured invocation. Fail on unknown, missing or duplicate arguments. Require all selected calls and exact saved Ends. Describe only the selected result on success. |
+| F17-N · native | Only new tests/bootstrap_replay.sh. Use a temporary fake trusted build and stand-in antt to assert mode selection, caps on prewarm and planner, independent warm cache, failures, mismatches and argument handling. Test default and single modes, keeping test data local. |
+| F17-L · lead | Coordinate evidence, CI, regression instructions and isolated reproduction with the retained named modules. Keep limits separate from actual bootstrap options. |
+| F17-A · acceptance and risk | Independent checks of staged implementation and native evidence. |

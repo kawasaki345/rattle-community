@@ -2,6 +2,30 @@
 # Compare the plans on trusted stage 1 outputs without rebuilding the compiler.
 set -euo pipefail
 export LC_ALL=C
+
+usage() {
+  echo "usage: $0 [--planner whole|grouped] [--process-memory NMiB|NGiB]" >&2
+  exit 2
+}
+
+planner=
+# modules.sh passes room to nf before the module and value name. Ignore
+# inherited limits so only an explicit option changes this replay.
+unset room
+while (($#)); do
+  (($# >= 2)) || usage
+  case $1 in
+    --planner)
+      [[ -z $planner && ( $2 = whole || $2 = grouped ) ]] || usage
+      planner=$2 ;;
+    --process-memory)
+      [[ ! -v room && $2 =~ ^[1-9][0-9]*(MiB|GiB)$ ]] || usage
+      room=$2 ;;
+    *) usage ;;
+  esac
+  shift 2
+done
+
 root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
 here=$(realpath "$root/reference/stage0")
 original=$root/build/stage1/bootstrap.work
@@ -11,7 +35,6 @@ source "$here/group-ends.sh"
 
 work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")
 trap 'rm -rf -- "$work"' EXIT
-unset room  # No inherited per-process cap from the reference driver.
 # Each invocation gets its own child rusage, including on cache hits.
 measure() {
   python3 - "$@" <<'PY'
@@ -57,11 +80,13 @@ done
 
 # Warm the named imports once, outside the timed calls. Neither planner can
 # change the starting cache of the other.
-ANTT_CACHE_DIR=$work/seed "$ANTT" check -j 1 --step-limit 400000000000 --memory-limit 256GiB src/Every.antt
+ANTT_CACHE_DIR=$work/seed "$ANTT" check -j 1 --step-limit 400000000000 --memory-limit 256GiB \
+  ${room:+--process-memory "$room"} src/Every.antt
 artifact=$(find "$work/seed" -type f -name '*.oantt' -size +0c -print -quit)
 [[ -n $artifact ]] || { echo "error: prewarming produced no checked module" >&2; exit 1; }
 
 for mode in whole grouped; do
+  [[ -z $planner || $mode = "$planner" ]] || continue
   cp -a --reflink=auto "$work/project" "$work/$mode"
   cd "$work/$mode"
   export ANTT_CACHE_DIR=$PWD/cache
@@ -79,4 +104,8 @@ for mode in whole grouped; do
   cmp "$original/Ends" Ends
 done
 sha256sum Ends
-echo "Both plans match the saved normal form."
+if [[ -n $planner ]]; then
+  echo "The $planner plan matches the saved normal form."
+else
+  echo "Both plans match the saved normal form."
+fi

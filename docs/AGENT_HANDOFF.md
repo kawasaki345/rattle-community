@@ -102,3 +102,9 @@ F14 uses the clean 54a957f28 source export with F10 AnTT, F12 compiler and origi
 Based on 64c21ca81. Inspect `git diff --stat 64c21ca81..HEAD`, `git status -sb` and the native workflow. [F16](../audits/F16.md) covers antt-meter and CI. Run `cd antt && cargo test --locked -p antt-terms -p antt-meter`. The desktop compiler and the F14 bootstrap export predate this meter change. The exchange schema is unchanged.
 
 Continue the constrained replay of each planner on the retained stage 1 outputs. Compare the measured normal form and process status with the original. Check the independent single-worker theorem and bootstrap separately.
+
+# F17 handoff · 2026-12-26 UTC
+
+Based on 5787bd63d. Inspect `git diff --stat 5787bd63d..HEAD` and hosted jobs. [F17](../audits/F17.md) covers the independent replay, test and workflow. From the root run `bash tests/bootstrap_replay.sh` or on a complete Linux build `bash tests/bootstrap_batches.sh --planner grouped --process-memory 4GiB`. Keep the stage 1 modules and reference mounts intact. The grouped replay matched, while the whole planner hit the process cap. The F12 theorem replay passed separately. No exchange changes or release.
+
+Inspect the F14 bootstrap log and memory samples before another large process. The optional zero-headroom scheduler test needs a longer compile window.

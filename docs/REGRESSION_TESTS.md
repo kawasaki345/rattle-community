@@ -19,6 +19,7 @@ python3 -B tests/bootstrap_graph.py -v
 python3 -B tests/bootstrap_jobs.py -v
 python3 -B antt/tools/par-tests/par_tests.py --cases
 bash tests/bootstrap_cuts.sh
+bash tests/bootstrap_replay.sh
 ```
 
 The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The third exercises the upstream test scheduler. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
@@ -46,7 +47,15 @@ For a new build in a disposable Linux checkout, set `RATTLE_BOOTSTRAP_SPLIT_MIR=
 
 The reference front end normally evaluates the weights of every item in one process. Grouped planning passes up to eight complete crates at a time to the same cut calculation. Each noninitial root has a nonzero ID equal to its crate ID. This forces a cut and resets the weight, so a group can start without any previous group's weight. Only the final group appends the total item count. AnTT concatenates the cuts before the original MIR translation loop. Proof checks, the item weights and the skipped and uncompiled item checks remain unchanged.
 
-From the repository root run `bash tests/bootstrap_batches.sh` on a trusted Linux bootstrap that retained stage 1. Set SOURCE_BYTES to the original value if it was overridden. The script checks Every once to populate a fresh cache outside the timed calls. It copies this project and cache independently for each planner. Both routes must execute the expected number of calls and reproduce the original Ends file byte for byte. The table gives exit status, Linux child peak RSS and wall time per invocation. For a process memory comparison, take the largest RSS in each section. The OS page cache can still affect timing. This replay runs both paths without a per-process cap, so allow room for the whole planner. Other bootstrap steps may have different peaks.
+On a trusted Linux bootstrap that retained stage 1, run the replay from the repository root. Set SOURCE_BYTES to the original value if it was overridden. With little memory, start with just the grouped planner.
+
+```sh
+bash tests/bootstrap_batches.sh --planner grouped --process-memory 4GiB
+```
+
+Use `--planner whole` for the original planner. Omitting `--planner` runs both in order, stopping on failure. The optional process limit takes a positive whole number followed by MiB or GiB, without a leading zero. AnTT monitors each invocation, including prewarming. This is a sampled process limit and can be exceeded between checks. Omit it to keep the usual AnTT defaults. It does not constrain the entire build.
+
+The replay checks Every once to populate a fresh cache outside the timed calls. It copies this project and cache independently for each selected planner. Each must execute the expected number of calls and reproduce the original Ends file byte for byte. The table gives exit status, Linux child peak RSS and wall time per invocation. Compare the largest RSS in each section. The OS page cache can affect timing. Other bootstrap steps may have different peaks. The separate `bash tests/bootstrap_replay.sh` uses a stand-in to check selection, argument forwarding, cache isolation and failures in CI.
 
 ## Limiting workers inside Bazel proof actions
 
