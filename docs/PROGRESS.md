@@ -95,3 +95,7 @@ Integrated [Md. Jehadur Rahman Emran's Linux RSS reader](https://github.com/Jeha
 ## F25 · 2026-12-26 UTC
 
 The [F21 comparison and F25 opt-in](../audits/F25.md) reduced the highest observed Stage 0 rustc high-water mark by 16.7% in a single comparison. Backend reports and grouped plans matched. The light checker used slightly more peak RSS in the grouped replay. F14 passed the 76-crate planning step. The [zero-headroom scheduler probe](../audits/F16.md) agreed with the single-worker cache after an import changed. All three push jobs on b1fa95bd1 passed.
+
+## F26 · 2026-12-26 UTC
+
+The [Linux session observer](../audits/F26.md) measured F14 without collecting command lines. A 31-sample window matched the independent AnTT high-water mark. Earlier samples differed, as separate scans can miss peaks. Both hosted push checks on 22ccb042d passed.

@@ -134,3 +134,7 @@ Based on 66e07081e, upstream 3237c1496. See [F24](../audits/F24.md) for integrat
 # F25 handoff · 2026-12-26 UTC
 
 Based on b1fa95bd1, upstream 3237c1496. The driver, scheduling tests and [reproduction guide](REGRESSION_TESTS.md#building-the-standalone-checker-with-less-compiler-memory) cover RATTLE_BOOTSTRAP_LIGHT_ANTT=1. Run `python3 -B tests/bootstrap_jobs.py -v` and inspect [F25](../audits/F25.md) before using the setting on a new build. No exchange changes. Never restart the ongoing F14 run in its existing directory. It uses the original Stage 0 configuration. Check the final driver exit and F22 comparison separately. F23 native image tests and F26 monitoring are independent.
+
+# F26 handoff · 2026-12-26 UTC
+
+Based on 22ccb042d, upstream 3237c1496. See [F26](../audits/F26.md) for app/bootstrap_proc.py, app/bootstrap_watch.py, two test modules and the [Linux procedure](PERFORMANCE.md#observing-a-running-linux-bootstrap). Use `python3 -B -m app.bootstrap_watch --pid "$leader" --samples 3` with a known live session leader only. The F14 driver remains separate from F23, whose revised facade passed 13 native Bazel targets before image relinking. Check both runs before scheduling large proofs. Paired exchange remains at F24.

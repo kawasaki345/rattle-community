@@ -267,3 +267,20 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F25-B · bench | Only tests/bootstrap_jobs.py. Exercise the real driver in disposable fixtures with stand-ins. Reject invalid values before cleanup. Confirm exact two Cargo overrides only for opted-in Stage 0 or the existing given-compiler path, no duplication, no image argument changes, no change of Stage 1 path, preserved default. Capture failures before implementation. |
 | F25-M · metrics | Read-only check of F21 measurements, possible confounders and ways to verify behavior on a larger representative Stage 1 workload. |
 | F25-A · acceptance and risk | Independently review implementation and measurement boundaries. |
+
+## F26 · Reproducible bootstrap memory sampling
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F26-M · metrics | Only app/bootstrap_proc.py. Linux procfs reader for a trusted, isolated session. session(proc: Path, pid: int) returns the leader's start tick as int. Require live positive session leader, parse stat with parentheses in comm. sample(proc: Path, pid: int, start: int) returns (list of (kind, rss_kib, hwm_kib), skipped_count), checking the leader before and after scanning. Limit to the same session. Classify exact process comm cargo, rustc, antt, bootstrap, rattle, other. No cmdlines, raw paths or names returned. Skip vanished workers, count inaccessible or invalid live workers. Raise OSError or ValueError on invalid or changed leader. |
+| F26-B · bench | Only tests/test_bootstrap_proc.py. Synthetic procfs fixtures covering worker membership, malformed or missing counters, parentheses, replacement, zombies and no leakage using the F26-M API. |
+| F26-L · lead | Only app/bootstrap_watch.py, tests/test_bootstrap_watch.py and docs/PERFORMANCE.md. Bounded read-only observer using F26-M, no subprocess launch. Differentiate sampled concurrent RSS and single-process high water, partial evidence, and unavailable observations. Compare live F14 to independent sampler. |
+| F26-A · acceptance and risk | Two independent reviews of measurement and failure handling. |
+
+## F27 · Arithmetic lowering study
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F27-N · native | Read-only trace of unsigned checked addition in the main lowering path and existing proof coverage. Identify one small, checkable source-to-MIR question and avoid duplicating existing proofs. |
+| F27-D · diagnostics | Read-only trace of the reference compiler's unsigned addition handling. Identify a tiny compatibility fixture and clarify any differences from main. |
+| F27-L · lead | Evaluate local feasibility. Keep experimental research outside publication until owner authorization. |

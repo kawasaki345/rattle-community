@@ -22,3 +22,28 @@ Each executable runs `antt check --timings -j 1 All.core.antt` and the same comm
 JSON version 1 includes requested jobs, workload, binary and result SHA-256 digests, item count, steps, process wall time in milliseconds and the checker's peak RSS in MB when present. Missing RSS is null. No raw diagnostics or local paths are included. For a failure use a disposable directory and the upstream [assembly instructions](../antt/bench/workload/README.md) to examine both timing tables. Never update a digest solely to make CI pass.
 
 These single samples include process startup and have no performance threshold. For timing distributions use [measure_parallel.py](../antt/bench/workload/measure_parallel.py) in a disposable checkout. Passing this comparison does not prove equivalence for other inputs, trustworthiness of the binary or Rattle bootstrap equality.
+
+## Observing a running Linux bootstrap
+
+The resource snapshot estimates capacity. To observe actual compiler processes, start the driver in its own session in a fresh disposable checkout. Keep the driver status separate. On Linux with util-linux, run from the repository root
+
+```sh
+# Only in a disposable checkout. The driver replaces build outputs.
+status=0
+setsid --fork --wait bash -c 'echo "$$" > build.pid && cd rattle && exec ./bootstrap.sh' > build.log 2>&1 || status=$?
+echo "$status" > build.exit
+```
+
+In another terminal in the same Linux PID namespace and checkout, use the current session leader. Never reuse an old PID file.
+
+```sh
+python3 -B -m app.bootstrap_watch --pid "$(cat build.pid)" --samples 30 --interval-ms 2000
+```
+
+The observer reads procfs only. It checks the leader's session ID and start tick before and after each scan. The first scan starts immediately. The interval is a delay between scans. JSON includes elapsed milliseconds, the requested count and the number of nonempty samples.
+
+- `max_rss_sum_kib` is the largest sum of observed resident sizes in one scan. Reads are sequential and shared pages can be counted more than once. This differs from cgroup usage.
+- `max_hwm_kib` gives the largest lifetime high-water mark observed for one process of each kind. Values can predate the observation. Do not add them.
+- `max_processes` counts observed processes at the busiest scan, including helpers under `other`. Command lines, module names and paths are omitted.
+
+Exit 0 means all requested scans returned data without reported skips. Exit 2 means partial or unavailable data, or a usage error. A leader change ends observation. Skips include unreadable or malformed entries even when membership is unknown. Hidden processes, disappearing workers and short peaks may be missed. Use [separate evidence](REGRESSION_TESTS.md#checking-saved-bootstrap-evidence) for build success.
