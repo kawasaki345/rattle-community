@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to propagate zero-divisor laws through products.
 
 //! Statements as linear forms over atoms, and what each atom brings with it.
 
@@ -263,8 +264,7 @@ impl Call<'_, '_, '_> {
                 };
                 (it.operands, it.cases) = (vec![s, t], Some((k, vec![a, b], cases.map(Vec::from))));
             }
-            Is::Monomial(all) if how.wide >= 2 => self.of_a_monomial(cx, &all, how, &mut it),
-            Is::Monomial(_) => {}
+            Is::Monomial(all) => self.of_a_monomial(cx, &all, how, &mut it),
         }
         let it = Rc::new(it);
         self.known.forms.brings.insert((x, how), it.clone());
@@ -450,19 +450,52 @@ impl Call<'_, '_, '_> {
         bits.is_some_and(|n| n.saturating_mul(base.bits().into()) <= BITS.into())
     }
 
-    /// The first factor that equals something is put in, on the rest.
+    /// A symbolic dividend needs a proof even when the divisor computes to zero.
+    /// The general division facts relate several atoms, so use the factor's own equality here.
+    fn factor_equality(&mut self, cx: Cx, x: Atom, how: How) -> Option<(Says, Pf)> {
+        let (op, a, b) = match self.class(x).is {
+            Is::Op(K::Pow, ..) if how.wide >= 2 => {
+                return self.brought_by(cx, x, how).facts.first().copied();
+            }
+            Is::Op(op @ (K::Div | K::Mod), a, b) => (op, a, b),
+            _ => return None,
+        };
+        let by = self.number(cx, b, false);
+        if !self.numeral(by).is_some_and(Int::is_zero) {
+            return None;
+        }
+        let (lemma, rhs) = if op == K::Div {
+            ("Prim.Native.Nat.div.zero", by)
+        } else {
+            ("Prim.Native.Nat.mod.zero", self.number(cx, a, how.products))
+        };
+        let def = self.tc.built_in(lemma)?;
+        let head = self.tc.def(def, &[]);
+        let head = self.pf(P::Tm(head, 0));
+        let arg = self.written_number(cx, a);
+        let proof = self.pf(P::App(head, vec![arg]));
+        Some((eq(self.ex(Node::At(x.0)), rhs), proof))
+    }
+
+    /// A zero quotient settles the whole product. Try powers before expanding a
+    /// remainder, since its dividend can exceed the product limit on its own.
     fn of_a_monomial(&mut self, cx: Cx, all: &[Atom], how: How, it: &mut Brings) {
-        for (k, &x) in all.iter().enumerate() {
-            let is_a_power = matches!(self.class(x).is, Is::Op(K::Pow, ..));
-            let brings = is_a_power.then(|| self.brought_by(cx, x, how));
-            let first = brings.and_then(|it| it.facts.first().copied());
-            if let Some((says, proof)) = first.filter(|it| it.0.eq) {
-                let rest = self.product_of(&[&all[..k], &all[k + 1..]].concat());
-                let [a, b] = [says.a, says.b].map(|e| self.ex(Node::Mul(e, rest)));
-                if self.multiplies_out(b) {
-                    let rest = self.pf(P::Ex(rest));
-                    it.facts.push((eq(a, b), self.pf(P::Times(proof, rest))));
+        for wanted in [K::Div, K::Pow, K::Mod] {
+            let first = all.iter().enumerate().find_map(|(k, &x)| {
+                if !matches!(self.class(x).is, Is::Op(op, ..) if op == wanted) {
+                    return None;
                 }
+                let (says, proof) = self.factor_equality(cx, x, how)?;
+                says.eq.then_some((k, says, proof))
+            });
+            let Some((k, says, proof)) = first else {
+                continue;
+            };
+            let rest = self.product_of(&[&all[..k], &all[k + 1..]].concat());
+            let [a, b] = [says.a, says.b].map(|e| self.ex(Node::Mul(e, rest)));
+            if self.multiplies_out(b) {
+                let rest = self.pf(P::Ex(rest));
+                it.facts.push((eq(a, b), self.pf(P::Times(proof, rest))));
                 return;
             }
         }

@@ -83,6 +83,7 @@ Use the Python dependencies in the README, a C compiler and rustup. The prefligh
 python -B app/doctor.py --profile antt-build --strict
 (cd antt && rustc -Vv && cargo build --locked -j 4 -p antt -p antt-core)
 (cd antt && cargo test --locked -j 4 -p antt-terms)
+(cd antt && cargo test --locked -j 4 -p antt --test omega --test search_omega)
 python -B -m unittest discover -s tests -p native_antt.py -v
 python -B -m unittest discover -s tests -p native_hover.py -v
 (cd antt && cargo test --locked -j 4 -p antt --test antt_report --test cli_report_project)
@@ -93,6 +94,12 @@ By default the native suite uses antt/target/debug. To reuse trusted binaries bu
 The test compares no-cache project checks with standalone file reports. It verifies trust, declaration state, [diagnostics](../integration/DIAGNOSTICS.md) and a named term in fresh cached output. See [the checking boundary](learning/FORMAL_VERIFICATION.md). The checker tests do not run the Rattle bootstrap.
 
 Run `python -B -m app.check_workload` for the [pinned core workload comparison](PERFORMANCE.md). It uses the debug executable by default and supports a second binary for before/after checks.
+
+### Reproduce zero divisors in products
+
+For [issue 1756](https://github.com/anthropics/rattle/issues/1756), run `cd antt && cargo test --locked -p antt --test omega zero_divisors`. Applying only the omega.rs test change to 14ce720f8 reproduces the refusal. The first test checks each positive declaration for admission and kernel work. It requires the arithmetic tactic to refuse both an incorrect bound and an identity with an unknown divisor. The second checks power and quotient equalities with sums at and just above the 64-term expansion limit.
+
+For natural numbers the quotient by zero is zero and the remainder is the dividend. In a product the solver can use the corresponding equality for one factor at a time, including when the dividend is symbolic. The proof uses the existing native library lemma multiplied by the other factors. The usual product expansion limits still apply.
 
 ### Reproduce diagnostic read order
 

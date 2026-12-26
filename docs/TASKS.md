@@ -102,3 +102,33 @@ F9-M2 · metrics. After the read-only review, own only tests/bootstrap_batches.s
 F9-P · diagnostics. Independent read-only analysis of issue 1712 in ordinary function contracts. Identify existing main compiler protections, find representative positive controls in the repository and advise on the appropriate test phase. No implementation or upstream interaction. Lead owns isolated native compatibility probes with the F7 compiler. No changes to accepted syntax in F9.
 
 F9 revision 2 · lead. Restore the depth wording expected by the existing tests/prover/refusals.sh checks for both typing and verdict. Keep all upstream checks intact. Strengthen the untracked test against naming alloc without evidence. Rebuild an optimized compiler, exercise the refusal cases, check the second optimized tree, and repeat both reviews.
+
+## F10 · Arithmetic tactic and zero divisors · revision 1
+
+Starting point 14ce720f8. Reproduce [issue 1756](https://github.com/anthropics/rattle/issues/1756) on Linux with local trusted inputs. Retain the original kernel, work limits and arithmetic semantics.
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F10-L · lead | antt/crates/antt-tactics/src/omega/ and supporting docs, audits and CI. Account for products of zero-divisor expressions without bypassing proof construction. Reproduce four refusals, compare fixed and false statements, verify generated terms and upstream suites. Keep the F9 proof run isolated. |
+| F10-N · native | antt/crates/antt/tests/omega.rs only. Add end-to-end cases for division and remainder by zero in products, closed and symbolic, a false goal and nonzero-divisor controls. Require genuine success or refusal by checking process status and report contents. Hand off native execution to L. |
+| F10-D · diagnostics | Read-only trace of the tactic's reader, proof output and message paths. Identify where zero divisors remain opaque, any necessary proof justification and risks. |
+| F10-M · metrics | Read-only check for existing arithmetic tests, native definitional equalities, resource accounting and appropriate differential controls. No builds. |
+| F10-A · acceptance and risk | Independent audits of implementation, proof checking, resource behavior, compatibility and tests after L and N. |
+
+## F11 · First project diagnostics · investigation
+
+Read-only investigation of [issue 1746](https://github.com/anthropics/rattle/issues/1746) alongside F10. No changes to proof policy or automatic execution of installed binaries.
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F11-D · diagnostics | Trace the two open-goal diagnostics and determine where function, goal and line are available before text rendering. Check existing interfaces. |
+| F11-H · host | Compare app/doctor.py inventory with Bazel compiler discovery and existing host tests. Specify minimal compatible detection and negative controls. |
+| F11-N · native | Identify a small native fixture and precise commands to exercise both open-goal paths with matching installed artifacts. Include truncation and line number behavior. |
+
+### F11 · Default compiler discovery · revision 1
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F11-H · host | app/doctor.py and tests/test_doctor.py only. Add an inventory-only bazel_default_compiler entry with on_path, path, input_file and executable. Keep existing strict semantics. Cover PATH only, local only, both, neither, links, directories, permissions and no tool execution. |
+| F11-L · lead | Check the default Bazel label and input in isolated Linux, compare the host report, update usage and audit records. Evaluate open-goal evidence separately. |
+| F11-A · acceptance and risk | Independent reviews of the staged discovery change and evidence after H and L. |

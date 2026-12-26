@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to test zero divisors in products.
 
 //! What `omega` says when it proves nothing (spec §4.13, "`omega L`"), through the built binary, over the real
 //! libraries. What it proves stands in `lib/native/src/OmegaExamples.antt`, which is checked with its library.
@@ -1008,6 +1009,67 @@ fn a_division_by_zero_is_known() {
     let text = "from Prim.Native.Nat use ◌%◌\n\nt : (d : ℕ) → (d / 0 ≡ 0) × (d % 0 ≡ d) × (5 / 0 ≡ 0)\nt d = omega arith\n";
     let out = check("by-zero", text);
     assert!(out.contains("1 declaration(s) admitted"), "{out}");
+}
+
+fn admitted_with_kernel_work(tag: &str, text: &str, count: usize) {
+    let out = run("report", tag, None, text);
+    assert_eq!(out.status.code(), Some(0), "{out:?}");
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).expect("a report");
+    let rows = report["declarations"].as_array().expect("declarations");
+    assert_eq!(rows.len(), count);
+    for row in rows {
+        assert_eq!(row["status"], "admitted", "{row}");
+        assert!(row["steps"]["kernel"].as_u64().expect("kernel steps") > 0);
+    }
+}
+
+/// The zero-divisor laws must also apply to factors within a monomial.
+#[test]
+fn zero_divisors_in_products() {
+    let text = "from Prim.Native.Nat use ◌%◌\n\n\
+        mixed : (8 / 0) * (3 % 0) ≤ 0\nmixed = omega\n\n\
+        residues : (2 % 0) * (4 % 0) ≤ 8\nresidues = omega\n\n\
+        quotients : (8 / 0) * (5 / 0) ≤ 0\nquotients = omega\n\n\
+        symbolic : (x : ℕ) → (x / 0) * (x % 0) ≡ 0\nsymbolic x = omega\n\n\
+        factor : (x y : ℕ) → y * (x % 0) ≡ y * x\nfactor x y = omega\n\n\
+        pair : (x y : ℕ) → (x % 0) * (y % 0) ≡ x * y\npair x y = omega\n\n\
+        computed : (x y : ℕ) → (x / (2 - 2)) * y ≡ 0\ncomputed x y = omega\n\n\
+        ordinary : (9 / 3) * (7 % 4) ≡ 9\nordinary = omega\n";
+    admitted_with_kernel_work("zero-products", text, 8);
+
+    // Treating the remainder as zero would also prove this false bound.
+    let text = "from Prim.Native.Nat use ◌%◌\n\n\
+        untrue : (2 % 0) * (4 % 0) ≤ 7\nuntrue = omega\n\n\
+        unknown : (x y d : ℕ) → (x / d) * y ≡ 0\nunknown x y d = omega\n";
+    let out = run("report", "false-zero-product", None, text);
+    assert_eq!(out.status.code(), Some(1), "{out:?}");
+    let report: serde_json::Value = serde_json::from_slice(&out.stdout).expect("a report");
+    let rows = report["declarations"].as_array().expect("declarations");
+    assert_eq!(rows.len(), 2);
+    for (row, name) in rows.iter().zip(["untrue", "unknown"]) {
+        assert_eq!(row["name"], name);
+        assert_eq!(row["status"], "rejected");
+        assert_eq!(
+            row["errors"][0]["matter"]["code"], "omega-goal-does-not-follow",
+            "{row}"
+        );
+    }
+}
+
+/// A remainder too large to distribute must not hide a usable power or zero quotient.
+#[test]
+fn zero_divisors_at_the_product_limit() {
+    for count in [64, 65] {
+        let sum = vec!["x"; count].join(" + ");
+        let text = format!(
+            "from Prim.Native.Nat use ◌%◌\n\n\
+             power : (x a k : ℕ) → (({sum}) % 0) * (a ^ suc k) ≡ (({sum}) % 0) * (a * (a ^ k))\n\
+             power x a k = omega arith\n\n\
+             quotient : (x a : ℕ) → (({sum}) % 0) * (a / 0) ≡ 0\n\
+             quotient x a = omega arith\n"
+        );
+        admitted_with_kernel_work("zero-product-limit", &text, 2);
+    }
 }
 
 /// Quotients and remainders come as equations, many in one goal.

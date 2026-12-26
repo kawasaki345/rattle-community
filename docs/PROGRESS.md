@@ -43,3 +43,9 @@ F7 [native Linux](https://github.com/kawasaki345/rattle-community/actions/runs/5
 Both F8 hosted tests passed ([run 1](https://github.com/kawasaki345/rattle-community/actions/runs/51906198512), [run 2](https://github.com/kawasaki345/rattle-community/actions/runs/51906198633)). The grouped projection example returned 0. With independent copies of a warmed cache, both MIR plans matched all saved boundaries. The largest planning process used 73.8% less RSS with grouping. See [measurement and limits](../audits/F9.md).
 
 For [issue 1471](https://github.com/anthropics/rattle/issues/1471), a rejected typing step can now identify a recorded interface with no corresponding contract. The untracked path gives general advice. Both retain the AnTT reason. The optimized executable reproduced itself, two new 837-file trees matched and all 291 selected Bazel tests and the new native regression passed. This incremental comparison used an existing compiler. Full compiler verification remains open. Unreleased.
+
+## F10 · 2026-12-26 UTC
+
+Both F9 hosted checks passed ([first](https://github.com/kawasaki345/rattle-community/actions/runs/51917154214), [second](https://github.com/kawasaki345/rattle-community/actions/runs/51917153848)). The F9 compiler prover test also passed. The full compiler proof remains open.
+
+The [zero divisor fix](../audits/F10.md) derives factor equalities for omega. All seven reported declarations and 256 generated true equalities passed. All 256 false controls were rejected. Review caught a power regression beyond the product limit. The corrected tactic passed the boundary cases, 190 integration tests and 144 package tests. Unreleased.

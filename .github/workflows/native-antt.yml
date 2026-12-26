@@ -39,6 +39,9 @@ jobs:
       - name: Test term traces and resource handling
         working-directory: antt
         run: cargo test --locked -p antt-terms
+      - name: Check arithmetic proofs and refusals
+        working-directory: antt
+        run: cargo test --locked -p antt --test omega --test search_omega
       - name: Check candidate, negative controls and core terms
         run: python -B -m unittest discover -s tests -p native_antt.py -v
       - name: Check hover types and byte spans
