@@ -90,3 +90,9 @@ Continue isolated compiler tests for issue 1746. Compare the original human-read
 Based on c1a8586e8, upstream 3237c1496. Check `git status -sb`, `git diff --stat c1a8586e8..HEAD` and hosted jobs. [F12](../audits/F12.md) covers the CLI, goal data, two proof files and tests/native_goals.sh. Use `bash tests/native_goals.sh` with a matching Linux compiler and Bazel library outputs. The desktop Linux compiler and four interfaces are local only. Run `python3 -B -m unittest discover -s tests -p native_rattle.py -v` from the root. Keep the paired proof case private. The single-marker exchange protocol is unchanged.
 
 Do not overlap a compiler theorem with a separate large library proof on the 12 GiB builder. Inspect the single-worker proof_terms action and the independent bootstrap before scheduling more heavy jobs. The final compiler verdict is still open.
+
+# F13 and F15 handoff · 2026-12-26 UTC
+
+Based on 3672b33e4. Check `git status -sb` and `git diff --stat 3672b33e4..HEAD`. [F13](../audits/F13.md) covers proofs.bzl and tests/proof_threads.py. [F15](../audits/F15.md) covers reference/stage0, the new CI test and its limited cache check. Run `bash tests/bootstrap_cuts.sh` from the root. From rattle on Linux use `bazel test --jobs=1 --define checked=off --define rattle_proof_threads=2 //tests/runner/stack:stack_test` with cached dependencies. No release or change to external exchange.
+
+F14 uses the clean 54a957f28 source export with F10 AnTT, F12 compiler and original 6,000-byte budget. It predates the F15 reader change. Check for a running build first. In a separate fresh Linux checkout reproduce with `cd rattle && RATTLE_BOOTSTRAP_SPLIT_MIR=1 RATTLE_BOOTSTRAP_JOBS=2 JOBS=2 CARGO_BUILD_JOBS=2 ./bootstrap.sh`. Inspect the driver status and compare stages 4 and 5 before reporting equality.

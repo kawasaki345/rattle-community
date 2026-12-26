@@ -5,6 +5,37 @@ case ${RATTLE_BOOTSTRAP_SPLIT_MIR-0} in
   *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_MIR must be 0 or 1' >&2; return 2 ;;
 esac
 
+# Both planners can emit 0 when the first item fills the budget. The
+# translator caches by start id, so [0,0) would collide with the first job.
+# Consume one optional leading zero and require increasing positive ends.
+read_batch_cuts() {
+  local ends
+  ends=$(LC_ALL=C awk '
+    {
+      for (i = 1; i <= NF; i++) {
+        word = $i
+        if (!started) { wrapped = sub(/^\(/, "", word); started = 1 }
+        if (done) exit 1
+        if (separator) {
+          if (word != "∷") exit 1
+          separator = 0
+        } else if (word == (wrapped ? "[])" : "[]")) {
+          done = 1
+        } else {
+          if (word !~ /^(0|[1-9][0-9]*)$/) exit 1
+          if (seen && (length(word) < length(last) ||
+              (length(word) == length(last) && "x" word <= "x" last))) exit 1
+          if (word != "0") printf "%s ", word
+          last = word
+          seen = separator = 1
+        }
+      }
+    }
+    END { if (!done || !seen || last == "0") exit 1 }
+  ' Ends) || { echo "error: invalid MIR batch endpoints in Ends" >&2; return 1; }
+  read -ra cuts <<< "0 $ends"
+}
+
 # grouped_ends LIMIT CRATE... computes the same cuts as batch_ends
 # on disjoint runs of complete crates. Concatenate inside AnTT so the normal
 # form consumed by the translation loop has exactly the usual representation.

@@ -57,3 +57,7 @@ The environment report now distinguishes a Rattle executable on PATH from Bazel'
 ## F12 · 2026-12-26 UTC
 
 Both community jobs and the native workflow passed on c1a8586e8. The main compiler now offers [goal diagnostics](REGRESSION_TESTS.md#read-theorem-goal-diagnostics) on theorem errors. A new loop required [two hand proof edits](../audits/F12.md). The original proof was rejected, then the actual prover test passed. The CLI test, 292 selected Bazel regressions and 286 desktop negative fixtures passed. Two optimized 837-file trees matched. This compiler still links the earlier AnTT image. No release.
+
+## F13 and F15 · 2026-12-26 UTC
+
+[Proof worker limits](../audits/F13.md) reduced individual alloc and core theorem peaks by 15.5% and 18.0% in the sample. All six outputs were byte-identical to baseline. The two-worker stack test completed, including core and std. Competing independent build commands can still exhaust headroom. [MIR endpoint validation](../audits/F15.md) prevents a duplicate first translation at small budgets. It preserved all 2,679 saved default intervals. No change to the kernel or proof limits.

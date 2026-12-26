@@ -18,6 +18,7 @@ The last command is an optional **native** check for the trusted bundled fixture
 python3 -B tests/bootstrap_graph.py -v
 python3 -B tests/bootstrap_jobs.py -v
 python3 -B antt/tools/par-tests/par_tests.py --cases
+bash tests/bootstrap_cuts.sh
 ```
 
 The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The third exercises the upstream test scheduler. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
@@ -39,11 +40,26 @@ This controls scheduling only. Threads inside rustc, LTO and a single large eval
 
 ### Planning MIR batches in smaller groups
 
+The batch test exercises both stage 0 paths with a stand-in evaluator through generation of the lookup tree. A small SOURCE_BYTES budget can put zero at the head of the planner's list. Both paths now use zero only once, as the first start. They reject missing or non-increasing endpoints and refuse to resume a cached Mir0 with a different range. This check does not validate other cached steps.
+
 For a new build in a disposable Linux checkout, set `RATTLE_BOOTSTRAP_SPLIT_MIR=1` alongside the job cap. Leave it unset or set it to 0 for the original planner. Both bootstrap entry points reject any other value before cleanup. With standalone stage0.sh, use fresh WORK and ANTT_CACHE_DIR directories after changing inputs or settings. Never combine outputs from unrelated runs.
 
 The reference front end normally evaluates the weights of every item in one process. Grouped planning passes up to eight complete crates at a time to the same cut calculation. Each noninitial root has a nonzero ID equal to its crate ID. This forces a cut and resets the weight, so a group can start without any previous group's weight. Only the final group appends the total item count. AnTT concatenates the cuts before the original MIR translation loop. Proof checks, the item weights and the skipped and uncompiled item checks remain unchanged.
 
 From the repository root run `bash tests/bootstrap_batches.sh` on a trusted Linux bootstrap that retained stage 1. Set SOURCE_BYTES to the original value if it was overridden. The script checks Every once to populate a fresh cache outside the timed calls. It copies this project and cache independently for each planner. Both routes must execute the expected number of calls and reproduce the original Ends file byte for byte. The table gives exit status, Linux child peak RSS and wall time per invocation. For a process memory comparison, take the largest RSS in each section. The OS page cache can still affect timing. This replay runs both paths without a per-process cap, so allow room for the whole planner. Other bootstrap steps may have different peaks.
+
+## Limiting workers inside Bazel proof actions
+
+Bazel's `--jobs` sets the number of concurrent actions. A single proof action normally requests at least 12 workers. A large theorem outside the compiler and standard library normally requests four. To cap each action's `--threads` argument at two, use
+
+```sh
+cd rattle
+bazel test --jobs=1 --define checked=off --define rattle_proof_threads=2 //tests/runner/stack:stack_test
+```
+
+Omit the define to keep the original counts. The value must be a positive decimal integer with no leading zero. Higher settings cannot raise the original count. The ceiling applies to proof actions created by [proofs.bzl](../rattle/bazel/proofs.bzl). It leaves CPU and memory reservations, proof limits, compilation flags and bootstrap settings unchanged. The runtime may use auxiliary threads or reduce parallelism further. A large proof can still exhaust memory.
+
+Changing the arguments can invalidate cached results. Recorded release results are keyed by the arguments too. Keep `checked=off` for fresh proof measurements. To inspect actions in a disposable Linux checkout with the pinned Bazel and cached dependencies, run `python3 -B tests/proof_threads.py -v` from the repository root. Set BAZEL to the absolute local Bazel executable if needed. The test uses aquery and does not run proofs. See [measurements](../audits/F13.md) for the separate native runs.
 
 ## Main compiler diagnostics
 

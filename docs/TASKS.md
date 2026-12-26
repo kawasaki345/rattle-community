@@ -159,3 +159,21 @@ The F12 core proof reported memory pressure with 12 workers despite Bazel action
 ### F12 · Proof compatibility investigation
 
 F12-D checks the new loop against the explicit generated-answers-impl-Answers-explain invariant and the iterator fields in the existing proof, read only. F12-L runs the compiler's theorem checks, owns any corresponding updates under rattle/compiler/proving/prover/proofs and assumes ownership of the completed source files if needed. Preserve all statements, checked obligations and trust settings. Repeat both reviews on any change.
+
+## F14 · Whole bootstrap memory and evidence
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F14-L · lead | Isolated full bootstrap from the F12 implementation with F10 AnTT and grouped planning, retained stage checks, separate build logs and sampled memory. Coordinate runs within the available budget. |
+| F14-M · metrics | Read-only review of Cargo release and image settings. Find the source of high rustc memory in the project and a small controlled experiment. Do not change verification flags. |
+| F14-B · bench | Read-only review of stage 0 scheduling, cache behavior and group planning. Identify the next reproducible low-memory regression or boundary case, with a minimal test. |
+| F14-X · exchange | Read-only review of the F12 hand proof changes against the local exchange contract. Specify what can be recorded independently without broadening proof edits or publishing research. |
+| F14-A · acceptance and risk | Independent checks of implementation and evidence after the investigation. |
+
+## F15 · First MIR batch at small byte budgets
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F15-B · bench | New tests/bootstrap_cuts.sh only. Test read_batch_cuts from reference/stage0/group-ends.sh with a local Ends file. Expect global cuts starting with a single 0. Cover initial zero, ordinary cut lists, empty input, no positive endpoint, internal repeats and decreasing endpoints. Exercise actual translation call ranges and downstream search if practical. Use a temporary folder. |
+| F15-L · lead | Reproduce with actual AnTT, implement shared read_batch_cuts for both planners, wire it to reference/stage0/stage0.sh, CI and docs. Check upstream default cuts and proof boundary. |
+| F15-A · acceptance and risk | Independently audit the staged change and evidence. |

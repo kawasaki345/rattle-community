@@ -1,5 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to allow a lower worker count per proof action.
 
 """The actions that prove a crate, which run beside those that compile it.
 
@@ -124,9 +125,18 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
         megabytes = max(megabytes, given)
     reserved = {"cpu:%d" % min(threads, _MOST_PROCESSORS.get(step, threads)): "", "resources:memory:%d" % megabytes: ""}
     if step == "theorem" and is_large and not is_library(ctx) and not is_compilers:
-        common.add("--threads", _LARGE_THEOREM_THREADS)
+        workers = _LARGE_THEOREM_THREADS
     else:
-        common.add("--threads", max(threads, _PROOF_THREADS))
+        workers = max(threads, _PROOF_THREADS)
+
+    # --jobs limits concurrent actions. Keep the original reservations when
+    # reducing parallelism inside one action so other proofs stay scheduled as before.
+    ceiling = ctx.var.get("rattle_proof_threads")
+    if ceiling != None:
+        if not ceiling.isdigit() or ceiling.startswith("0"):
+            fail("--define rattle_proof_threads must be a positive decimal integer without leading zeros")
+        workers = min(workers, int(ceiling))
+    common.add("--threads", workers)
 
     common.add_all(axiom_words(ctx))
     common.add("--logic-hashes", logic.hashes)

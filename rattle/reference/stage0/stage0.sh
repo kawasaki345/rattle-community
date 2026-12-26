@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for optional grouped batch planning.
+# Modified by Rattle Community for grouped planning and distinct batch starts.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -155,7 +155,11 @@ if [[ ${RATTLE_BOOTSTRAP_SPLIT_MIR:-} = 1 ]]; then
 else
   echo "batch_ends ${SOURCE_BYTES:-6000} Every" | evaluate Ends 'List ℕ' Every
 fi
-cuts=(0 $(grep -oE '[0-9]+' Ends))
+read_batch_cuts
+if [[ -e Mir0 ]] && ! grep -q " 0 ${cuts[1]}$" src/StepMir0.antt; then
+  echo "error: cached Mir0 has a different range. Use a fresh WORK directory." >&2
+  exit 1
+fi
 echo "MIR: $((${#cuts[@]} - 1)) batches" >&2
 
 # A process pays for each module that it imports, so a batch gets only the crates below its own.
