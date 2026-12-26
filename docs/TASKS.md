@@ -238,3 +238,23 @@ F12-D checks the new loop against the explicit generated-answers-impl-Answers-ex
 | F22-B · bench | New tests/test_bootstrap_artifacts.py only. Check compare on synthetic trees with byte mismatches even at same timestamps, digest and install mismatches, missing or extra files and directories, links, special files and empty binaries. No native build required. |
 | F22-L · lead | New app/bootstrap_evidence.py, tests/test_bootstrap_evidence.py and user documentation. Parse driver milestones, explicit exit code and final digest. Require independent artifact comparison before reporting equality. Check completed F7, in-progress F14 and failure controls. No binaries executed, no proof verdict and no raw diagnostic output. |
 | F22-A · acceptance and risk | Independently check evidence semantics, file handling and actual examples. |
+
+## F23 · Contract pattern compatibility
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F23-L · lead | Trace the two public lephus changes from issues 1666 and 1712 to their base. Check license, build integration and regressions in disposable native sources before any import. Preserve authorship. Own integration and evidence. |
+| F23-D · diagnostics | Read-only. Identify precise acceptance and refusal cases for macro tuple and constant-like contract patterns, including false positive risks and supported syntax. |
+| F23-N · native | Read-only. Trace facade test, proof and rebuild dependencies through the upstream scripts. Identify the cheapest valid native comparison and any compiler rebuild boundary. |
+| F23-E · exchange | Read-only. Check whether the latest public Proof Lab adapter can exchange existing integration examples and identify the most important concrete gap. No external writes. |
+| F23-A · risk and acceptance | Independent review before publishing an implementation. |
+
+### F23 integration and F24 · Pairing candidates with requests
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F23-L · lead | Own the nine paths in the two lephus changes, added record label regression, attribution and compatibility notes. Compare the original, proposed and corrected native implementations. |
+| F24-E · exchange | Only integration/adapters/exchange.py. Add opt-in request and receive operations for paired public fixtures. Preserve export, wrap, review and v1 data. request(task_path) returns {"version":"paired-v1","request_sha256":digest,"manifest":exported_manifest}. Digest is SHA-256 of the complete validated task serialized with sort_keys=True, ensure_ascii=False, separators=(",", ":") and UTF-8. receive(task_path, reply_path) accepts exactly {"version":"paired-v1","request_sha256":digest,"proof":proof}, compares the original digest, and produces the same unverified result shape as wrap. Reuse a single read of the task per operation and existing validation. |
+| F24-B · bench | Only integration/tests/test_pairing.py. Write regressions for request and receive before F24-E implementation. Include mismatched tasks with identical manifest but different diagnostics, swapped replies, extra fields, malformed hashes, duplicate JSON keys, invalid proof, unchanged legacy shape and generic CLI errors. Use trusted synthetic data only. |
+| F24-H · host | Only integration/INTEGRATION.md. Document opt-in request and receive commands, exact encoding, example and limitations. Keep the manifest usable by legacy consumers. No implied external adapter support, authentication, validation verdict or change to the schemas. |
+| F24-L · lead | Verify the CLI against public examples and a native independent check, coordinate two reviews and separate publication. |

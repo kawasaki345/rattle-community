@@ -16,6 +16,34 @@ python -B -X utf8 -m unittest discover -s integration/tests -v
 
 The first command after installation prints a native manifest. The next two print the same example result, with candidate `flag` and validation result `unverified`. The examples use invented pins and a hole diagnostic. No checker produced these files.
 
+## Pair a reply with a task (optional)
+
+Pairing catches swapped replies even when two tasks differ only in their diagnostic. From the repository root, run
+
+```sh
+python -B -m integration.adapters.exchange request integration/examples/task.json
+```
+
+The request contains `version`, `request_sha256` and `manifest`. Pass only the `manifest` value to a legacy consumer. It matches `export`. This local option leaves v1 schemas unchanged and assumes no external support for pairing.
+
+Compute `request_sha256` as the lowercase SHA-256 hex digest of the complete validated task, including its diagnostic and template digest. Hash exactly `json.dumps(task, sort_keys=True, ensure_ascii=False, separators=(",", ":")).encode("utf-8")` without a trailing newline.
+
+Copy the version and digest from the original request. For the synthetic example, save exactly these three fields in a new UTF-8 file outside the checkout, then supply its path to `receive`.
+
+```json
+{
+  "version": "paired-v1",
+  "request_sha256": "2f3d0f4ed78c7b35a48bf3120dfb3f16f8e493501ff46698c6dfc4358fc08f36",
+  "proof": "flag"
+}
+```
+
+```sh
+python -B -m integration.adapters.exchange receive integration/examples/task.json /path/to/reply.json
+```
+
+`receive` recomputes the digest and rejects a mismatch. Anyone can copy the digest. It provides no authentication or proof verdict. The output is the same `unverified` result as `wrap`.
+
 ## Exchange files
 
 - [Task](schemas/TASK_SCHEMA.json) carries a project, task, family, source commit, three tool versions, goal, context, one authorized edit and a [diagnostic](schemas/DIAGNOSTIC_SCHEMA.json). Diagnostic locations use one-based line and column numbers. Send only a category and position.

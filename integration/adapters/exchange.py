@@ -126,8 +126,7 @@ def read_task(path):
     return task
 
 
-def export(path):
-    task = read_task(path)
+def _manifest(task):
     revision = "/".join(task[k] for k in (
         "version", "source_commit", "toolchain_version", "compiler_version", "antt_version"
     ))
@@ -140,16 +139,46 @@ def export(path):
     }
 
 
+def export(path):
+    return _manifest(read_task(path))
+
+
+def _request_digest(task):
+    # The native manifest alone omits the diagnostic and the template digest.
+    encoded = json.dumps(task, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def request(task_path):
+    task = read_task(task_path)
+    return {"version": "paired-v1", "request_sha256": _request_digest(task),
+            "manifest": _manifest(task)}
+
+
+def _result(task, proof):
+    result = dict(version="v1", task=task, candidate_proof=proof,
+                  validation_result="unverified", execution_time_ms=None,
+                  tokens=None, cost_usd=None)
+    validate("result", result)
+    return result
+
+
 def wrap(path, proposal):
     task = read_task(path)
     reply = _read(proposal)
     if reply.keys() != {"proof"}:
         raise ValueError("expected proof only")
-    result = dict(version="v1", task=task, candidate_proof=reply["proof"],
-                  validation_result="unverified", execution_time_ms=None,
-                  tokens=None, cost_usd=None)
-    validate("result", result)
-    return result
+    return _result(task, reply["proof"])
+
+
+def receive(task_path, reply_path):
+    task = read_task(task_path)
+    reply = _read(reply_path)
+    if reply.keys() != {"version", "request_sha256", "proof"} or reply["version"] != "paired-v1":
+        raise ValueError("expected paired reply")
+    if reply["request_sha256"] != _request_digest(task):
+        raise ValueError("request mismatch")
+    return _result(task, reply["proof"])
 
 
 def review(path, result):
@@ -164,11 +193,11 @@ def review(path, result):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(required=True)
-    for function in (export, wrap, review):
+    for function in (export, wrap, review, request, receive):
         command = commands.add_parser(function.__name__)
         command.set_defaults(run=function)
         command.add_argument("task", type=Path)
-        if function != export:
+        if function not in (export, request):
             command.add_argument("reply", type=Path)
     args = parser.parse_args(argv)
     try:

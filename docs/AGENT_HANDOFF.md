@@ -126,3 +126,7 @@ Check the existing [F14](../audits/F14.md) isolated build before further compila
 # F22 handoff · 2026-12-26 UTC
 
 Base e5b311277, upstream 3237c1496. Check `git status -sb` and `git diff --stat e5b311277..HEAD`. See [F22](../audits/F22.md) for the two app modules, tests, usage and real checks. No change to Proof Lab exchange. Check the active F14 driver before starting another build. From a root with the corresponding saved log run `python3 -B -m app.bootstrap_evidence build.log rattle/build`. Only add `--exit-code "$status"` with the actual driver status. After success also run `cd rattle && diff -qr build/stage4 build/stage5 && cmp build/rattle build/stage5/rattle`. Keep F16 scheduler and F21 release profile comparisons separate.
+
+# F24 handoff · 2026-12-26 UTC
+
+Based on 66e07081e, upstream 3237c1496. See [F24](../audits/F24.md) for integration/adapters/exchange.py, tests and guide. Use `python -B -m unittest discover -s integration/tests` and the [request and receive commands](../integration/INTEGRATION.md). No external consumer support is assumed. F14 entered std name resolution. Check its driver log and the separate F16 probe before scheduling other work. F23 facade tests use a separate tree and will require a new compiler image for end-to-end evidence.
