@@ -115,3 +115,7 @@ The native pattern script distinguishes the two compiler builds. Primary locatio
 ## F32 · Stage 1 memory
 
 An explicit per-process setting covers checks and serial retries, preserving any smaller parallel limit. Real evaluation failed at 32 MiB and reproduced Mir0 at 4096. The backend check used some cached imports. See [the regression and limitations](../audits/F32.md). WSL also passed the native frontend suite after local F23 installation.
+
+## F33 · Located Rattle diagnostics for v1
+
+A separate local adapter classified 78 of 999 upstream primary errors with explicit heading rules and marked the rest other. All 999 locations and their order were preserved. Both unlocated reports failed. See [F33](../audits/F33.md) for schema and native checks. No remote consumer or checker was invoked by the adapter.

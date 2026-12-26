@@ -56,3 +56,38 @@ dependency from the [exchange instructions](INTEGRATION.md).
 ```sh
 python -B -W error -m unittest discover -s integration/tests -v
 ```
+
+## Main Rattle compiler stderr
+
+Use the [compiler adapter](adapters/compiler_diagnostics.py) for a complete
+frontend error report. Try the public fixture from the repository root.
+
+```sh
+python -B -m integration.adapters.compiler_diagnostics rattle/tests/errors/bodies.stderr
+```
+
+For this fixture, the command prints six [v1 diagnostics](schemas/DIAGNOSTIC_SCHEMA.json) as a
+JSON array. The first two are `parse` at line 7, column 11 and `type` at line 11,
+column 5. The remaining four are `other`. The Python API `normalize(text: str)`
+returns the same list in display order, including repeated primary positions.
+
+Categories depend on exact heading patterns. The placeholders `T`, `U` and
+`NAME` stand for nonempty text enclosed in backticks.
+
+| Category | Recognized headings |
+| --- | --- |
+| `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing and calls on non-callable values |
+| `parse` | Chained comparisons, unclosed braces, unknown token starts and forbidden source characters |
+| `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
+| `other` | Every other heading in a valid report |
+
+Use a trusted regular UTF-8 file up to 8 MiB. The adapter uses the same
+[report validator](../app/rattle_diagnostics.py) as `app.rattle_diagnostics`.
+It checks 1 to 100 errors, their excerpts, any notes or import advice and
+the final error count. The v1 adapter also requires primary line and column
+numbers from 1 through 1,000,000. Invalid reports raise `ValueError`.
+On failure, the CLI exits 2 with a fixed error on stderr and empty stdout.
+
+The output omits paths, source, messages and notes. Keep file associations
+locally because v1 cannot distinguish identical positions in different files.
+Exit 0 confirms conversion only. No compiler or proof checker runs.

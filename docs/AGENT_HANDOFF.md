@@ -154,3 +154,7 @@ Based on 079a500cd, upstream 3237c1496. Run `bash tests/native_patterns.sh` with
 # F32 handoff · 2026-12-26 UTC
 
 Based on a03722882, upstream 3237c1496. See [F32](../audits/F32.md) for steps.sh, bootstrap_jobs.py, the memory guide and WSL installation check. Run `python3 -B tests/bootstrap_jobs.py -v`. F14 still uses its original settings. Check the independent fresh-cache backend run and the two F29 image builds. F33 will add an optional compiler projection to the v1 diagnostic format. The paired exchange remains at F24.
+
+# F33 handoff · 2026-12-26 UTC
+
+Based on 84faff2c1, upstream 3237c1496. See [F33](../audits/F33.md) for the shared validator, adapter, guide and tests. Try `python -B -m integration.adapters.compiler_diagnostics rattle/tests/errors/bodies.stderr`. F24 pairing and the v1 schema remain unchanged. Check the F32 cold backend result and F29 image comparisons independently of F14. The compiler source stamp currently omits facade Rust inputs. Compare the shell and Bazel generators before changing that boundary.

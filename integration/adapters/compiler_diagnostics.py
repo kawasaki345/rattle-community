@@ -1,0 +1,54 @@
+"""Project trusted Rattle compiler stderr to v1 locations and coarse categories."""
+
+import re
+import sys
+
+from app import rattle_diagnostics as compiler
+
+
+# Exact spellings from compiler/cli/src/messages/compile.rt (syntax_error).
+_SYNTAX = {
+    "comparisons can't be chained",
+    "this brace is never closed",
+    "no token starts with this character",
+    "a source file can't hold this character",
+}
+# compiler/resolve/src/error.rt uses these complete messages for named errors.
+_SCOPE = re.compile(
+    r"(?:nothing|no macro) named `[^`]+` is in scope"
+    r"|(?:this name|`[^`]+`) could mean more than one thing"
+)
+# compiler/typeck/src/message.rt formats the types between backticks.
+_TYPE = re.compile(
+    r"expected `[^`]+`, found `[^`]+`"
+    r"|this needs a type annotation"
+    r"|this number doesn't fit in `[^`]+`"
+    r"|this operator doesn't apply to `[^`]+`"
+    r"|`[^`]+` can't be (?:cast to `[^`]+`|dereferenced|indexed|called)"
+)
+
+
+def _category(heading):
+    message = heading.removeprefix("error: ")
+    if message in _SYNTAX:
+        return "parse"
+    if _SCOPE.fullmatch(message) or compiler.is_import_heading(heading):
+        return "scope"
+    if _TYPE.fullmatch(message):
+        return "type"
+    return "other"
+
+
+def _record(heading, position):
+    if max(position.values()) > 1_000_000:
+        raise ValueError("position outside v1 range")
+    return {"version": "v1", "category": _category(heading), **position}
+
+
+def normalize(text: str) -> list[dict]:
+    """Reject an incomplete report or any primary location outside the v1 range."""
+    return compiler.project(text, _record)
+
+
+if __name__ == "__main__":
+    sys.exit(compiler.main(normalize))

@@ -89,8 +89,13 @@ def _primary(block):
     return primary
 
 
-def parse(text: str) -> dict:
-    """Return counts and one-based positions in display order or raise ValueError."""
+def is_import_heading(heading: str) -> bool:
+    """Recognize missing contract names for which the compiler offers an import."""
+    return heading in _IMPORT_ADVICE
+
+
+def project(text: str, record) -> list:
+    """Build one record per validated error from its heading and primary position."""
     if not isinstance(text, str) or len(text) > _MAX_BYTES or len(text.encode()) > _MAX_BYTES:
         raise ValueError("invalid input")
     if "\r\n" in text:
@@ -104,17 +109,23 @@ def parse(text: str) -> dict:
     noun = "error" if count == 1 else "errors"
     if not 1 <= count <= _MAX_ERRORS or footer != f"found {count} {noun}\n":
         raise ValueError("incomplete compiler diagnostics")
-    return {"count": count, "diagnostics": [_primary(block) for block in blocks]}
+    return [record(block.partition("\n")[0], _primary(block)) for block in blocks]
 
 
-def main():
+def parse(text: str) -> dict:
+    """Return counts and one-based positions in display order or raise ValueError."""
+    positions = project(text, lambda _, position: position)
+    return {"count": len(positions), "diagnostics": positions}
+
+
+def main(convert=parse):
     try:
         filename, = sys.argv[1:]
         path = Path(filename)
         if not stat.S_ISREG(path.lstat().st_mode):
             raise ValueError("expected a regular file")
         with path.open("rb") as stream:
-            report = parse(stream.read(_MAX_BYTES + 1).decode("utf-8"))
+            report = convert(stream.read(_MAX_BYTES + 1).decode("utf-8"))
     except (OSError, ValueError, OverflowError):
         print('{"error": "invalid compiler diagnostics"}', file=sys.stderr)
         return 2

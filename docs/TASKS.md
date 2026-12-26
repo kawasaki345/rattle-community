@@ -332,3 +332,13 @@ F31-B extension from native captures. Also cover the exact inline spelling sugge
 | F32-B · bench | Own tests/bootstrap_jobs.py. Test the top-level driver before cleanup and real exported wrapper in children. Include check, nf, parallel smaller and larger limits, final retry with no supplied room, memory-only and combined mode. Validate no option changes by default. |
 | F32-N · native | Read-only trace of Stage 1 check and nf invocations through the wrapper, final retry, and limitations of the AnTT default. |
 | F32-A · risk and acceptance | Independent reviews of implementation and evidence boundaries. |
+
+## F33 · Project located compiler errors to the v1 diagnostic schema
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F33-L · lead | Own app/rattle_diagnostics.py and integration/adapters/compiler_diagnostics.py. Reuse one full-report validator, preserve existing parse and CLI output. Add normalize(text) and a file CLI returning a list of v1 diagnostics, no raw strings. Reject coordinates beyond 1,000,000. |
+| F33-E · exchange | Own integration/tests/test_compiler_diagnostics.py only. Cover real bodies.stderr, contract import advice, unknown and near-miss headings, privacy, repeated positions, invalid or incomplete input, linked file, 1,000,000 coordinate boundary and schema validation. |
+| F33-D · diagnostics | Read-only map of unambiguous exact type, parse and scope headings to compiler source and existing fixtures. Identify collisions. |
+| F33-H · host | Own integration/DIAGNOSTICS.md only. Document the separate compiler adapter and limitations after agreement on mappings. |
+| F33-A · risk and acceptance | Independent review before publication. |
