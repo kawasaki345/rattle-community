@@ -1,10 +1,12 @@
+import io
 import json
 import os
 import subprocess
 import sys
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stdout
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
 from app import doctor
@@ -57,6 +59,83 @@ class DoctorTests(unittest.TestCase):
         self.assertIsNone(data["revision"])
         self.assertGreaterEqual(data["free_disk_gib"], 0)
 
+    def test_default_compiler_and_strict_inventory(self):
+        local = doctor.ROOT / "rattle/build/rattle"
+        for on_path, present, executable in (
+            (True, False, False), (False, True, True), (True, True, True),
+            (False, False, False), (False, True, False), (True, True, False),
+        ):
+            def which(name):
+                if name == "rattle" and not on_path:
+                    return None
+                return f"/private/bin/{name}"
+
+            output = io.StringIO()
+            with (
+                self.subTest(on_path=on_path, present=present, executable=executable),
+                linux_checkout(),
+                patch.object(doctor, "linux_info", return_value=(True, 32)),
+                patch.object(doctor, "git", side_effect=lambda cmd, *args: "a" * 40 if cmd == "rev-parse" else "false"),
+                patch.object(doctor.shutil, "which", which),
+                patch.object(Path, "is_file", lambda path: path != local or present),
+                patch.object(os, "access", lambda path, mode: path == local and mode == os.X_OK and executable),
+                patch.object(subprocess, "Popen", side_effect=AssertionError("executed tool")),
+                patch.object(sys, "argv", ["doctor.py", "--strict"]),
+                redirect_stdout(output),
+            ):
+                found = on_path or executable
+                self.assertEqual(doctor.main(), 0 if found else 1)
+                data = json.loads(output.getvalue())
+                self.assertEqual(data["missing"], [] if found else ["rattle"])
+                self.assertIs(data["tools_found"]["rattle"], found)
+                self.assertNotIn("/private/", output.getvalue())
+                self.assertIn("bazel_default_compiler", data)
+                compiler = data["bazel_default_compiler"]
+                self.assertEqual(compiler["path"], "rattle/build/rattle")
+                self.assertIs(compiler["on_path"], on_path)
+                self.assertIs(compiler["input_file"], present)
+                self.assertIs(compiler["executable"], executable)
+                self.assertIn("PATH", compiler["note"])
+
+    def test_default_compiler_files_and_links(self):
+        with (
+            TemporaryDirectory() as directory,
+            patch.object(doctor, "ROOT", Path(directory)),
+            # On Windows an uncached platform.system() can itself launch a subprocess.
+            patch.object(doctor.platform, "system", return_value="Linux"),
+            patch.object(doctor.platform, "machine", return_value="x86_64"),
+            patch.object(doctor, "linux_info", return_value=(True, 32)),
+            patch.object(doctor, "git", return_value=None),
+            patch.object(doctor.shutil, "which", return_value=None),
+            patch.object(subprocess, "Popen", side_effect=AssertionError("executed tool")),
+        ):
+            local = doctor.ROOT / "rattle/build/rattle"
+            local.mkdir(parents=True)
+
+            def check(present, executable):
+                data = doctor.report()
+                self.assertIn("bazel_default_compiler", data)
+                compiler = data["bazel_default_compiler"]
+                self.assertIs(compiler["input_file"], present)
+                self.assertIs(compiler["executable"], executable)
+                self.assertNotIn("private-target", json.dumps(data))
+
+            check(False, False)  # A searchable directory cannot supply the file.
+            local.rmdir()
+            if os.name == "posix":
+                target = doctor.ROOT / "private-target"
+                local.symlink_to(target)
+                check(False, False)
+                target.touch(mode=0o600)
+                check(True, False)
+                target.chmod(0o700)
+                check(True, True)
+            else:
+                local.touch()
+                check(True, os.access(local, os.X_OK))
+            with patch.object(Path, "is_file", side_effect=PermissionError("private-target")):
+                check(False, False)
+
     def test_missing_tools_in_strict_mode(self):
         run = self.cli("--strict")
         self.assertEqual(run.returncode, 1, run.stderr)
@@ -92,6 +171,7 @@ class DoctorTests(unittest.TestCase):
                 self.assertEqual(run.returncode, code, run.stderr)
                 data = json.loads(run.stdout)
                 self.assertEqual(data["profile"], "antt-build")
+                self.assertNotIn("bazel_default_compiler", data)
                 self.assertTrue(data["limitations"])
                 self.assertNotIn("Git revision", data["missing"])
                 self.assertIn("cargo", data["missing"])

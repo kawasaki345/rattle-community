@@ -118,9 +118,17 @@ def report(profile="inventory"):
         bazel = None
     data["pins"]["bazel"] = bazel
     tools = {name: bool(shutil.which(name)) for name in TOOLS}
-    for name, path in (("rattle", "rattle/build/rattle"), ("antt", "antt/target/release/antt")):
-        local = ROOT / path
-        tools[name] |= local.is_file() and os.access(local, os.X_OK)
+    path = "rattle/build/rattle"
+    local = ROOT / path
+    present = source_file(local)
+    executable = present and os.access(local, os.X_OK)
+    data["bazel_default_compiler"] = {
+        "on_path": tools["rattle"], "path": path, "input_file": present, "executable": executable,
+        "note": "Bazel's default compiler target copies this file without searching PATH.",
+    }
+    tools["rattle"] |= executable
+    antt = ROOT / "antt/target/release/antt"
+    tools["antt"] |= source_file(antt) and os.access(antt, os.X_OK)
     data["tools_found"] = tools
     missing.extend(name for name, available in tools.items() if not available)
     if not linux_x64 or not avx2:

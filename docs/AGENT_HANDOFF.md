@@ -78,3 +78,9 @@ The local Linux executable and matching interfaces are in ignored build storage.
 Unreleased on community/foundation, base 14ce720f8, upstream 3237c1496. Check `git status -sb`, `git diff --stat 14ce720f8..HEAD` and the hosted native job. See [the audit](../audits/F10.md) for forms.rs, omega.rs, native CI, review findings and reproduction. Rerun `cd antt && cargo test --locked -p antt --test omega --test search_omega` on a complete Linux tree. The change has no effect on the exchange schema. The F9 compiler binary still contains the earlier AnTT.
 
 Continue [issue 1746](https://github.com/anthropics/rattle/issues/1746). The default Bazel compiler target was checked in isolation. Validate the inventory report separately from the theorem goal diagnostics. Use `python -B -m unittest discover -s tests -p test_doctor.py` and compare `bazel build //:bootstrapped` with PATH alone and with a trusted matching build/rattle in a disposable module.
+
+# F11 handoff · 2026-12-26 UTC
+
+Unreleased on community/foundation, based on f250c2374. Inspect `git status -sb`, `git diff --stat f250c2374..HEAD` and hosted jobs. See [F11](../audits/F11.md) for the README, app/doctor.py and tests/test_doctor.py. Run `python -B app/doctor.py` from the root. The inventory leaves tool trust and binary compatibility to the caller. No proof or exchange format changes.
+
+Continue isolated compiler tests for issue 1746. Compare the original human-readable message and new structured output for both failure modes. Keep checking status, theorem output and truncation independently. The original compiler passed `cd rattle && bazel test --jobs=1 //tests/prover:printing_test //tests/prover:advice_test`.

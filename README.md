@@ -16,6 +16,8 @@ python -B -m integration.adapters.exchange export integration/examples/task.json
 
 On Linux, run `python3 -B tests/bootstrap_graph.py -v` for two real crate graphs and isolated error cases. See [regression instructions](docs/REGRESSION_TESTS.md), [file exchange](integration/INTEGRATION.md), [architecture](docs/ARCHITECTURE.md) and [roadmap](docs/ROADMAP.md). See [native AnTT tests](docs/REGRESSION_TESTS.md#native-antt-checks) to check the public proof fixture and [report conversion](integration/DIAGNOSTICS.md) to extract locations. Native builds require the full Linux tree. The tools above can run without a compiled Rattle.
 
+For a first Bazel build, check `bazel_default_compiler` in the doctor output. The [default compiler target](rattle/BUILD.bazel) copies `rattle/build/rattle` from this checkout. A compiler on `PATH` alone can satisfy the inventory check while Bazel still reports a missing input. [Bootstrap from source](rattle/README.md#building-from-source) or supply a trusted, matching binary at that path in the Rattle module used by the build. The first checked build can spend time proving the libraries. Subsequent builds can reuse unchanged results.
+
 After a complete Linux bootstrap, run [the main compiler tests](docs/REGRESSION_TESTS.md#main-compiler-diagnostics) against 286 upstream fixtures. The [memory guide](docs/REGRESSION_TESTS.md#choosing-bootstrap-parallelism) covers the worker ceiling and an optional way to plan MIR batches with fewer crates in memory.
 
 ---

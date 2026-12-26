@@ -49,3 +49,7 @@ For [issue 1471](https://github.com/anthropics/rattle/issues/1471), a rejected t
 Both F9 hosted checks passed ([first](https://github.com/kawasaki345/rattle-community/actions/runs/51917154214), [second](https://github.com/kawasaki345/rattle-community/actions/runs/51917153848)). The F9 compiler prover test also passed. The full compiler proof remains open.
 
 The [zero divisor fix](../audits/F10.md) derives factor equalities for omega. All seven reported declarations and 256 generated true equalities passed. All 256 false controls were rejected. Review caught a power regression beyond the product limit. The corrected tactic passed the boundary cases, 190 integration tests and 144 package tests. Unreleased.
+
+## F11 · 2026-12-26 UTC
+
+The environment report now distinguishes a Rattle executable on PATH from Bazel's default compiler input. A [disposable Linux reproduction](../audits/F11.md) confirmed the missing input and byte-identical output after supplying the file. The strict inventory and AnTT profiles keep their original semantics. No release.
