@@ -72,7 +72,15 @@ name() {
 
 # The file of a crate's root module. A generated one is under build/.
 root() {
-  ls "${1%:*}"/src/{lib,main}.rt "build/${1%:*}/src/lib.rt" 2> /dev/null || true
+  local candidate roots=()
+  for candidate in "${1%:*}"/src/{lib,main}.rt "build/${1%:*}/src/lib.rt"; do
+    if [[ -f $candidate ]]; then roots+=("$candidate"); fi
+  done
+  if ((${#roots[@]} != 1)); then
+    echo "error: missing or ambiguous root for $1" >&2
+    return 1
+  fi
+  echo "${roots[0]}"
 }
 
 dependencies() {
@@ -171,8 +179,7 @@ hash_compiler() {
   graph=$(crates compiler/cli/rattle) || return 1
   while read -r crate; do
     [[ $crate != compiler/cli/source-hash:* ]] || continue
-    entry=$(root "$crate")
-    [[ -f $entry ]] || { echo "error: missing or ambiguous root for $crate" >&2; return 1; }
+    entry=$(root "$crate") || return 1
     folders+=("${entry%/*}")
   done <<< "$graph"
   sources=$(find "${folders[@]}" -name '*.rt') || return 1
@@ -229,20 +236,25 @@ hash_logic() {
     done
 }
 
-# compile_with_antt OUTPUT. Estimate about 4 GiB per worker for scheduling.
-compile_with_antt() {
-  local graph crate children dependency names fit workers cpus ceiling
-  graph=$(crates compiler/cli/bootstrap) || return 1
+# reference_manifest CRATE. Write the source roots in dependency order.
+reference_manifest() {
+  local graph crate children dependency names entry
+  graph=$(crates "$1") || return 1
   for crate in $graph; do
     children=$(dependencies "$crate") || return 1
+    entry=$(root "$crate") || return 1
     names=()
     for dependency in $children; do names+=("$(name "$dependency")"); done
-    echo "$(name "$crate") $PWD/$(root "$crate")" "${names[@]}" || return 1
-  done > "$1.crates" || return 1
+    echo "$(name "$crate") $PWD/$entry" "${names[@]}" || return 1
+  done
+}
 
+# Estimate about 4 GiB per worker for scheduling.
+reference_workers() {
+  local fit workers cpus ceiling
   fit=$(awk '/^MemAvailable:/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo) || fit=1
   [[ $fit =~ ^[1-9][0-9]{0,9}$ ]] || fit=1
-  cpus=$(nproc)
+  cpus=$(nproc) || return 1
   workers=${JOBS:-$((fit < cpus ? fit : cpus))}
   # MemAvailable can describe the entire host. Only reduce automatic
   # parallelism, and keep standalone rattle/ builds independent of Python.
@@ -257,6 +269,14 @@ compile_with_antt() {
     workers=$bootstrap_jobs
   fi
   echo "reference jobs: $workers (JOBS=${JOBS:-auto}, memory estimate=$fit, CPUs=$cpus, ceiling=${bootstrap_jobs:-none})" >&2
+  echo "$workers"
+}
+
+# compile_with_antt OUTPUT.
+compile_with_antt() {
+  local workers
+  reference_manifest compiler/cli/bootstrap > "$1.crates" || return 1
+  workers=$(reference_workers) || return 1
   ANTT=$antt_driver \
     JOBS=$workers WORK=$PWD/$1.work SKIPPED=$PWD/bootstrap/skipped UNCOMPILED=$PWD/bootstrap/uncompiled \
     reference/stage0/stage0.sh --unproved "$1.crates" "$1"
@@ -278,14 +298,15 @@ step() {
 
 # source_step COMPILER FOLDER CRATE STEP
 source_step() {
-  local dependency children options=()
+  local dependency children entry options=()
   children=$(dependencies "$3") || return 1
+  entry=$(root "$3") || return 1
   for dependency in $children; do
     dependency=$2/$(name "$dependency")
     options+=(--interface "$dependency.interface" --codegen-interface "$dependency.codegen-interface")
   done
   [ "$4" != object ] || options+=(--baseline)
-  step "$@" "${options[@]}" "$(root "$3")"
+  step "$@" "${options[@]}" "$entry"
 }
 
 # Drain all siblings before propagating an error. A failed stage must stop writing.

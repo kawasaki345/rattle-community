@@ -17,6 +17,7 @@ jobs:
       - run: python -B app/doctor.py
       - run: python -B -m unittest discover -s tests -v
       - run: python -B tests/bootstrap_graph.py -v
+      - run: python -B tests/bootstrap_recheck.py -v
       - run: python -B tests/bootstrap_jobs.py -v
       - run: bash tests/bootstrap_cuts.sh
       - run: bash tests/bootstrap_replay.sh

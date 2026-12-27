@@ -550,3 +550,14 @@ F52-M now owns app/bootstrap_resources.py and tests/test_bootstrap_resources.py.
 F52-L owns the optional call in rattle/bootstrap/steps.sh and docs/REGRESSION_TESTS.md after F51. Preserve explicit JOBS, never raise automatic workers, handle an empty MemAvailable estimate without choosing zero. No change to Cargo, other stages or proof limits. F52-A · risk and acceptance review independently.
 
 F52-B · bench owns tests/bootstrap_jobs.py after F51. Test automatic worker selection against a mock tool in ../app/bootstrap_resources.py, with tight, loose, missing, failing and malformed bounds. Include missing MemAvailable and manual JOBS. Preserve all scheduling checks.
+
+## F53 · Source roots and recheck dispatch
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F53-L · lead | Validate single source roots in rattle/bootstrap/steps.sh and propagate graph and dependency errors through bootstrap/recheck/{mir,listing,caches}.sh. Share reference manifest generation and job sizing. Correct the recheck README command so a cache enumeration failure stops the caller. |
+| F53-H · host | Own tests/bootstrap_graph.py. Cover missing and ambiguous sources through source_step and compile_with_antt with substitutes. Preserve valid generated sources. |
+| F53-N · native | Own tests/bootstrap_recheck.py only. Exercise the three scripts in isolated fixtures, using substitutes for tool invocations. Check a missing dependency or cycle never reaches the compiler, listing cleanup or cache output, and check valid ordering. |
+| F53-A · risk and acceptance | Independent review before publication. |
+
+F53-L also registers the recheck test in .github/workflows/community.yml. Tests do not recheck a verdict.

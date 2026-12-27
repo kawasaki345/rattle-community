@@ -222,3 +222,7 @@ From af46894af run `python3 -B tests/bootstrap_graph.py` and `python3 -B tests/b
 ## F52 handoff · 2026-12-27 UTC
 
 On ab7e98b0e plus F52 compare `python3 -I -B app/bootstrap_resources.py --reference-ceiling` with `python3 -B -m app.bootstrap_resources` in the build container. Explicit JOBS still wins before the global cap. F14 remains on its earlier driver. No Proof Lab exchange changes.
+
+## F53 handoff · 2026-12-27 UTC
+
+From c2fdcf4dc plus F53 run `python3 -B tests/bootstrap_recheck.py -v`. Listing shares the automatic sizing helper. For verdict rechecks retain both kernels where required by the recheck guide. F14 and the private Proof Lab boundary remain unchanged.

@@ -98,6 +98,40 @@ cat "$2" > stage0.manifest
             cwd=self.root, capture_output=True, text=True, timeout=15,
         )
 
+    def compile_source(self, crate):
+        script = r"""
+set -euo pipefail
+source bootstrap/steps.sh
+step() { printf '%s\n' "${!#}" > step.root; }
+source_step cc out "$1" object
+"""
+        return subprocess.run(
+            ["bash", "-c", script, "test", crate],
+            cwd=self.root, capture_output=True, text=True, timeout=15,
+        )
+
+    def test_missing_or_ambiguous_root_blocks_dispatch(self):
+        self.write("library/core/src/lib.rt", "source")
+        lib = BOOT + "/src/lib.rt"
+        for paths in ((), (lib, BOOT + "/src/main.rt"), (lib, "build/" + lib)):
+            sources = [self.write(path, "source") for path in paths]
+            for entry, marker in (("source_step", "step.root"), ("compile_with_antt", "stage0.args")):
+                with self.subTest(paths=paths, entry=entry):
+                    called = self.root / marker
+                    called.unlink(missing_ok=True)
+                    result = self.compile_source(BOOT) if entry == "source_step" else self.compile_reference()
+                    self.assertEqual((result.returncode != 0, called.exists()), (True, False), result.stderr)
+                    self.assertIn(f"missing or ambiguous root for {BOOT}", result.stderr)
+            for source in sources:
+                source.unlink()
+
+    def test_source_step_uses_generated_root(self):
+        self.manifest("shared")
+        self.write("build/shared/src/lib.rt", "generated")
+        result = self.compile_source("shared:lib")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "step.root").read_text(), "build/shared/src/lib.rt\n")
+
     def test_reference_rejects_partial_graph_before_stage0(self):
         self.manifest(BOOT, "ready", "child")
         self.manifest("ready")

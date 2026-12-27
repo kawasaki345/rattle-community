@@ -183,3 +183,7 @@ The bootstrap driver now checks dependency reads before consuming their output. 
 ## F52 · 2026-12-27 UTC
 
 Automatic Stage 1 parallelism now respects visible finite cgroup v2 memory ceilings where the helper is available. Empty host estimates no longer select zero. See [the real and simulated inputs](../audits/F52.md).
+
+## F53 · 2026-12-27 UTC
+
+Bootstrap and recheck now reject missing or ambiguous roots before the affected invocation. Recheck validates graphs and preserves old listing work on invalid input. [F53](../audits/F53.md) compares real MIR outputs.
