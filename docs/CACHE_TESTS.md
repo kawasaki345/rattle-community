@@ -58,3 +58,30 @@ raw evaluation is genuine, that matching files are current or that a
 proof was checked. Reuse WORK only with unchanged trusted inputs. Use
 fresh WORK and ANTT_CACHE_DIR directories when the inputs have changed
 or files may be damaged.
+
+## Contracts produced with a different AnTT build
+
+Use two trusted Linux compilers built from the same Rattle compiler sources
+and distinct AnTT images. Both must support the selected Bazel logic.
+Set `RATTLE_ROOT` to a configured Rattle checkout containing `bazel-bin`
+and its generated logic hashes. Run from the community repository root
+
+```sh
+RATTLE_ROOT=/absolute/path/to/rattle \
+  RATTLE_PRIOR=/absolute/path/to/prior/rattle \
+  RATTLE=/absolute/path/to/current/rattle \
+  bash tests/native_contracts.sh
+```
+
+For a tiny function returning 7 the test runs contracts and theorem
+with each compiler separately. Each must write nonempty artifacts.
+It then passes the prior contracts to the current theorem action.
+Only the exact AnTT build mismatch with exit 1 and no theorem output
+counts as the expected refusal. A Rattle version mismatch is a different
+condition. Each action gets a separate output path and therefore a
+different [prover cache](../rattle/compiler/cli/rattle/src/proofs.rt)
+beside its output. The script also isolates `ANTT_CACHE_DIR`.
+
+The script exercises one real dependency boundary. The stand-ins in
+`tests/test_native_contracts.py` test the script's handling of outputs
+and statuses. Neither test establishes that arbitrary caches are safe.

@@ -206,3 +206,7 @@ Based on 7eca77d8d, upstream 3237c1496. Both F45 workflows passed. Run `bash tes
 ## F47 handoff · 2026-12-27 UTC
 
 Based on 53962fbc9, upstream 3237c1496. Both F46 workflows passed. Run `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 2` on the F14 continuation. Only add the actual final exit code once available. All 2,679 saved MIR modules and calls matched the F46 replay. Continue F40 image and compiler checks and F43 path comparisons. Exchange stays at F24 and F33.
+
+## F40 and F48 handoff · 2026-12-27 UTC
+
+Based on 7ef79d9c9, upstream 3237c1496. Both F47 workflows passed. Run `bash tests/native_bindings.sh` with installed F40 and see docs/CACHE_TESTS.md for tests/native_contracts.sh. Use fresh contract files with this compiler. Continue the F14 surveys, F43 clean checker comparison and F49 isolated measurements. Exchange remains local at F24 and F33.

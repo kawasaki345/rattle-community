@@ -7,25 +7,9 @@ repo=$(realpath -e "$(dirname "$0")/..")
 root=$(realpath -e "${RATTLE_ROOT:-$repo/rattle}")
 rattle=$(realpath -e "${RATTLE:-$root/build/rattle}")
 cd "$root"
-out=$(realpath -e bazel-bin)
 work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
-
-# Keep the order of the logic libraries from the Bazel build.
-logic=(--logic-hashes "$out/bazel/logic.hashes")
-sed -En '/name = "(compiler_logic|stated_logic|logic)"/,/^\)/ s|.*"//(.*)": "(.*)",|\1 \2|p' \
-  bazel/BUILD.bazel > "$work/libraries"
-while read -r folder library; do
-  case $folder in
-    antt:std) folder=antt/lib ;;
-    antt:native) folder=antt/lib/native ;;
-    antt:reals) folder=antt/lib/reals ;;
-    antt:text) folder=antt/lib/native-text ;;
-    antt:*) folder=antt/port/${folder#antt:} ;;
-    logic/linux/table) folder=$out/../../../external/+call_table+call_table ;;
-  esac
-  logic+=(--logic "$library=$folder/src")
-done < "$work/libraries"
+source "$repo/tests/native_logic.sh"
 
 check_refusal() {
   python3 -IB -X utf8 - "$repo" "$1" "$2" <<'PY'

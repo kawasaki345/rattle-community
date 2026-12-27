@@ -167,3 +167,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F47 · 2026-12-27 UTC
 
 [Resumed bootstrap evidence](../audits/F47.md) uses explicit restart counts and a separate success status. Default duplicate-stage rejection remains intact. The real F14 log is incomplete.
+
+## F40 and F48 · 2026-12-27 UTC
+
+[F40](../audits/F40.md) matched all 839 files after rebuilding with the revised static image. The ignored local compiler and four interfaces were replaced after backup. [F48](../audits/F48.md) requires an exact cross-build rejection and two same-build controls.

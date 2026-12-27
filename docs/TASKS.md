@@ -498,3 +498,21 @@ F43-B · bench owns tests/bootstrap_jobs.py. Exercise both standalone profiles, 
 | F47-L · lead | Own app/bootstrap_evidence.py and docs/REGRESSION_TESTS.md. Keep strict default behavior. Add explicit Stage 1 restart count for the F14 log, compare syntax, ordered crate names and MIR batch counts across attempts, keep the final tree comparison and label resumed evidence separately. |
 | F47-H · host | Own tests/test_bootstrap_evidence.py. Exercise repeated Stage 1 controls and mismatch cases, CLI privacy, status and artifact gates. Preserve default schema and rejection of duplicates. |
 | F47-A · risk and acceptance | Independent reviews. |
+
+## F48 · Check the AnTT build boundary in native contracts
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F48-L · lead | Own tests/native_contracts.sh, tests/native_patterns.sh, tests/native_logic.sh and docs/CACHE_TESTS.md. Reuse the real Bazel logic order. With two explicit trusted Rattle builds sharing compiler inputs but different AnTT images, require both same-build theorem outputs and a specific cross-build refusal with no output. |
+| F48-B · bench | Own tests/test_native_contracts.py. Use bounded Linux stand-ins and no real checker. Cover missing controls, wrong refusal, residual output and identical executables. |
+| F48-A · risk and acceptance | Independent review. |
+
+F48-L takes over tests/test_native_contracts.py after the bench handoff to check the output-specific prover cache identified in risk review.
+
+## F49 · Standalone checker code generation memory
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F49-L · lead | Use two scratch copies of the same F43 path-stable configuration. Isolate the antt-elab compilation, compare 16 and 64 codegen units with release checks intact. Measure rustc wait4, workload and generated files. Keep any intermediate change local. |
+| F49-M · metrics | Read-only review of potential validity pitfalls and scheduling costs for the comparison. |
+| F49-A · risk and acceptance | Independent review before publication. |
