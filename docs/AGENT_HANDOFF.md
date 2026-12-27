@@ -322,3 +322,7 @@ Base 2b836d8e3. Run `bash tests/reference_receivers.sh` with the matching standa
 ## F106 handoff · 2026-12-27 UTC
 
 Base 8ad9be335. Run `python3 -B tests/bootstrap_reference.py`. The new stderr path in rattle/reference/tests/run.sh retains serial statuses and worker context. The first F92 refusal remains unexplained. F107 reproduced a 3072 MiB refusal in the integrated four-way import. F108 measures the effect of storing the indexes separately. F82 continues independently. No Proof Lab changes.
+
+## F109 handoff · 2026-12-27 UTC
+
+Base 2a5bf5a41. Run `ANTT="$PWD/antt/target/debug/antt" bash tests/reference_receivers.sh` after the locked debug build. Verify both host runs and the native run on the main push. The receiver test does not compile a program. Continue F110 on the separate seven-crate project. No change to Proof Lab.

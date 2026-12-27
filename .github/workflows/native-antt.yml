@@ -13,6 +13,20 @@ on:
       - 'tests/native_antt.py'
       - 'tests/native_hover.py'
       - 'tests/native_cache.py'
+      - 'tests/reference_receivers.antt'
+      - 'tests/reference_receivers.sh'
+      - 'rattle/reference/antt-project.json'
+      - 'rattle/reference/src/**'
+      - 'rattle/reference/mounts/**'
+      - 'rattle/antt/lib'
+      - 'rattle/compiler/base/specs/**'
+      - 'rattle/compiler/body/specs/**'
+      - 'rattle/compiler/syntax/specs/**'
+      - 'rattle/third_party/rust/compiler/syntax/specs/**'
+      - 'rattle/compiler/lemmas/**'
+      - 'rattle/library/core/specs/**'
+      - 'rattle/logic/semantics/**'
+      - 'rattle/logic/triples/**'
       - '.github/workflows/native-antt.yml'
 permissions:
   contents: read
@@ -36,6 +50,8 @@ jobs:
         run: |
           rustc -Vv
           cargo build --locked -p antt -p antt-core
+      - name: Check reference macro receivers with a fresh cache
+        run: ANTT="$PWD/antt/target/debug/antt" bash tests/reference_receivers.sh
       - name: Test term traces and resource handling
         working-directory: antt
         run: cargo test --locked -p antt-terms -p antt-meter

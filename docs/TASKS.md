@@ -861,3 +861,11 @@ F107-L · lead owns the Stage 0 option, integration, recovery checks and native 
 ## F108 · Measure the cost of repeated indexes in a four-way import
 
 F108-L · lead owns an isolated projection and comparison on the F105 input. Separate the one metadata result from four tree results, retaining rejection checks and counts in each. Require exact imported and finished output. F108-N · native owns the scratch declarations and generic reconstruction proof under work/native/IndexParts.antt only. F108-B · bench reviews scheduling and tradeoffs read-only. F108-M · metrics checks timing and margin comparisons read-only. No production option or proof shortcut in this experiment.
+
+## F109 · Exercise the reference receiver regression in native CI
+
+F109-L · lead owns .github/workflows/native-antt.yml and Linux checks with the debug toolchain. F109-B · bench inspects dependency paths and CI cost read-only. Require an isolated cache and the exact normalized value. Retain all existing native checks.
+
+## F110 · Integrate a separate index projection for later imports
+
+F110-L · lead owns Stage 0 integration, the native replay and documentation. F110-H · host owns tests/bootstrap_quarters.sh to check the header, four table parts, rejection and restart. F110-N · native reviews equivalence between the scratch and production proofs read-only. Keep the first crate and finish on the established two-way route. Verify integration under the original 3072 MiB limit before a recommendation.

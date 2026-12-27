@@ -283,3 +283,7 @@ The [seven-crate replay](../audits/F98.md#f101--seven-crates-including-std) repr
 ## F106 · 2026-12-27 UTC
 
 [Reference verdict errors](../audits/F106.md) now include the test path, checker status and diagnostic. An intentional 64 MiB refusal returned 3 and identified the case. A 4608 MiB replay passed 253 cases using the saved F92 program. All six Linux harness tests passed.
+
+## F109 · 2026-12-27 UTC
+
+The [native workflow](../audits/F109.md) now runs the reference receiver fixture against its debug checker. The local debug replay passed in about seven seconds using a fresh fixture cache.
