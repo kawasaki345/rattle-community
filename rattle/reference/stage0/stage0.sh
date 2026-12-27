@@ -23,25 +23,38 @@ here=$(dirname "$(realpath "$0")") manifest=$(realpath "$1") output=$(realpath "
 source "$here/group-ends.sh"
 check_mir_group "$here"
 check_split_names "$here"
-if [[ ${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0} == 1 ]]; then source "$here/split-names.sh"; fi
-# Both routes publish the same module names with different dependencies.
-# The first import step identifies the route even after an interruption.
+split_names=${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0}
+if [[ $split_names != 0 ]]; then source "$here/split-names.sh"; fi
+# The first large crate can start with the same step in modes 1 and 4.
+# Mark mode 4 before evaluating anything. Older workspaces have no marker.
+incompatible_names() {
+  echo 'error: use a fresh WORK when changing RATTLE_BOOTSTRAP_SPLIT_NAMES' >&2
+  exit 2
+}
 if [[ -n ${WORK:-} ]]; then
-  incompatible=StepLeftImported_
-  if [[ ${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0} == 1 ]]; then incompatible=StepImported_; fi
-  for step_file in "$WORK/src/$incompatible"*.antt; do
-    if [[ -e $step_file ]]; then
-      echo 'error: use a fresh WORK when changing RATTLE_BOOTSTRAP_SPLIT_NAMES' >&2
-      exit 2
-    fi
+  if [[ -e $WORK/split-names-4 || -L $WORK/split-names-4 ]]; then
+    [[ $split_names == 4 && -d $WORK/split-names-4 && ! -L $WORK/split-names-4 ]] || incompatible_names
+  fi
+  for step_file in "$WORK/src/Step"{,Left,Header,First}Imported_*.antt; do
+    [[ -e $step_file ]] || continue
+    case ${step_file##*/} in
+      StepImported_*) [[ $split_names == 0 ]] || incompatible_names ;;
+      StepLeftImported_*) [[ $split_names == 1 || -d $WORK/split-names-4 ]] || incompatible_names ;;
+      StepHeaderImported_*|StepFirstImported_*) [[ -d $WORK/split-names-4 ]] || incompatible_names ;;
+    esac
   done
 fi
 source "$here/../../bootstrap/assembly-limits.sh"
-rm -f "$output"
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
 "$here/../mounts/generate.sh" --check
 "$here/../../bootstrap/mounts/generate.sh"
-mkdir -p "${WORK:=$(mktemp -d)}/src" && cd "$WORK"
+# Fail before touching the output or writing project files if setup fails.
+if [[ -z ${WORK:-} ]]; then WORK=$(mktemp -d); fi
+mkdir -p -- "$WORK/src"
+WORK=$(realpath -e -- "$WORK")
+cd "$WORK"
+if [[ $split_names == 4 && ! -d split-names-4 ]]; then mkdir split-names-4; fi
+rm -f "$output"
 
 sed "s|: \"\\([.m]\\)|: \"$here/../\\1|; s|\"RattleReference\"|\"Build\"|
   s|\"mounts\": {|& \"RattleReference\": \"$here/..\", \"RattleStage0\": \"$here\",\
@@ -179,7 +192,7 @@ while read -r name root dependencies || [ "$name" ]; do
   named_results[$name]=Crate_$name
   if ((size < 400000)); then
     echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
-  elif [[ ${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0} == 1 ]]; then
+  elif [[ $split_names != 0 ]]; then
     echo "import_crate $crate ($(list $parts))" | split_named "Imported_$name" $syntax $parts "${crates[@]}"
     echo "finish_crate $items Imported_$name" | split_named "Crate_$name" "Imported_$name" "${crates[@]}"
     named_results[$name]=LeftCrate_$name

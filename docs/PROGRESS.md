@@ -287,3 +287,7 @@ The [seven-crate replay](../audits/F98.md#f101--seven-crates-including-std) repr
 ## F109 · 2026-12-27 UTC
 
 The [native workflow](../audits/F109.md) now runs the reference receiver fixture against its debug checker. The local debug replay passed in about seven seconds using a fresh fixture cache.
+
+## F103–F105, F107, F108 and F110 · 2026-12-27 UTC
+
+[Four-way imports](../audits/F110.md) store indexes separately for later large crates. The integrated seven-crate replay completed all 164 measured checker calls under 3072 MiB with a peak of 3046808 KiB. Repeating the indexes in every part had exceeded the limit. All 938 ranges and the selected core and std MIR results matched F14. Mode 4 costs extra CPU and remains opt-in.

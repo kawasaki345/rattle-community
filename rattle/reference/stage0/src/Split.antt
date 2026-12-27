@@ -2,6 +2,7 @@
 -- Preserve the root even when it contains no items. A later crate can
 -- have an empty root list and two nonempty subtrees.
 
+from RattleReference.Names.Items use no_items
 from RattleReference.Tries use Trie, branch, empty
 from RattleStage0 use Named
 from std.Path use refl, ◌≡◌
@@ -23,6 +24,31 @@ mod _ {A : Type 0} where
   join_split empty = refl
   join_split (branch own even odd) = refl
 
+  -- Split each child separately. The first quarter also carries the root.
+  abbrev first : Trie A → Trie A
+  first empty = empty
+  first (branch own even _) = branch own (take_left even) empty
+
+  abbrev second : Trie A → Trie A
+  second empty = empty
+  second (branch _ even _) = take_right even
+
+  abbrev third : Trie A → Trie A
+  third t = take_left (take_right t)
+
+  abbrev fourth : Trie A → Trie A
+  fourth t = take_right (take_right t)
+
+  abbrev rebuild : Trie A → Trie A → Trie A → Trie A → Trie A
+  rebuild empty _ _ _ = empty
+  rebuild (branch own even _) b c d = branch own (join even b) (join c d)
+
+  rebuild_quarters : (t : Trie A)
+      → rebuild (first t) (second t) (third t) (fourth t) ≡ t
+  rebuild_quarters empty = refl
+  rebuild_quarters (branch own even odd) =
+      λ i. branch own (join_split even i) (join_split odd i)
+
 -- Keep the failure list on both results for the stage 0 driver to check.
 abbrev pub left_table : Named → Named
 left_table it = record it { own = λ x. take_left (it.own x) }
@@ -35,3 +61,53 @@ join_table a b = record a { own = λ x. join (a.own x) (b.own x) }
 
 pub join_tables : (it : Named) → join_table (left_table it) (right_table it) ≡ it
 join_tables it = λ i. record it { own = λ x. join_split (it.own x) i }
+
+abbrev first_quarter : Named → Named
+first_quarter it = record it { own = λ x. first (it.own x) }
+
+abbrev second_quarter : Named → Named
+second_quarter it = record it { own = λ x. second (it.own x) }
+
+abbrev third_quarter : Named → Named
+third_quarter it = record it { own = λ x. third (it.own x) }
+
+abbrev fourth_quarter : Named → Named
+fourth_quarter it = record it { own = λ x. fourth (it.own x) }
+
+abbrev join_quarters : Named → Named → Named → Named → Named
+join_quarters a b c d =
+    record a { own = λ x. rebuild (a.own x) (b.own x) (c.own x) (d.own x) }
+
+join_four : (it : Named)
+    → join_quarters (first_quarter it) (second_quarter it) (third_quarter it) (fourth_quarter it)
+      ≡ it
+join_four it = λ i. record it { own = λ x. rebuild_quarters (it.own x) i }
+
+-- Only the header stores the indexes. Each result retains failures and count.
+abbrev pub named_header : Named → Named
+named_header it = record it { own = λ _. empty }
+
+abbrev without_indexes : Named → Named
+without_indexes it = record it {
+  indexes = λ x. no_items (it.indexes x).limits (it.indexes x).effort;
+}
+
+abbrev pub first_part : Named → Named
+first_part it = without_indexes (first_quarter it)
+
+abbrev pub second_part : Named → Named
+second_part it = without_indexes (second_quarter it)
+
+abbrev pub third_part : Named → Named
+third_part it = without_indexes (third_quarter it)
+
+abbrev pub fourth_part : Named → Named
+fourth_part it = without_indexes (fourth_quarter it)
+
+abbrev pub join_parts : Named → Named → Named → Named → Named → Named
+join_parts header a b c d = record header { own = (join_quarters a b c d).own }
+
+pub join_five : (it : Named)
+    → join_parts (named_header it) (first_part it) (second_part it) (third_part it) (fourth_part it)
+      ≡ it
+join_five it = λ i. record it { own = (join_four it i).own }

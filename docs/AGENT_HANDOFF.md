@@ -326,3 +326,7 @@ Base 8ad9be335. Run `python3 -B tests/bootstrap_reference.py`. The new stderr pa
 ## F109 handoff · 2026-12-27 UTC
 
 Base 2a5bf5a41. Run `ANTT="$PWD/antt/target/debug/antt" bash tests/reference_receivers.sh` after the locked debug build. Verify both host runs and the native run on the main push. The receiver test does not compile a program. Continue F110 on the separate seven-crate project. No change to Proof Lab.
+
+## F103–F105, F107, F108 and F110 handoff · 2026-12-27 UTC
+
+Base 2d4677320. Run `bash tests/bootstrap_quarters.sh`, `python3 -B tests/bootstrap_jobs.py` and `rattle/reference/check.sh` with a matching AnTT on a full Linux checkout. Mode 4 requires a fresh WORK. The warm seven-crate replay retained syntax and parts from F14. F111 separately starts with the current reference and an empty cache. F112 will compare rendered modules and F113 tests invalid crate boundaries. F82 runs on f2fa3e0ec without these changes. No change to Proof Lab.

@@ -96,7 +96,7 @@ The setting also works directly with reference/stage0/stage0.sh. Unset or
 0 retains the single normal form per step. Invalid values fail before
 cleanup. A supplied compiler bypasses reference naming.
 
-For crates with at least 400000 bytes of pieces, the import and header
+In mode 1, for crates with at least 400000 bytes of pieces, the import and header
 steps each compute two normal forms in series. Both preserve the failures,
 count and indexes. The first keeps the root and its even subtree. The
 second keeps the odd subtree. The driver checks the failures and starting
@@ -105,15 +105,27 @@ The [identity proof](../rattle/reference/stage0/src/Split.antt) assumes
 the two projections come from the same input. Each evaluation has its
 own resource limits. Expect more CPU time and disk use.
 
+If a later large import still runs out of memory, try
+`RATTLE_BOOTSTRAP_SPLIT_NAMES=4` in a fresh project. The number counts
+tree parts. Each large import after the first manifest entry now needs
+five sequential evaluations. The first stores the indexes and an empty
+tree. Each of the next four stores part of the tree with empty indexes.
+All five carry failures and the starting ID. The driver checks all five
+modules and their join. The first manifest entry and all finish steps
+follow mode 1. Small crates stay on the ordinary route in both modes.
+See [the seven-crate test](../audits/F110.md) for costs and scope.
+
 Use a fresh WORK when changing modes and keep inputs, compiler, options
-and cache fixed on a retry. A completed raw half can be reused. If a
-saved half is malformed or the counts disagree, use a fresh WORK. Split
-steps have two raw files such as `LeftCrate_core` and `RightCrate_core`.
+and cache fixed on a retry. A completed raw part can be reused. Keep
+the `split-names-4` directory in WORK in mode 4. If a saved part is
+malformed or counts disagree, use a fresh WORK. Split finish steps have
+two raw files such as `LeftCrate_core` and `RightCrate_core`.
 The joined module still lives in `src/Crate_core.antt`. Copy its two
 dependencies too when moving a project. The [planner comparison](../tests/bootstrap_batches.sh)
 does this automatically.
 
-Use `bash tests/bootstrap_names.sh` and `bash tests/bootstrap_replay.sh`
+Use `bash tests/bootstrap_names.sh`, `bash tests/bootstrap_quarters.sh`
+and `bash tests/bootstrap_replay.sh`
 for the synthetic drivers. See the [native comparison](../audits/F98.md)
 for the per-process measurements. Other steps can have higher peaks.
 

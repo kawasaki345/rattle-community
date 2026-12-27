@@ -869,3 +869,15 @@ F109-L · lead owns .github/workflows/native-antt.yml and Linux checks with the 
 ## F110 · Integrate a separate index projection for later imports
 
 F110-L · lead owns Stage 0 integration, the native replay and documentation. F110-H · host owns tests/bootstrap_quarters.sh to check the header, four table parts, rejection and restart. F110-N · native reviews equivalence between the scratch and production proofs read-only. Keep the first crate and finish on the established two-way route. Verify integration under the original 3072 MiB limit before a recommendation.
+
+## F111 · Check the current reference with no retained syntax or part modules
+
+F111-L · lead owns the Linux build of the first seven library crates with the F92 source change, F110 naming driver, standalone F14 checker, empty checker cache and no retained Stage 0 results. Compare the named results, all prefix ranges and first core and std batches against F14. Preserve any failure and distinguish a bounded stop from a completed program. F111-M · metrics reviews peak accounting and cold-input claims read-only.
+
+## F112 · Compare checked name modules across two Stage 0 projects
+
+F112-L · lead owns the native Linux comparison and documentation. F112-H · host owns tests/bootstrap_named.py for a bounded check and normalization of named modules in two trusted WORK directories. F112-B · bench owns tests/test_bootstrap_named.py for missing inputs, refusals, unequal outputs, successful equality and process caps. F112-N · native inspects the surface printing and normalization boundary read-only. Keep the projects and their caches distinct. Compare actual joined modules after string rendering, independently of raw trie reconstruction. No declarations, proof rules or compilation defaults change.
+
+## F113 · Validate crate starts against the MIR plan before dispatch
+
+F113-L · lead owns Stage 0 integration and native plan comparisons. F113-H · host owns tests/bootstrap_starts.sh and reproduces a missing boundary in a multi-crate project with a substitute checker. F113-B · bench examines reachability, compatibility and costs read-only. Require strictly ordered unique crate starts, zero for the first and an actual nonterminal batch start for every crate. Preserve arbitrary length decimal IDs and ordinary and split schedules. No changes to translation or its proof obligations.
