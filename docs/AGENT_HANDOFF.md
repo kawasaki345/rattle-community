@@ -274,3 +274,7 @@ Base c175a8a60, upstream 3237c1496. In the checkout run `bash tests/bootstrap_ev
 ## F84 handoff · 2026-12-27 UTC
 
 Base f2fa3e0ec, upstream 3237c1496. Both preceding community workflows passed. Use `python3 -B -m unittest discover -s tests -p test_bootstrap_watch.py` and the [live command](PERFORMANCE.md#check-spacing-between-samples). Schema 1 remains the default. Proof exchange is unchanged. Continue the unfiltered Bazel target, fresh image comparison and downstream diagnostic checks before a new source run.
+
+## F85 and F86 handoff · 2026-12-27 UTC
+
+Base 61479c0ea, upstream 3237c1496. Both F84 workflows passed. Run `python3 -B tests/bootstrap_survey.py`, `python3 -B tests/bootstrap_jobs.py` and `python3 -I -B app/bootstrap_resources.py --reference-ceiling --worker-gib 8` on Linux. Current proof and image controls use isolated earlier trees. The queued source build uses explicit jobs. None validates a fresh run of this automatic selection. Proof exchange stays unchanged.

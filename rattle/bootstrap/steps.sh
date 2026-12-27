@@ -249,10 +249,14 @@ reference_manifest() {
   done
 }
 
-# Estimate about 4 GiB per worker for scheduling.
+# Budget at least the original 4 GiB per worker. A smaller JOB_MEMORY
+# cannot bound serial retries or checks that run outside the batch pool.
 reference_workers() {
-  local fit workers cpus ceiling
-  fit=$(awk '/^MemAvailable:/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo) || fit=1
+  local fit=1 workers cpus ceiling gib=${JOB_MEMORY:-4} budget=()
+  if [[ $gib =~ ^[1-9][0-9]{0,8}$ ]]; then
+    if ((gib > 4)); then budget=(--worker-gib "$gib"); else gib=4; fi
+    fit=$(awk -v gib="$gib" '/^MemAvailable:/ { print int($2 / (1075000 * gib)) }' /proc/meminfo) || fit=1
+  fi
   [[ $fit =~ ^[1-9][0-9]{0,9}$ ]] || fit=1
   cpus=$(nproc) || return 1
   workers=${JOBS:-$((fit < cpus ? fit : cpus))}
@@ -260,7 +264,7 @@ reference_workers() {
   # parallelism, and keep standalone rattle/ builds independent of Python.
   if [[ -z ${JOBS:-} && -f ../app/bootstrap_resources.py ]] &&
      command -v python3 >/dev/null &&
-     ceiling=$(python3 -I -B ../app/bootstrap_resources.py --reference-ceiling) &&
+     ceiling=$(python3 -I -B ../app/bootstrap_resources.py --reference-ceiling "${budget[@]}") &&
      [[ $ceiling =~ ^[1-9][0-9]{0,3}$ ]] && ((ceiling < workers)); then
     workers=$ceiling
     echo "reference jobs limited by visible cgroup memory.max: $ceiling" >&2

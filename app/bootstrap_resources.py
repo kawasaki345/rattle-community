@@ -78,7 +78,7 @@ def is_global_root(read, mount):
     return True
 
 
-def probe_linux(read, affinity):
+def probe_linux(read, affinity, worker_bytes=WORKER):
     issues = []
     levels = []
     data = {"issues": issues, "cgroups_leaf_first": levels, "suggested_jobs": None}
@@ -148,21 +148,23 @@ def probe_linux(read, affinity):
         if cpu["quota_us"] != "max":
             slots = min(slots, cpu["quota_us"] // cpu["period_us"])
     data.update(headroom_bytes=headroom, whole_cpu_slots=slots)
-    jobs = min(slots, (headroom - RESERVE) // WORKER, 9999)
+    jobs = min(slots, (headroom - RESERVE) // worker_bytes, 9999)
     if jobs < 1:
         data["status"] = "insufficient"
-        issues.append("Budget requires one whole CPU and at least 6 GiB of headroom")
+        minimum = (RESERVE + worker_bytes) // GIB
+        issues.append(f"Budget requires one whole CPU and at least {minimum} GiB of headroom")
     else:
         data.update(status="estimate", suggested_jobs=jobs)
     return data
 
 
-def report():
+def report(worker_bytes=WORKER):
     if sys.platform == "linux":
-        data = probe_linux(lambda p: Path(p).read_text(encoding="utf-8"), lambda: os.sched_getaffinity(0))
+        data = probe_linux(lambda p: Path(p).read_text(encoding="utf-8"),
+                           lambda: os.sched_getaffinity(0), worker_bytes)
     else:
         data = {"status": "unsupported", "suggested_jobs": None, "issues": ["Requires Linux"]}
-    data.update(schema=1, variable="RATTLE_BOOTSTRAP_JOBS", worker_bytes=WORKER, reserve_bytes=RESERVE)
+    data.update(schema=1, variable="RATTLE_BOOTSTRAP_JOBS", worker_bytes=worker_bytes, reserve_bytes=RESERVE)
     data["limitations"] = (
         "Advisory snapshot only. Uses memory.high as a conservative throttle threshold. "
         "Visible limits and CPU affinity can change. Other workloads, nested workers and "
@@ -176,8 +178,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--reference-ceiling", action="store_true",
                         help="print a Stage 1 worker cap if a finite cgroup memory.max is visible")
+    parser.add_argument("--worker-gib", action="append",
+                        help="budget at least this many GiB per worker (minimum estimate 4 GiB)")
     args = parser.parse_args()
-    data = report()
+    worker = WORKER
+    if args.worker_gib:
+        if len(args.worker_gib) != 1 or not re.fullmatch(r"[1-9][0-9]{0,8}", args.worker_gib[0]):
+            parser.error("specify --worker-gib once with 1 to 9 decimal digits and no leading zero")
+        worker = max(worker, int(args.worker_gib[0]) * GIB)
+    data = report(worker)
     if not args.reference_ceiling:
         print(json.dumps(data, indent=2, sort_keys=True))
         return
@@ -187,7 +196,7 @@ def main():
     limits = [level["memory.max"] for level in data.get("cgroups_leaf_first", ())
               if isinstance(level["memory.max"], int)]
     if limits:
-        print(max(1, min(9999, (min(limits) - RESERVE) // WORKER)))
+        print(max(1, min(9999, (min(limits) - RESERVE) // worker)))
 
 
 if __name__ == "__main__":

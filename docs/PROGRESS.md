@@ -235,3 +235,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F84 · 2026-12-27 UTC
 
 [Sample coverage](../audits/F84.md) adds optional gap checks to the Linux memory observer. Pausing a disposable observer retained all ten samples and exposed a gap only in the budgeted run. WSL passed 128 host and 48 integration tests in the working tree. Windows ran the same suites with 11 and one skipped respectively. The integration suite included pending diagnostic work.
+
+## F85 and F86 · 2026-12-27 UTC
+
+[Reference assembly and scheduling](../audits/F85.md) stops after failed item checks and explicit static list reads. Replaying the F14 layout reproduced 828 files. With an 8 GiB job budget, the automatic count fell from two to one on the 12 GiB builder. WSL passed 131 host and 48 integration tests in the working tree including pending diagnostics. Windows ran the same suites with 11 and one skipped respectively.

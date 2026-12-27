@@ -62,7 +62,21 @@ This controls scheduling only. Threads inside rustc, LTO and a single large eval
 
 During a source bootstrap the driver prints the selected number of reference jobs to stderr. Automatic selection starts with the smaller of the available processor count and the estimate from MemAvailable. A missing estimate defaults to one worker. An explicit `JOBS` replaces automatic selection. `RATTLE_BOOTSTRAP_JOBS` caps either choice.
 
-For automatic Stage 1 jobs, the community checkout can also lower the count using `python3 -I -B app/bootstrap_resources.py --reference-ceiling` (run from the repository root). The smallest visible finite cgroup v2 `memory.max` sets a ceiling of one worker per 4 GiB after reserving 2 GiB, clamped to 1 through 9999. For example, 12 GiB allows at most two automatic workers. A hidden parent can still impose a lower limit. The static ceiling ignores current usage, including filesystem caches, so one worker may still run out of memory. Use the full JSON report to inspect current headroom and `memory.high`.
+For automatic Stage 1 jobs, the community checkout can also lower the count using `python3 -I -B app/bootstrap_resources.py --reference-ceiling` (run from the repository root). The smallest visible finite cgroup v2 `memory.max` sets a ceiling of one worker per 4 GiB by default after reserving 2 GiB, clamped to 1 through 9999. A hidden parent can still impose a lower limit. The static ceiling ignores current usage, including filesystem caches, so one worker may still run out of memory. Use the full JSON report to inspect current headroom and `memory.high`.
+
+When `JOB_MEMORY` exceeds 4 GiB, automatic scheduling uses the larger budget
+for both the host estimate and the cgroup ceiling. On a 12 GiB cgroup,
+the ceiling is two workers with the default and one with `JOB_MEMORY=8`.
+To inspect that budget manually, pass `--worker-gib 8` to the Python tool
+with or without `--reference-ceiling`. Use a positive integer of up to nine
+decimal digits without a leading zero. The standalone tool takes its budget
+from the option. Smaller budgets never increase the estimated job count.
+An unrecognized nonempty `JOB_MEMORY` gives a host estimate of one and
+may still fail during evaluation.
+
+The estimate concerns initial parallel evaluations. Retries can use more
+memory with fewer jobs. The final serial retry and other checks can have
+different limits. Direct calls to `stage0.sh` bypass automatic selection.
 
 With no readable finite limit the helper prints nothing. Missing Python, an absent helper or a failed probe leaves the original CPU and memory estimate in effect. This adjustment does not control Cargo jobs, later compiler stages or AnTT proof limits.
 

@@ -52,8 +52,14 @@ done
 
 # Each line has an item's kind, hash, size, alignment and count of pointers, and then the item.
 cat Survey*.lines | grep -v '^needs' | sort -u | sort -s -k2,2n > items
-if grep '^missing' items | cut -d' ' -f6- | sed 's/^/error: the program needs, and has no MIR or layout for, /' | grep . >&2; then exit 1; fi
-if cut -d' ' -f2 items | uniq -d | sed 's/^/error: two items have the hash /' | grep . >&2; then exit 1; fi
+# Only an empty diagnostic stream succeeds. Keep both pipelines outside
+# conditionals so pipefail also stops assembly on a failed producer.
+reject_diagnostics() {
+  if grep .; then return 1; else [ $? = 1 ]; fi
+}
+{ grep '^missing' items || [ $? = 1 ]; } | cut -d' ' -f6- |
+  sed 's/^/error: the program needs, and has no MIR or layout for, /' | reject_diagnostics >&2
+cut -d' ' -f2 items | uniq -d | sed 's/^/error: two items have the hash /' | reject_diagnostics >&2
 { grep '^stub' items || [ $? = 1 ]; } | cut -d' ' -f6- > stubs
 echo "$(wc -l < stubs) functions aren't compiled, and overflow if they are called; $PWD/stubs lists them" >&2
 
@@ -99,8 +105,12 @@ awk -v batch="$BATCH" -v bytes="${BATCH_BYTES:-300000}" '
 for entries in Entries*; do define "$entries" Entries < "$entries"; done
 define Layout Hints Entries* < Layout
 # The ids go in a search tree, which has to be given them out of order.
-[ -e statics ] && listed=$(cat statics) || listed=$(sed -n '/ static_item 2001$/d; s/.* static_item //p' items |
-  awk '{ print NR * 7919 % 10007, $1 }' | sort -n | cut -d' ' -f2)
+if [ -e statics ]; then
+  listed=$(cat statics)
+else
+  listed=$(sed -n '/ static_item 2001$/d; s/.* static_item //p' items |
+    awk '{ print NR * 7919 % 10007, $1 }' | sort -n | cut -d' ' -f2)
+fi
 list $listed | define Statics 'List ℕ'
 
 # The theorem's other premise.

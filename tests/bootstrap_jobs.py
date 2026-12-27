@@ -46,7 +46,7 @@ class BootstrapJobs(unittest.TestCase):
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
                     "RATTLE_BOOTSTRAP_TRIM_IMAGE", "RATTLE_BOOTSTRAP_PIECE_GROUP",
-                    "RATTLE_BOOTSTRAP_SURVEY_BATCH", "MALLOC_CONF", "room", "BATCH", "BATCH_BYTES"):
+                    "RATTLE_BOOTSTRAP_SURVEY_BATCH", "MALLOC_CONF", "room", "JOB_MEMORY", "BATCH", "BATCH_BYTES"):
             self.env.pop(key, None)
 
     def shell(self, script, **env):
@@ -501,7 +501,8 @@ compile_with_antt stage1
         helper.parent.mkdir()
         probe = """import os
 import sys
-if not (sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:] == ["--reference-ceiling"]):
+print("probe", sys.argv[1:], file=sys.stderr)
+if not (sys.flags.isolated and sys.dont_write_bytecode):
     sys.exit(2)
 sys.stdout.write(os.environ["TEST_OUTPUT"])
 sys.exit(int(os.environ["TEST_STATUS"]))
@@ -516,6 +517,17 @@ sys.exit(int(os.environ["TEST_STATUS"]))
             ("1\n", 4, {"JOBS": "7", "RATTLE_BOOTSTRAP_JOBS": "4"}),
             ("4\n", 1, {"TEST_FIT": ""}), ("1\n", 6, {"TEST_STATUS": "17"}),
             ("", 6, {}), (None, 6, {}),
+            # A smaller process budget must not raise the automatic estimate.
+            ("8\n", 6, {"JOB_MEMORY": "2"}), ("8\n", 6, {"JOB_MEMORY": "4"}),
+            (None, 1, {"JOB_MEMORY": "8GiB"}), (None, 1, {"JOB_MEMORY": "2+6"}),
+            (None, 1, {"JOB_MEMORY": "08"}), (None, 1, {"JOB_MEMORY": "9" * 30}),
+            (None, 3, {"JOB_MEMORY": "8"}), (None, 3, {"JOB_MEMORY": "6", "TEST_FIT": "5"}),
+            (None, 1, {"JOB_MEMORY": "32"}),
+            ("2\n", 2, {"JOB_MEMORY": "8"}), ("1\n", 3, {"JOB_MEMORY": "8", "TEST_STATUS": "17"}),
+            ("8\n", 2, {"JOB_MEMORY": "8", "TEST_CPUS": "2"}),
+            ("8\n", 2, {"JOB_MEMORY": "8", "RATTLE_BOOTSTRAP_JOBS": "2"}),
+            ("1\n", 7, {"JOB_MEMORY": "8", "TEST_FIT": "1", "JOBS": "7"}),
+            ("1\n", 4, {"JOB_MEMORY": "8", "TEST_FIT": "1", "JOBS": "7", "RATTLE_BOOTSTRAP_JOBS": "4"}),
         ]
         for bad in ("0", "-1", "01", "+2", "1+1", " 2", "2 ", "x", "1\n2", "9" * 40):
             cases.append((bad + "\n", 6, {}))
@@ -533,8 +545,18 @@ sys.exit(int(os.environ["TEST_STATUS"]))
                 result = self.shell(script, **settings)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, f"{expected}\n", result.stderr)
+                raw = settings.get("JOB_MEMORY", "4")
+                budget = int(raw) if raw.isdigit() and not raw.startswith("0") and len(raw) <= 9 else None
+                if output is None or "JOBS" in settings:
+                    self.assertNotIn("probe ", result.stderr)
+                else:
+                    args = ["--reference-ceiling"]
+                    if budget and budget > 4:
+                        args.extend(["--worker-gib", str(budget)])
+                    self.assertIn(f"probe {args}\n", result.stderr)
+                estimate = max(1, int(fit or 1) * 4 // max(4, budget)) if budget else 1
                 self.assertIn(f"reference jobs: {expected} (JOBS={settings.get('JOBS', 'auto')}, "
-                              f"memory estimate={fit or 1}, CPUs={settings['TEST_CPUS']}, "
+                              f"memory estimate={estimate}, CPUs={settings['TEST_CPUS']}, "
                               f"ceiling={settings.get('RATTLE_BOOTSTRAP_JOBS', 'none')}", result.stderr)
 
     def check_trace(self, cap, fail=""):

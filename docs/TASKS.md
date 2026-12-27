@@ -737,3 +737,13 @@ F82-L · lead owns isolated full-run preparation and local monitoring. F82-M · 
 ## F84 · Detect long gaps in bootstrap memory samples
 
 F84-L · lead owns app/bootstrap_watch.py, docs/PERFORMANCE.md, baseline reproduction and live Linux checks. The existing status counts nonempty results and skips. Long pauses in the recovered F14 observations motivate an optional caller-specified maximum spacing between nonempty scans. Keep the default JSON and status unchanged. F84-M · metrics owns tests/test_bootstrap_watch.py for deterministic wall and monotonic clock cases. F84-H · host reviews semantics and CLI behavior read-only. Retain the same session checks and privacy boundary, with no process control. Risk and acceptance review the candidate.
+
+## F85 · Propagate assembly validation and static list errors
+
+F85-L · lead owns rattle/bootstrap/assemble.sh. Check failures in the missing item and repeated hash pipelines and failures reading an explicit statics file. Preserve rejection diagnostics, exact textual hash comparisons, explicit order and fallback when the file is absent. F85-X · exchange owns tests/bootstrap_survey.py. Exercise the actual driver with injected failures and positive controls, including the absent list and an explicit list. F85-H · host independently inspects validation and output compatibility read-only. No changes to layout, the checker, theorem inputs or scheduling. Review with risk and acceptance.
+
+F69 evidence follow-up · lead owns docs/TECHNICAL_DEBT.md and audits/F69.md for the measured target and any remaining work.
+
+## F86 · Budget automatic reference jobs for larger workers
+
+F86-L · lead owns rattle/bootstrap/steps.sh, app/bootstrap_resources.py and docs/REGRESSION_TESTS.md after reproducing automatic selection with JOB_MEMORY above 4 GiB. F86-H · host owns tests/bootstrap_jobs.py. F86-M · metrics owns tests/test_bootstrap_resources.py. Test a larger budget against host and cgroup limits, preserve automatic defaults, explicit JOBS, job ceilings, the standalone fallback and smaller budgets. F86-B · bench independently checks the retry arithmetic and configuration compatibility read-only. No changes to the checker, retry process sizes, Cargo or theorem settings. Review with risk and acceptance.

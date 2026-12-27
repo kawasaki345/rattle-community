@@ -24,7 +24,15 @@ case "${@: -2:1}" in
       echo '"'
       exit 0
     fi
-    if [[ $TARGET = stubs ]]; then echo '"stub 2 8 8 0 function_item (callee 7 C.no_args)"'; exit 0; fi
+    case "$TARGET" in
+      stubs) echo '"stub 2 8 8 0 function_item (callee 7 C.no_args)"'; exit 0 ;;
+      missing) echo '"missing 2 8 8 0 static_item 17"'; exit 0 ;;
+      duplicate) echo '"code 9007199254740993 8 8 0 first;code 9007199254740993 8 8 0 second"'; exit 0 ;;
+      statics)
+        # Distinct hashes that would coincide if compared as doubles.
+        echo '"data 9007199254740992 8 8 0 static_item 12;data 9007199254740993 8 8 0 static_item 15;data 20 8 8 0 static_item 2001"'
+        exit 0 ;;
+    esac
     case "$EMPTY" in
       SurveyMain) echo '[]' ;;
       SurveyRuntime) echo '"code 2 8 8 0 main"' ;;
@@ -81,12 +89,31 @@ case "${0##*/}" in
     fi ;;
   grep)
     if [[ $TARGET = stubs && $1 = '^stub' && $2 = items ]] ||
-       [[ $TARGET != stubs && $1 = -oE && $2 = *'needs|code|'* ]]; then
+       [[ $TARGET = missing && $1 = '^missing' && $2 = items ]] ||
+       [[ $TARGET = final && $1 = . && ! -e faults ]] ||
+       [[ -z $TARGET && $1 = -oE && $2 = *'needs|code|'* ]]; then
       echo grep >> faults
       exit 2
     fi ;;
+  uniq)
+    if [[ $1 = -d ]]; then
+      echo uniq >> faults
+      cat > /dev/null
+      exit 2
+    fi ;;
+  cat)
+    if [[ ${1:-} = statics ]]; then
+      echo cat >> faults
+      head -n 1 statics
+      exit 17
+    fi ;;
   cut)
-    if [[ $1 = '-d ' && $2 = -f6- && /proc/self/fd/1 -ef stubs ]]; then
+    if [[ $TARGET = duplicate && $1 = '-d ' && $2 = -f2 && ${3:-} = items ]]; then
+      echo cut >> faults
+      "$REAL_TOOL" "$@" | head -n 2
+      exit 17
+    fi
+    if [[ $TARGET = stubs && $1 = '-d ' && $2 = -f6- && /proc/self/fd/1 -ef stubs ]]; then
       echo cut >> faults
       "$REAL_TOOL" "$@"
       exit 1
@@ -97,7 +124,8 @@ exec "$REAL_TOOL" "$@"
 
 
 class BootstrapSurvey(unittest.TestCase):
-    def assemble(self, *, tool=None, fail="always", target="", empty="", jobs=1, **settings):
+    def assemble(self, *, tool=None, fail="always", target="", empty="", jobs=1,
+                 statics=None, **settings):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.work = work = Path(tmp.name)
@@ -112,6 +140,8 @@ class BootstrapSurvey(unittest.TestCase):
         antt.chmod(0o755)
         env = {"PATH": os.environ["PATH"], "ANTT": str(antt), "JOBS": str(jobs), "EMPTY": empty}
         env.update(settings, TARGET=target)
+        if statics is not None:
+            (work / "statics").write_text(statics)
         if fail == "redirect":
             (work / "stubs").mkdir()
         if tool:
@@ -135,11 +165,14 @@ class BootstrapSurvey(unittest.TestCase):
     def assert_stopped(self, tool, jobs=1, **kwargs):
         result = self.assemble(tool=tool, jobs=jobs, **kwargs)
         initial = ("src/StepSurveyMain.antt value", "src/StepSurveyRuntime.antt value")
+        if "statics" in kwargs:
+            initial += ("src/StepSurvey_1000_aa.antt value",)
         later = [call for call in self.calls if not call.endswith(initial)]
         self.assertEqual((result.returncode != 0, os.path.lexists(self.output), later),
                          (True, False, []), result.stderr)
         if tool:
             self.assertEqual(self.attempts, [tool] * jobs)
+        return result
 
     def test_failed_batch_read_after_valid_prefix(self):
         self.assert_stopped(tool="paste", jobs=2)
@@ -157,6 +190,33 @@ class BootstrapSurvey(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(self.output.read_bytes(), (7).to_bytes(8, "little"))
         self.assertTrue(os.access(self.output, os.X_OK))
+
+    def test_item_refusals(self):
+        for target, message in (
+            ("missing", "error: the program needs, and has no MIR or layout for, static_item 17"),
+            ("duplicate", "error: two items have the hash 9007199254740993"),
+        ):
+            with self.subTest(target=target):
+                result = self.assert_stopped(None, target=target)
+                self.assertEqual(result.stderr, message + "\n")
+
+    def test_item_validation_failures(self):
+        for tool, target in (("grep", "missing"), ("cut", "duplicate"), ("uniq", "duplicate")):
+            with self.subTest(tool=tool):
+                self.assert_stopped(tool, target=target)
+        with self.subTest(tool="final grep"):
+            self.assert_stopped("grep", target="final", empty="SurveyMain")
+
+    def test_static_selection(self):
+        for statics, expected in ((None, "15 ∷ 12 ∷ []"), ("", "[]"),
+                                  ("12\n2001\n15\n", "12 ∷ 2001 ∷ 15 ∷ []")):
+            with self.subTest(statics=statics):
+                self.assert_program(self.assemble(target="statics", statics=statics))
+                module = self.work / "src/Statics.antt"
+                self.assertEqual(module.read_text().splitlines()[-1], "value = " + expected)
+
+    def test_failed_static_read_after_valid_prefix(self):
+        self.assert_stopped("cat", target="statics", statics="12\n2001\n15\n")
 
     def test_stub_projection(self):
         self.assert_program(self.assemble(target="stubs"))

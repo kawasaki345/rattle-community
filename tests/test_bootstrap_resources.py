@@ -78,6 +78,41 @@ class ResourceTests(unittest.TestCase):
         del self.files["/proc/self/mountinfo"]
         self.assertEqual(self.cli("--reference-ceiling"), "")
 
+    def test_worker_budget_for_reference_ceiling(self):
+        args = ("--reference-ceiling", "--worker-gib")
+        self.assertEqual(self.cli(*args, "8"), "")
+        self.assertEqual(self.cli(*args, "8", platform="win32"), "")
+        self.files[PARENT + "/memory.max"] = str(12 * GIB)
+        for worker, expected in (("1", "2\n"), ("5", "2\n"), ("8", "1\n"), ("999999999", "1\n")):
+            with self.subTest(worker=worker):
+                self.assertEqual(self.cli(*args, worker), expected)
+        self.files[LEAF + "/memory.max"] = str(12 * GIB - 1)
+        self.assertEqual(self.cli(*args, "5"), "1\n")
+
+    def test_worker_budget_for_advisory(self):
+        default = json.loads(self.cli())
+        self.assertEqual(json.loads(self.cli("--worker-gib=1")), default)
+        data = json.loads(self.cli("--worker-gib", "8"))
+        self.assertEqual(set(data), set(default))
+        self.assertEqual((data["schema"], data["worker_bytes"], data["suggested_jobs"]), (1, 8 * GIB, 3))
+        self.files[LEAF + "/memory.max"] = str(11 * GIB)
+        self.assertEqual(json.loads(self.cli("--worker-gib=8"))["suggested_jobs"], 1)
+        self.files[LEAF + "/memory.max"] = str(11 * GIB - 1)
+        data = json.loads(self.cli("--worker-gib=8"))
+        self.assertEqual(data["status"], "insufficient")
+        self.assertIsNone(data["suggested_jobs"])
+        self.assertIn("10 GiB", " ".join(data["issues"]))
+
+    def test_invalid_worker_budget(self):
+        invalid = ("", "0", "01", "-1", "+1", " 5", "1_0", "1.5", "５", "1000000000")
+        cases = [("--worker-gib", value) for value in invalid]
+        cases.append(("--worker-gib", "8", "--worker-gib=8"))
+        for args in cases:
+            with self.subTest(args=args), patch.object(sys, "stderr", io.StringIO()):
+                with self.assertRaises(SystemExit) as error:
+                    self.cli(*args)
+                self.assertEqual(error.exception.code, 2)
+
     def test_nested_ancestor_and_non_additive_counters(self):
         self.files[PARENT + "/memory.max"] = str(20 * GIB)
         self.files[PARENT + "/memory.current"] = str(9 * GIB)
