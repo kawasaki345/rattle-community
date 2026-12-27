@@ -29,6 +29,10 @@ if [[ -v RATTLE_BOOTSTRAP_TRIM_IMAGE && $RATTLE_BOOTSTRAP_TRIM_IMAGE != 1 ]]; th
   echo "error: RATTLE_BOOTSTRAP_TRIM_IMAGE must be 1 or unset" >&2
   exit 2
 fi
+if [[ -v RATTLE_BOOTSTRAP_SPLIT_ELAB && $RATTLE_BOOTSTRAP_SPLIT_ELAB != 1 ]]; then
+  echo "error: RATTLE_BOOTSTRAP_SPLIT_ELAB must be 1 or unset" >&2
+  exit 2
+fi
 prepare_jobs
 if [[ -z $given ]]; then source bootstrap/assembly-limits.sh; fi
 if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR || ( -z $given && -v RATTLE_BOOTSTRAP_MIR_GROUP ) ]]; then
@@ -71,6 +75,10 @@ compile_with_prover build/stage1/bootstrap build/stage2
 # clears the caller's environment, so set this through Cargo just for it.
 if [[ -v RATTLE_BOOTSTRAP_TRIM_IMAGE ]]; then
   cargo_jobs+=(--config "env.MALLOC_CONF='narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0'")
+fi
+# Split code generation for the elaborator while keeping fat LTO on the image.
+if [[ -v RATTLE_BOOTSTRAP_SPLIT_ELAB ]]; then
+  cargo_jobs+=(--config profile.release.package.antt-elab.codegen-units=16)
 fi
 build_image
 link build/stage1/bootstrap build/stage2 rattle --image $image

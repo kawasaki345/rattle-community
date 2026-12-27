@@ -46,7 +46,7 @@ class BootstrapJobs(unittest.TestCase):
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
                     "RATTLE_BOOTSTRAP_MIR_GROUP",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
-                    "RATTLE_BOOTSTRAP_TRIM_IMAGE", "RATTLE_BOOTSTRAP_PIECE_GROUP",
+                    "RATTLE_BOOTSTRAP_TRIM_IMAGE", "RATTLE_BOOTSTRAP_SPLIT_ELAB", "RATTLE_BOOTSTRAP_PIECE_GROUP",
                     "RATTLE_BOOTSTRAP_SURVEY_BATCH", "MALLOC_CONF", "room", "JOB_MEMORY", "BATCH", "BATCH_BYTES"):
             self.env.pop(key, None)
 
@@ -300,7 +300,7 @@ if [[ $1 = build ]]; then
   mkdir -p "$out"
   touch "$out/antt"
 else
-  [[ ! -v CARGO_BUILD_JOBS && ! -v RATTLE_BOOTSTRAP_JOBS ]]
+  [[ ! -v CARGO_BUILD_JOBS && ! -v RATTLE_BOOTSTRAP_JOBS && ! -v RATTLE_BOOTSTRAP_SPLIT_ELAB ]]
   [[ ! -v MALLOC_CONF && ! -v RATTLE_BOOTSTRAP_TRIM_IMAGE && ! -v RATTLE_BOOTSTRAP_LIGHT_ANTT ]]
 fi""",
             "reference/stage0/stage0.sh": """echo "jobs $JOBS"
@@ -338,6 +338,11 @@ printf 'sample\\n' | xargs -I {} bash -ec '"$ANTT" nf {} value'
 
     def test_trim_image_reject_before_cleanup(self):
         self.check_rejected_option("RATTLE_BOOTSTRAP_TRIM_IMAGE", ("", "0", "2", "01", "yes", "1 ", "1\n"))
+
+    def test_split_elab_reject_before_cleanup(self):
+        self.check_rejected_option("RATTLE_BOOTSTRAP_SPLIT_ELAB", (
+            "", "0", "2", "16", "01", "+1", "-1", "yes", " 1", "1 ", "1\n",
+        ))
 
     def test_antt_memory_reject_before_cleanup(self):
         self.check_rejected_option("RATTLE_BOOTSTRAP_ANTT_MIB", (
@@ -449,7 +454,18 @@ echo result
         self.check_driver_arguments((False, False, trim, False, cargo)
                                     for trim, cargo in product((False, True), values))
 
-    def check_driver_arguments(self, cases):
+    def test_split_elab_driver(self):
+        self.check_driver_arguments([
+            # Supplied compiler, light checker, image allocator, global cap, Cargo jobs.
+            (False, False, False, False, None),
+            (True, False, False, False, None),
+            (False, True, True, True, "1"),
+            (True, False, False, True, None),
+            (False, False, False, False, "3"),
+            (True, True, True, False, "1"),
+        ], split_elab=True)
+
+    def check_driver_arguments(self, cases, *, split_elab=False):
         # Keep the driver's real build_antt and build_image functions.
         self.cargo_fixture()
         generate = self.root / "bootstrap/mounts/generate.sh"
@@ -478,12 +494,20 @@ optimize() { :; }
                 env = self.env.copy()
                 if cargo_jobs is not None:
                     env["CARGO_BUILD_JOBS"] = cargo_jobs
-                jobs = ["--jobs", "2"] if capped else []
+                jobs = ["--jobs", str(min(2, int(cargo_jobs or "2")))] if capped else []
                 if capped:
                     env["RATTLE_BOOTSTRAP_JOBS"] = "2"
                     env["MALLOC_CONF"] = "narenas:3"
+                image_options = jobs.copy()
                 if trim:
                     env["RATTLE_BOOTSTRAP_TRIM_IMAGE"] = "1"
+                    image_options.extend(allocator)
+                if split_elab:
+                    env["RATTLE_BOOTSTRAP_SPLIT_ELAB"] = "1"
+                    image_options.extend(["--config", "profile.release.package.antt-elab.codegen-units=16"])
+                if cargo_jobs is not None and not capped:
+                    # Cargo parses even malformed limits as one argument.
+                    image_options.append(f"--jobs={cargo_jobs}")
                 if light:
                     env["RATTLE_BOOTSTRAP_LIGHT_ANTT"] = "1"
                 result = subprocess.run(
@@ -497,12 +521,6 @@ optimize() { :; }
                          if line.startswith(("cargo ", "reference ", "given "))]
                 self.assertIn("standalone jobs " + env.get("CARGO_BUILD_JOBS", "unset"),
                               result.stdout.splitlines())
-                if cargo_jobs is not None:
-                    # Cargo parses the original value as a single option, even for malformed limits.
-                    image = lines[-1]
-                    option = f"--jobs={cargo_jobs}"
-                    self.assertIn(option, image[:image.index("--")])
-                    image.remove(option)
                 self.assertEqual(lines, [
                     ["cargo", "build", *jobs, "--release", "--package", "antt", "--target", target,
                      *(flags if prebuilt or light else []),
@@ -511,7 +529,7 @@ optimize() { :; }
                      "--config", f"patch.crates-io.mimalloc.path='{cargo}/standalone/allocator/for-antt'"],
                     ["given", str(given), "build/stage1", "compiler/cli/bootstrap"] if prebuilt
                     else ["reference", "build/stage1/bootstrap"],
-                    ["cargo", "rustc", *jobs, *(allocator if trim else []),
+                    ["cargo", "rustc", *image_options,
                      "--release", "--offline", "--target", target,
                      "--target-dir", str(cargo), "--manifest-path", str(cargo / "image/Cargo.toml"),
                      "--bin", "image", "--", "-Lnative=.", "-Clink-arg=--build-id=sha1"],

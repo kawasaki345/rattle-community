@@ -761,3 +761,13 @@ F88-X · exchange owns tests/bootstrap_mir_groups.py for Linux stage0 stand-in r
 F88 review follow-up · lead takes over tests/test_translated.py and tests/bootstrap_mir_groups.py after the fixture authors finished. Add missing list element controls and isolate tests/bootstrap_{cuts,sources,names,omissions}.sh from an inherited grouping option. Keep checks on the default path and a valid grouped run.
 
 F88 graph isolation · lead owns tests/bootstrap_graph.py. The broader inherited-option check also reached a graph-only fixture without stage0 files. Run the two bootstrap driver calls in that fixture with PATH only.
+
+## F89 · Identify the compiler verdict workload
+
+F89-L · lead owns a Bazel analysis in a disposable copy of the current compiler candidate. F89-H · host reads the rules for the compiler verdict and distinguishes the hosted executable, theorem, typing, verdict, build-time tests and trusted dependencies. F89-M · metrics reviews scheduling and storage bounds read-only. Inspect action arguments, flags, configured dependencies and reservations before choosing a bounded proof run. Do not interrupt the queued source build or run a competing large proof. Action analysis is not a verification result.
+
+## F90 · Reduce the Stage 2 Rust elaborator peak
+
+F90-L · lead owns rattle/bootstrap.sh, docs/REGRESSION_TESTS.md, docs/TECHNICAL_DEBT.md and audits/F57.md covering F57, F76 and F90. Gate an opt-in override on a fresh image comparison. Accept RATTLE_BOOTSTRAP_SPLIT_ELAB only unset or 1. Override only the release codegen units of antt-elab in build_image. Preserve the standalone AnTT settings, allocator choice, job caps, release checks, final LTO and unchanged default invocation.
+
+F90-H · host owns tests/bootstrap_jobs.py for invalid values before cleanup and exact Cargo arguments with and without a trusted seed, allocator and job limits. Capture baseline failures. F90-M · metrics independently checks the comparison, reproducibility and limitations read-only. F90-B · bench inspects the build and cache boundaries read-only. Keep proof artifacts tied to one compiler build. Risk and acceptance review before publication.

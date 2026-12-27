@@ -286,3 +286,7 @@ Base 222b5e6aa, upstream 3237c1496. Both preceding workflows passed. Reproduce w
 ## F87 and F88 handoff · 2026-12-27 UTC
 
 Base 3ccf0e81b, upstream 3237c1496. Both preceding workflows passed. Run `python3 -B tests/bootstrap_mir_groups.py` and the [reader and scheduling checks](../audits/F87.md#scheduler-and-reader). Keep the queued source control on its pinned inputs without MIR grouping. Compare new groups separately using clean work directories and matched caches. Finish the image reproduction and downstream compiler checks. Proof exchange is unchanged.
+
+## F57, F76 and F90 handoff · 2026-12-27 UTC
+
+Base 7e1c7392f, upstream 3237c1496. Both F88 workflows passed. Run `python3 -B tests/bootstrap_jobs.py` on Linux and follow the [image guide](REGRESSION_TESTS.md#splitting-code-generation-for-the-stage-2-elaborator). Rebuild contracts and theorems for a changed build ID. No proof exchange change. Keep the separate source run on f2fa3e0ec without this override. Finish the matcher proof checks, then inspect the isolated source run before starting either queued Bazel verdict.

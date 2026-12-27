@@ -247,3 +247,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F87 and F88 · 2026-12-27 UTC
 
 [Grouped MIR translations](../audits/F87.md) preserved the native prints in four pilot groups and the 8,037 files in a separate recorded replay. Grouping raised the observed peak per process. The default remains one range. WSL passed 136 host and 48 integration tests with pending diagnostics. Windows ran the same suites with 11 and one skipped respectively.
+
+## F57, F76 and F90 · 2026-12-27 UTC
+
+[Image comparison](../audits/F57.md) measured 8,213,572 versus 5,095,052 KiB for the largest recorded rustc child on two fresh one-job targets with trimming. The second build splits antt-elab. Its image matched a separate warm build of that configuration. Proof readers rejected cross-build artifacts in both directions. Added RATTLE_BOOTSTRAP_SPLIT_ELAB as an opt-in driver setting. All 22 scheduling and 15 graph tests passed.

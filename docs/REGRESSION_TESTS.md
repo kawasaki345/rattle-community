@@ -249,6 +249,21 @@ RATTLE_BOOTSTRAP_TRIM_IMAGE=1 RATTLE_BOOTSTRAP_JOBS=2 CARGO_BUILD_JOBS=1 RATTLE_
 
 The optional setting passes `MALLOC_CONF=narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0` through Cargo to the image build's children. It asks jemalloc to use one arena and release unused pages promptly. Other allocators may ignore it. This can increase build time and does not enforce a memory limit. It changes neither the release profile nor the choice of allocator linked into the generated program. Stage 0 uses its original environment. Omit the setting for the original image build. A value other than `1` fails before cleanup.
 
+### Splitting code generation for the Stage 2 elaborator
+
+To try the [measured combination](../audits/F57.md) from a separate Linux checkout, enter rattle and run
+
+```sh
+RATTLE_BOOTSTRAP_JOBS=1 CARGO_BUILD_JOBS=1 RATTLE_BOOTSTRAP_TRIM_IMAGE=1 \
+  RATTLE_BOOTSTRAP_SPLIT_ELAB=1 ./bootstrap.sh
+```
+
+The new setting passes `--config profile.release.package.antt-elab.codegen-units=16` only to the image build. It works with either entry point and independently of the allocator setting. Omit it to retain the original profile. Other values, including an empty string, fail before cleanup. The standalone checker, overflow checks, appendvec assertions and fat LTO on the final image keep their existing settings.
+
+Smaller code generation units can lower the peak for the elaborator and shift work to the final link. The measurement covers a single Cargo job with trimming and fixed image inputs. It gives no bound on total memory or elapsed time. Keep Cargo configuration fixed and use separate build directories for comparisons. The driver retains `build/cargo` across runs.
+
+**Rebuild proof artifacts when changing this option.** The measured compiler changed its AnTT build ID without changing its source stamp. Use separate output directories and fresh AnTT caches. Keep matching contracts, theorems and interfaces with each compiler. Run `python3 -B tests/bootstrap_jobs.py` from the repository root to check driver argument ordering and invalid settings without building the image.
+
 ### Checking the compiler's file version
 
 After generating the bootstrap sources in a complete Linux checkout, compare both source lists from rattle. Use a fresh build after changing the compiler or its Rust facade.
