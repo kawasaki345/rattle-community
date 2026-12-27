@@ -8,23 +8,48 @@ import time
 from app.bootstrap_proc import sample, session
 
 
-def observe(pid, count, interval_ms):
+def _record_gap(report, previous, current):
+    over = backwards = False
+    for key, start, end in zip(("max_monotonic_gap_ms", "max_wall_gap_ms"), previous, current):
+        delta = end - start
+        if delta < 0:
+            backwards = True
+            continue
+        # Round up so a displayed maximum cannot hide a sub-ms overrun.
+        report[key] = max(report[key] or 0, (delta + 999_999) // 1_000_000)
+        if delta > report["gap_budget_ms"] * 1_000_000:
+            over = True
+    report["gaps_over_budget"] += int(over)
+    report["clock_regressions"] += int(backwards)
+
+
+def observe(pid, count, interval_ms, *, max_gap_ms=None):
     proc = Path("/proc")
     report = {
         "schema": 1, "status": "unavailable", "requested": count,
         "interval_ms": interval_ms, "samples": 0, "skipped": 0,
         "max_processes": None, "max_rss_sum_kib": None, "max_hwm_kib": {},
     }
+    previous = None
+    if max_gap_ms is not None:
+        report.update(schema=2, gap_budget_ms=max_gap_ms, max_monotonic_gap_ms=None,
+                      max_wall_gap_ms=None, gaps_over_budget=0, clock_regressions=0)
     began = time.monotonic()
     try:
         start = session(proc, pid)
         for index in range(count):
             if index:
                 time.sleep(interval_ms / 1000)
+            if max_gap_ms is not None:
+                started = time.monotonic_ns(), time.time_ns()
             workers, skipped = sample(proc, pid, start)
             report["skipped"] += skipped
             if not workers:
                 continue
+            if max_gap_ms is not None:
+                if previous is not None:
+                    _record_gap(report, previous, started)
+                previous = started
             report["samples"] += 1
             report["max_processes"] = max(report["max_processes"] or 0, len(workers))
             rss = sum(current for _, current, _ in workers)
@@ -38,6 +63,8 @@ def observe(pid, count, interval_ms):
     report["elapsed_ms"] = round((time.monotonic() - began) * 1000)
     if report["samples"]:
         incomplete = report["samples"] < count or report["skipped"]
+        if max_gap_ms is not None:
+            incomplete = incomplete or report["gaps_over_budget"] or report["clock_regressions"]
         report["status"] = "partial" if incomplete else "sampled"
     return report
 
@@ -48,6 +75,8 @@ def main(argv=None):
                         help="PID of the build session leader")
     parser.add_argument("--samples", type=int, action="append")
     parser.add_argument("--interval-ms", type=int, action="append")
+    parser.add_argument("--max-gap-ms", type=int, action="append",
+                        help="mark partial if consecutive nonempty scan starts are farther apart")
     args = parser.parse_args(argv)
     if any(values and len(values) > 1 for values in vars(args).values()):
         parser.error("each option can be specified only once")
@@ -60,7 +89,10 @@ def main(argv=None):
         parser.error("expected 1 to 86400 samples")
     if not 100 <= interval <= 60000:
         parser.error("interval must be between 100 and 60000 milliseconds")
-    report = observe(pid, count, interval)
+    budget = args.max_gap_ms[0] if args.max_gap_ms else None
+    if budget is not None and budget < interval:
+        parser.error("maximum gap must be at least the interval")
+    report = observe(pid, count, interval, max_gap_ms=budget)
     print(json.dumps(report, sort_keys=True))
     return 0 if report["status"] == "sampled" else 2
 

@@ -270,3 +270,7 @@ Base 9f37f5134, upstream 3237c1496. Both F14 workflows passed. Run `bash tests/n
 ## F61, F68, F71–F74, F77 and F78 handoff · 2026-12-27 UTC
 
 Base c175a8a60, upstream 3237c1496. In the checkout run `bash tests/bootstrap_evaluate.sh`, `bash tests/bootstrap_names.sh`, `python3 -B tests/bootstrap_pieces.py` and the other [Linux regression steps](REGRESSION_TESTS.md). For a trusted saved source build set RATTLE_ROOT and run `bash tests/bootstrap_piece_replay.sh --first-group 4`. That check passed with the revised evaluation scans. The complete native width-four trial used the earlier code described in F61. No release or proof protocol change. Keep the image profile trial and full Bazel action separate.
+
+## F84 handoff · 2026-12-27 UTC
+
+Base f2fa3e0ec, upstream 3237c1496. Both preceding community workflows passed. Use `python3 -B -m unittest discover -s tests -p test_bootstrap_watch.py` and the [live command](PERFORMANCE.md#check-spacing-between-samples). Schema 1 remains the default. Proof exchange is unchanged. Continue the unfiltered Bazel target, fresh image comparison and downstream diagnostic checks before a new source run.

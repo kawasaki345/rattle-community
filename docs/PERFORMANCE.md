@@ -47,3 +47,26 @@ The observer reads procfs only. It checks the leader's session ID and start tick
 - `max_processes` counts observed processes at the busiest scan, including helpers under `other`. Command lines, module names and paths are omitted.
 
 Exit 0 means all requested scans returned data without reported skips. Exit 2 means partial or unavailable data, or a usage error. A leader change ends observation. Skips include unreadable or malformed entries even when membership is unknown. Hidden processes, disappearing workers and short peaks may be missed. Use [separate evidence](REGRESSION_TESTS.md#checking-saved-bootstrap-evidence) for build success.
+
+### Check spacing between samples
+
+For a long build, request a maximum gap in addition to the sleep interval.
+
+```sh
+python3 -B -m app.bootstrap_watch --pid "$(cat build.pid)" --samples 30 --interval-ms 2000 --max-gap-ms 5000
+```
+
+The optional argument selects schema 2 and must be at least the interval.
+Allow time for the scan itself and for scheduling. The observer compares
+the starts of consecutive nonempty scans using both monotonic and wall
+clocks. A gap exceeding `gap_budget_ms` on either clock increments
+`gaps_over_budget` once per pair. A negative difference increments
+`clock_regressions` once per pair. Either event marks the result partial
+and sets exit 2. Memory readings are retained.
+
+`max_monotonic_gap_ms` and `max_wall_gap_ms` round the largest nonnegative
+differences up to milliseconds. Each is null without a usable pair.
+A clock adjustment can trigger a warning. These measurements alone cannot
+distinguish a clock change, a suspended host or a delayed scan. They do
+not cover the time before the first scan or after the last scan starts.
+Omit the option to retain schema 1 and its count-based status.

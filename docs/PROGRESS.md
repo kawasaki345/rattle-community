@@ -231,3 +231,7 @@ The [main compiler](../audits/F70.md) now locates a repeated matcher binding and
 ## F61, F68, F71–F74, F77 and F78 · 2026-12-27 UTC
 
 The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the Stage 1 executable. The highest group peak was 2,859,940 KiB. A [replay tool](../audits/F68.md) compares against retained values. [Survey batching](../audits/F74.md) can now be adjusted independently of layout. The default settings remain unchanged. The reference driver propagates errors from [survey input](../audits/F71.md), [byte conversion](../audits/F72.md), [omission lists](../audits/F73.md), [evaluation results](../audits/F77.md) and [naming decisions](../audits/F78.md).
+
+## F84 · 2026-12-27 UTC
+
+[Sample coverage](../audits/F84.md) adds optional gap checks to the Linux memory observer. Pausing a disposable observer retained all ten samples and exposed a gap only in the budgeted run. WSL passed 128 host and 48 integration tests in the working tree. Windows ran the same suites with 11 and one skipped respectively. The integration suite included pending diagnostic work.

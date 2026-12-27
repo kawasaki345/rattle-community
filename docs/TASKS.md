@@ -723,3 +723,17 @@ F79 implementation follows F70 tree f41058f62886c6968e8da711bfbe8ed9810aa14f. Le
 ## F80 · Locate missing macro repetition operators
 
 F80-L · lead reviews the observed malformed-rule fallback in the matcher, the shared transcriber, direct span mapping and generated proof obligations after F70. F80-N · native owns tests/native_repetition.sh to reproduce missing operators at the end of a matcher in both file modes, with nested and separator cases, plus valid and unchanged neighboring inputs. F80-H · host examines rule and proof boundaries read-only. Keep shared transcriber behavior and malformed input fallbacks until shown otherwise. Risk and acceptance review any candidate.
+
+F80 implementation follows 20 focused failures in 42 cases with the F70 compiler. Lead owns rattle/compiler/syntax/expand/src/{lib,rules}.rt, the native build, proof comparison and replay. Limit the new message to a malformed matcher with a closing delimiter immediately after the repeated group or its comma. Point to the closing parenthesis or the comma. Retain name fallback and expansion notes, unchanged transcription and ambiguous matches. Keep the adapter unchanged during the compiler check.
+
+## F81 · Project the new repetition diagnostic to v1
+
+F81-L · lead owns integration/adapters/compiler_diagnostics.py and integration/DIAGNOSTICS.md. Match only the complete F80 matcher diagnostic. F81-D · diagnostics owns integration/tests/test_compiler_diagnostics.py. F81-N · native owns tests/native_repetition.sh after F80 review. Cover direct, local and generated reports, preserving the original primary location and current other fallbacks. Review with F80 using the same native executable. No compiler changes. Risk and acceptance review the adapter and tests.
+
+## F82 · Prepare a repeatable constrained source build
+
+F82-L · lead owns isolated full-run preparation and local monitoring. F82-M · metrics examines stage and resource recording for a fresh current source run. F82-H · host checks the interaction between the current memory options and source bootstrap before launch. F82-B · bench checks available call counts and rough per-process budgets from public evidence. All three reviews are read-only. Use the pinned toolchain, no supplied compiler, no previous checker cache, separate offline dependencies and a new build tree. Preserve theorem settings, record failures and gate resource-intensive work against other proof actions. Do not substitute the prior recovered run for a fresh comparison.
+
+## F84 · Detect long gaps in bootstrap memory samples
+
+F84-L · lead owns app/bootstrap_watch.py, docs/PERFORMANCE.md, baseline reproduction and live Linux checks. The existing status counts nonempty results and skips. Long pauses in the recovered F14 observations motivate an optional caller-specified maximum spacing between nonempty scans. Keep the default JSON and status unchanged. F84-M · metrics owns tests/test_bootstrap_watch.py for deterministic wall and monotonic clock cases. F84-H · host reviews semantics and CLI behavior read-only. Retain the same session checks and privacy boundary, with no process control. Risk and acceptance review the candidate.
