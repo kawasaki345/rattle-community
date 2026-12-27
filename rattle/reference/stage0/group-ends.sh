@@ -64,6 +64,39 @@ read_batch_cuts() {
   read -ra cuts <<< "0 $ends"
 }
 
+# Bash drops NUL bytes in command substitutions. Keep a damaged count
+# distinguishable from a valid one. The caller checks the pipeline status.
+named_prefix() {
+  head -c "$1" "$2" | LC_ALL=C tr '\000' '?'
+}
+
+# Every crate root starts a new batch. Match in manifest order before
+# assigning any ranges. Use strings for IDs, arithmetic only for positions.
+read_crate_starts() {
+  local module name prefix id cursor=0 last=$((${#cuts[@]} - 1))
+  local header='^record \{failures = \[\]; count = (0|[1-9][0-9]*);'
+  for module; do
+    name=${module#Crate_}
+    # The final endpoint has at least as many digits as any start.
+    # Leave room for the header and the delimiter.
+    prefix=$(named_prefix "$((64 + ${#cuts[-1]}))" "${named_results[$name]}") || return 1
+    if [[ ! $prefix =~ $header ]]; then
+      echo "error: invalid starting ID for $name" >&2
+      return 1
+    fi
+    id=${BASH_REMATCH[1]}
+    if ((cursor)); then
+      while ((cursor < last)) && [[ ${cuts[cursor]} != "$id" ]]; do ((cursor += 1)); done
+    fi
+    if ((cursor >= last)) || [[ ${cuts[cursor]} != "$id" ]]; then
+      echo "error: expected an ordered MIR batch start for $name at $id" >&2
+      return 1
+    fi
+    starts[$id]=$name
+    ((cursor += 1))
+  done
+}
+
 # define publishes a module before appending its name. If the process
 # stopped in between, step will reuse the file without calling define.
 # Read the generated index once, after every retained module has passed cmp.

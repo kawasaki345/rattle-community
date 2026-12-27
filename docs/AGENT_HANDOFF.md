@@ -330,3 +330,7 @@ Base 2a5bf5a41. Run `ANTT="$PWD/antt/target/debug/antt" bash tests/reference_rec
 ## F103–F105, F107, F108 and F110 handoff · 2026-12-27 UTC
 
 Base 2d4677320. Run `bash tests/bootstrap_quarters.sh`, `python3 -B tests/bootstrap_jobs.py` and `rattle/reference/check.sh` with a matching AnTT on a full Linux checkout. Mode 4 requires a fresh WORK. The warm seven-crate replay retained syntax and parts from F14. F111 separately starts with the current reference and an empty cache. F112 will compare rendered modules and F113 tests invalid crate boundaries. F82 runs on f2fa3e0ec without these changes. No change to Proof Lab.
+
+## F113 handoff · 2026-12-27 UTC
+
+Base c7a27dada. Run `bash tests/bootstrap_starts.sh` and `bash tests/bootstrap_cuts.sh`. The driver matches counts before writing Seen modules. Inputs must stay fixed between retries. The F111 and F112 experiments use the earlier driver and separate projects. Follow the F82 build independently. Proof Lab exchange unchanged.

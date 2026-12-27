@@ -291,3 +291,7 @@ The [native workflow](../audits/F109.md) now runs the reference receiver fixture
 ## F103–F105, F107, F108 and F110 · 2026-12-27 UTC
 
 [Four-way imports](../audits/F110.md) store indexes separately for later large crates. The integrated seven-crate replay completed all 164 measured checker calls under 3072 MiB with a peak of 3046808 KiB. Repeating the indexes in every part had exceeded the limit. All 938 ranges and the selected core and std MIR results matched F14. Mode 4 costs extra CPU and remains opt-in.
+
+## F113 · 2026-12-27 UTC
+
+[MIR crate starts](../audits/F113.md) are checked before dispatch. Eight inconsistent inputs previously reached MIR and a long count could silently select the wrong crate. The new fixture passed. The 2679-call F14 plan and both 938-call F107 and F110 lists matched.

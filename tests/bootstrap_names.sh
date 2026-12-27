@@ -81,6 +81,7 @@ case $name in
       "refuse-$name") touch injected; errors='1 ∷ []' ;;
       "count-$name") touch injected; count=1 ;;
       "malformed-$name") touch injected; count=00 ;;
+      "nul-$name") touch injected; printf 'record {failures = []; count = 0\000; own = λ x. empty; indexes = λ x. no_items}\n'; exit 0 ;;
     esac
     echo "record {failures = $errors; count = $count; own = λ x. empty; indexes = λ x. no_items}" ;;
   Crate_app) echo 'record {failures = []; count = 7;}' ;;
@@ -230,6 +231,9 @@ for step in LeftImported_core Imported_core RightCrate_core Crate_core; do
 done
 mkdir malformed
 invoke "$work/malformed" malformed-LeftImported_core LeftImported_core
+mkdir nul
+invoke "$work/nul" nul-LeftImported_core LeftImported_core
+[[ ! -e nul/src/LeftImported_core.antt ]]
 
 # A change of representation must not silently mix existing modules.
 for mode in 0 1; do

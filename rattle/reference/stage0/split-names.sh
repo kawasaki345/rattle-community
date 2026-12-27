@@ -28,7 +28,8 @@ split_named() {
     printf '%s (%s)\n' "$projection" "$term" | evaluate "$part" Named "$@"
     # A count is the first id of this crate. The later batch planner reads
     # it from the left result, so reject ambiguity before joining.
-    prefix=$(head -c 200 "$part")
+    # Leave room for any decimal ID that fits a Linux StepMir filename.
+    prefix=$(named_prefix 512 "$part")
     if [[ ! $prefix =~ $header ]]; then
       echo "error: invalid Named result in $part" >&2
       return 1

@@ -30,6 +30,7 @@ python3 -B tests/bootstrap_reference.py -v
 python3 -B antt/tools/par-tests/par_tests.py --cases
 python3 -B tests/bootstrap_recheck.py -v
 bash tests/bootstrap_cuts.sh
+bash tests/bootstrap_starts.sh
 python3 -B tests/bootstrap_mir_groups.py
 bash tests/bootstrap_replay.sh
 ```
@@ -358,6 +359,13 @@ The count must be positive and exact. Only Stage 1 can repeat. Each completed at
 Pass `--exit-code` only with the actual final continuation status. The same ordered stages, trailer, installed compiler and recursive comparisons still apply. Success reports `resumed_equal`, distinct from an uninterrupted `equal` record. Matching workload markers cannot certify unchanged source bytes, cached evaluations, driver provenance or proof validity.
 
 ### Planning MIR batches in smaller groups
+
+Before starting MIR translation, Stage 0 matches each crate's starting
+ID to a batch start in manifest order. The first must be zero. The last
+endpoint cannot start a batch. If this fails, check the crate counts
+and the saved Ends in a fresh WORK. Matching these boundaries cannot
+detect a stale count that happens to match a different valid start.
+See [the missing boundary regression](../audits/F113.md).
 
 The batch test exercises both stage 0 paths with a stand-in evaluator through generation of the lookup tree. A small SOURCE_BYTES budget can put zero at the head of the planner's list. Both paths use zero only once, as the first start, and reject missing or non-increasing endpoints.
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for input and omission checks, name splitting, grouped planning and module recovery.
+# Modified by Rattle Community for input, crate boundary and omission checks, name splitting, grouped planning and module recovery.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -240,6 +240,7 @@ echo "MIR: $((${#cuts[@]} - 1)) batches" >&2
 
 # A process pays for each module that it imports, so a batch gets only the crates below its own.
 declare -A below starts
+read_crate_starts "${crates[@]}"
 while read -r name root dependencies || [ "$name" ]; do
   wanted=" ${crates[0]} Crate_$name $(for it in $dependencies; do echo -n "${below[$it]} "; done)"
   every='(λ _. no_item)' below[$name]=
@@ -247,7 +248,6 @@ while read -r name root dependencies || [ "$name" ]; do
     if [[ $wanted = *" $crate "* ]]; then every="(then_named $every $crate)" below[$name]+=" $crate"; fi
   done
   echo "items_of $every Crate_$name" | define "Seen_$name" Items ${below[$name]}
-  starts[$(head -c 200 "${named_results[$name]}" | sed -En '1s/^[^=]*= \[\]; count = ([0-9]+).*/\1/p')]=$name
 done < "$manifest"
 
 plan_translations
