@@ -5,6 +5,19 @@ case ${RATTLE_BOOTSTRAP_SPLIT_MIR-0} in
   *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_MIR must be 0 or 1' >&2; return 2 ;;
 esac
 
+check_split_names() {
+  case ${RATTLE_BOOTSTRAP_SPLIT_NAMES-0} in
+    0) return 0 ;;
+    1)
+      if [[ -f $1/split-names.sh && -s $1/split-names.sh && -r $1/split-names.sh ]]; then
+        return 0
+      fi
+      echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES needs split-names.sh' >&2 ;;
+    *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES must be 0 or 1' >&2 ;;
+  esac
+  return 2
+}
+
 check_mir_group() {
   case ${RATTLE_BOOTSTRAP_MIR_GROUP-1} in
     1) return 0 ;;

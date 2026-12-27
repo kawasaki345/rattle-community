@@ -84,6 +84,39 @@ With no readable finite limit the helper prints nothing. Missing Python, an abse
 
 The MIR translation log reports the first completed batch, every hundredth and the final total. For example, `MIR progress: 1000/2679 mir 9s` means 1,000 distinct calls returned successfully in that dispatch, including cached results. The last one to report belonged to the mir crate. The seconds count starts at dispatch and can include scheduling delays. Parallel results can arrive out of order. Retries count only once. The final line requires a successful pipeline. Assembly and subsequent stages still have to run.
 
+### Splitting large name tables
+
+For a source bootstrap on Linux, opt in from rattle with
+
+```sh
+RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_SPLIT_NAMES=1 RATTLE_BOOTSTRAP_SPLIT_MIR=1 ./bootstrap.sh
+```
+
+The setting also works directly with reference/stage0/stage0.sh. Unset or
+0 retains the single normal form per step. Invalid values fail before
+cleanup. A supplied compiler bypasses reference naming.
+
+For crates with at least 400000 bytes of pieces, the import and header
+steps each compute two normal forms in series. Both preserve the failures,
+count and indexes. The first keeps the root and its even subtree. The
+second keeps the odd subtree. The driver checks the failures and starting
+IDs, checks the two modules and checks the AnTT definition joining them.
+The [identity proof](../rattle/reference/stage0/src/Split.antt) assumes
+the two projections come from the same input. Each evaluation has its
+own resource limits. Expect more CPU time and disk use.
+
+Use a fresh WORK when changing modes and keep inputs, compiler, options
+and cache fixed on a retry. A completed raw half can be reused. If a
+saved half is malformed or the counts disagree, use a fresh WORK. Split
+steps have two raw files such as `LeftCrate_core` and `RightCrate_core`.
+The joined module still lives in `src/Crate_core.antt`. Copy its two
+dependencies too when moving a project. The [planner comparison](../tests/bootstrap_batches.sh)
+does this automatically.
+
+Use `bash tests/bootstrap_names.sh` and `bash tests/bootstrap_replay.sh`
+for the synthetic drivers. See the [native comparison](../audits/F98.md)
+for the per-process measurements. Other steps can have higher peaks.
+
 ### Grouping consecutive MIR translations
 
 The experimental `RATTLE_BOOTSTRAP_MIR_GROUP` accepts 1 (default), 2 or 4.

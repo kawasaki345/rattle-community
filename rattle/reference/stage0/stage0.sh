@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for input and omission checks, grouped planning and MIR recovery.
+# Modified by Rattle Community for input and omission checks, name splitting, grouped planning and MIR recovery.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -22,6 +22,20 @@ shift
 here=$(dirname "$(realpath "$0")") manifest=$(realpath "$1") output=$(realpath "$2")
 source "$here/group-ends.sh"
 check_mir_group "$here"
+check_split_names "$here"
+if [[ ${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0} == 1 ]]; then source "$here/split-names.sh"; fi
+# Both routes publish the same module names with different dependencies.
+# The first import step identifies the route even after an interruption.
+if [[ -n ${WORK:-} ]]; then
+  incompatible=StepLeftImported_
+  if [[ ${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0} == 1 ]]; then incompatible=StepImported_; fi
+  for step_file in "$WORK/src/$incompatible"*.antt; do
+    if [[ -e $step_file ]]; then
+      echo 'error: use a fresh WORK when changing RATTLE_BOOTSTRAP_SPLIT_NAMES' >&2
+      exit 2
+    fi
+  done
+fi
 source "$here/../../bootstrap/assembly-limits.sh"
 rm -f "$output"
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
@@ -135,6 +149,7 @@ echo "syntax: $(ls Syntax*.list | wc -l) batches" >&2
 ls Syntax*.list | sed 's/\.list$//' | each parse
 
 # Names, a crate at a time.
+declare -A named_results
 limits="(record { max_type_depth = ${MAX_TYPE_DEPTH:-DEFAULT_TYPE_DEPTH} })"
 effort="(record { search_depth = ${SEARCH_DEPTH:-DEFAULT_SEARCH_DEPTH};
   max_macro_depth = ${MAX_MACRO_DEPTH:-DEFAULT_MACRO_DEPTH} })"
@@ -162,8 +177,13 @@ while read -r name root dependencies || [ "$name" ]; do
   fi
   # Keep pipefail's status separate from the arithmetic comparison.
   size=$(cat "pieces/$name".* | wc -c)
+  named_results[$name]=Crate_$name
   if ((size < 400000)); then
     echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
+  elif [[ ${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0} == 1 ]]; then
+    echo "import_crate $crate ($(list $parts))" | split_named "Imported_$name" $syntax $parts "${crates[@]}"
+    echo "finish_crate $items Imported_$name" | split_named "Crate_$name" "Imported_$name" "${crates[@]}"
+    named_results[$name]=LeftCrate_$name
   else
     echo "import_crate $crate ($(list $parts))" | step "Imported_$name" Named $syntax $parts "${crates[@]}"
     echo "finish_crate $items Imported_$name" | step "Crate_$name" Named "Imported_$name" "${crates[@]}"
@@ -215,7 +235,7 @@ while read -r name root dependencies || [ "$name" ]; do
     if [[ $wanted = *" $crate "* ]]; then every="(then_named $every $crate)" below[$name]+=" $crate"; fi
   done
   echo "items_of $every Crate_$name" | define "Seen_$name" Items ${below[$name]}
-  starts[$(head -c 200 "Crate_$name" | sed -En '1s/^[^=]*= \[\]; count = ([0-9]+).*/\1/p')]=$name
+  starts[$(head -c 200 "${named_results[$name]}" | sed -En '1s/^[^=]*= \[\]; count = ([0-9]+).*/\1/p')]=$name
 done < "$manifest"
 
 plan_translations

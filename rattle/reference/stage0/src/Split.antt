@@ -1,0 +1,37 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Preserve the root even when it contains no items. A later crate can
+-- have an empty root list and two nonempty subtrees.
+
+from RattleReference.Tries use Trie, branch, empty
+from RattleStage0 use Named
+from std.Path use refl, ◌≡◌
+
+mod _ {A : Type 0} where
+  abbrev take_left : Trie A → Trie A
+  take_left empty = empty
+  take_left (branch own even _) = branch own even empty
+
+  abbrev take_right : Trie A → Trie A
+  take_right empty = empty
+  take_right (branch _ _ odd) = odd
+
+  abbrev join : Trie A → Trie A → Trie A
+  join empty _ = empty
+  join (branch own even _) right = branch own even right
+
+  join_split : (t : Trie A) → join (take_left t) (take_right t) ≡ t
+  join_split empty = refl
+  join_split (branch own even odd) = refl
+
+-- Keep the failure list on both results for the stage 0 driver to check.
+abbrev pub left_table : Named → Named
+left_table it = record it { own = λ x. take_left (it.own x) }
+
+abbrev pub right_table : Named → Named
+right_table it = record it { own = λ x. take_right (it.own x) }
+
+abbrev pub join_table : Named → Named → Named
+join_table a b = record a { own = λ x. join (a.own x) (b.own x) }
+
+pub join_tables : (it : Named) → join_table (left_table it) (right_table it) ≡ it
+join_tables it = λ i. record it { own = λ x. join_split (it.own x) i }

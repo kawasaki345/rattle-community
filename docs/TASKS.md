@@ -793,3 +793,33 @@ F94-L · lead owns rattle/reference/stage0/group-ends.sh and docs/REGRESSION_TES
 F94-H · host owns tests/bootstrap_cuts.sh. Exercise both planners with a missing registration for a completed module, duplicate registration, intact rerun and raw-only recovery. F94-B · bench inspects the module lifecycle, performance and alternatives read-only. F94-M · metrics checks how to measure a recovery against retained files without altering the original run. Keep the active bootstrap and the reference harness isolated. Risk and acceptance review required.
 
 F94 follow-up · lead takes over tests/bootstrap_cuts.sh after the host agent completed the driver reproduction. Check truncated and ambiguous indexes directly, and preserve an existing generated index byte for byte on rejection.
+
+## F95 · Locate memory use in the reference core import
+
+F95-L · lead owns an isolated experiment with the retained F14 core syntax and parts, one AnTT thread and fixed process limits. Compare checking, forcing a small projection and computing the complete import. Validate full output against the retained result. F95-B · bench inspects the resolution and restoration stages read-only. F95-N · native examines allocation and normal form printing in the local AnTT sources read-only. A projection is a diagnostic control only. Neither it nor a cache hit can replace the checked full import. Do not compete with another large import or change production defaults.
+
+## F96 · Measure reuse of the scope for empty imports
+
+F96-L · lead owns a private candidate for rattle/reference/src/Names/Imports.antt and audit evidence. Check whether a named or self import that supplied no bindings can safely use the whole previous scope. Keep all import rounds, ordering, checks, error paths and globs. Compare checked complete output and resource use on F95 inputs before deciding on production use. F96-B · bench independently examines equivalence and edge cases. F96-N · native examines measurement of the output phase and safe alternatives. F96-H · host identifies low-cost regression controls for chained empty imports. All three work read-only. Keep F82 and F92 isolated.
+
+
+## F97 · Bound memory when materializing a large name table
+
+F97-L · lead owns a private experiment on F95 inputs, two checked normal forms and their exact reconstruction. Split the root of Named.own, keep failures, indexes and count intact and distinguish empty from a branch with no root items. Measure the cost under the original process limit, then test 3072 MiB and compare full import and finish results to F14. F97-N · native owns a standalone AnTT lemma in scratch for the trie split and join identity. F97-M · metrics independently analyzes how to verify peak and attribution using replay logs. F97-B · bench checks restart and failure behavior read-only. No production changes until checked. No changes to the AnTT kernel or its checks.
+
+
+## F98 · Test an opt-in split of large Named evaluations
+
+F98-L · lead owns rattle/bootstrap.sh, reference/stage0/{stage0.sh,group-ends.sh,split-names.sh} under rattle, the F97 trie definitions and proof under stage0/src, docs and native replay. Keep the default path, the existing 400000-byte threshold and the normal check_evaluation gate. Require two checked Named values for both import and finish, retaining failures and counts. Recombine with AnTT and validate the result before use. Keep private until the control, reconstruction, native checks and review justify adoption.
+
+F98-H · host owns only tests/bootstrap_names.sh. Exercise the opt-in path, refusal of either half and recovery, counts, invalid options and the default threshold. F98-B · bench inspects integration and cache constraints read-only. F98-N · native checks the proposed proof boundary independently read-only. Exclude changes from F92 and both active builds. Require separate risk and acceptance reviews.
+
+
+F98-B follow-up · bench takes ownership of tests/bootstrap_batches.sh and tests/bootstrap_replay.sh after identifying the missing dependencies of a reconstructed Crate module. Require both halves and their registrations during replay. Cover the legacy and split forms, including missing dependencies.
+
+
+F98-H follow-up · host owns tests/bootstrap_jobs.py, tests/bootstrap_mir_groups.py and the option cleanup in tests/bootstrap_{cuts,omissions,sources}.sh to cover invalid settings before bootstrap cleanup and isolate tests from the caller's opt-in. Lead takes over tests/bootstrap_names.sh for cache mode and failure handling.
+
+## F99 · Avoid caching truncated stage 0 modules
+
+F99-L · lead owns stage0.sh and the affected docs after F98, plus local fault injection. The Translated path already stages stripped data before define. Test a prefix followed by producer failure on the other paths and a same-WORK retry. Preserve successful module bytes and the raw normal form. F99-H · host owns a new tests/bootstrap_render.sh for the actual step with stand-ins. F99-B · bench independently inspects the relevant callers, interruption points and file costs read-only. Keep F98 frozen during its native comparison. No broad cache redesign.

@@ -263,3 +263,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F94 · 2026-12-27 UTC
 
 [MIR cache recovery](../audits/F94.md) restores missing registrations for validated modules before dispatch. A native import that failed on the incomplete index passed after repair. The full retained 2,679-call plan matched twice.
+
+## F95–F98 · 2026-12-27 UTC
+
+The [large name table experiment](../audits/F98.md) reproduced a 3072 MiB refusal in the core import. Splitting its trie reduced the higher of the two normalization peaks by 31.58% in a paired 4608 MiB run, at a 41.57% CPU increase for those calls. The opt-in driver kept each of 74 native calls below 3072 MiB, including the first MIR batch. The separate empty-scope shortcut had no measured benefit. No change to the default schedule.

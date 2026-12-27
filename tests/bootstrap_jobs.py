@@ -44,7 +44,7 @@ class BootstrapJobs(unittest.TestCase):
                         self.root / "bootstrap/image/memory.rs")
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
-                    "RATTLE_BOOTSTRAP_MIR_GROUP",
+                    "RATTLE_BOOTSTRAP_MIR_GROUP", "RATTLE_BOOTSTRAP_SPLIT_NAMES",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
                     "RATTLE_BOOTSTRAP_TRIM_IMAGE", "RATTLE_BOOTSTRAP_SPLIT_ELAB", "RATTLE_BOOTSTRAP_PIECE_GROUP",
                     "RATTLE_BOOTSTRAP_SURVEY_BATCH", "MALLOC_CONF", "room", "JOB_MEMORY", "BATCH", "BATCH_BYTES"):
@@ -232,16 +232,48 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
                     helper.write_text("# present\n")
 
     def test_split_option_before_cleanup(self):
-        marker = self.root / "build/rattle"
-        marker.parent.mkdir()
-        marker.touch()
-        for value in ("", "2", "01", "yes", "-1"):
-            for args in (["bootstrap.sh"], ["reference/stage0/stage0.sh", "--unproved", "list", str(marker)]):
-                result = subprocess.run(["bash", *args], cwd=self.root, capture_output=True,
-                                        env={**self.env, "RATTLE_BOOTSTRAP_SPLIT_MIR": value}, timeout=5)
-                self.assertEqual(result.returncode, 2, (args, value, result.stderr))
-                self.assertIn(b"RATTLE_BOOTSTRAP_SPLIT_MIR must", result.stderr)
-                self.assertTrue(marker.exists())
+        marker = self.root / "build/stage1/old"
+        marker.parent.mkdir(parents=True)
+        output = self.root / "build/rattle"
+        (self.root / "crates").touch()
+        # Stop at the first build action after a successful preflight.
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("\ncrates() { :; }\nbuild_antt() { return 17; }\n")
+        generate = self.root / "reference/mounts/generate.sh"
+        generate.parent.mkdir()
+        generate.write_text("#!/bin/bash\nexit 17\n")
+        generate.chmod(0o755)
+        entries = (["bootstrap.sh"], ["bootstrap.sh", output],
+                   ["reference/stage0/stage0.sh", "--unproved", "crates", output])
+
+        def check(key, value, expected, diagnostic=""):
+            env = {**self.env, "SKIPPED": "", "UNCOMPILED": ""}
+            if value is not None:
+                env[key] = value
+            for args in entries:
+                with self.subTest(args=args, key=key, value=value, diagnostic=diagnostic):
+                    marker.write_text("stage")
+                    output.write_text("installed")
+                    result = subprocess.run(["bash", *args], cwd=self.root, capture_output=True,
+                                            env=env, text=True, timeout=5)
+                    self.assertEqual(result.returncode, expected, result.stderr)
+                    if expected == 2:
+                        self.assertIn(key + diagnostic, result.stderr)
+                        self.assertEqual(marker.read_text(), "stage")
+                        self.assertEqual(output.read_text(), "installed")
+
+        names = "RATTLE_BOOTSTRAP_SPLIT_NAMES"
+        helper = self.root / "reference/stage0/split-names.sh"
+        for value in (None, "0"):
+            check(names, value, 17)
+        check(names, "1", 2, " needs")
+        helper.touch()
+        check(names, "1", 2, " needs")
+        helper.write_text("# present\n")
+        check(names, "1", 17)
+        for value in ("", "2", "01", "yes", "-1", "1 "):
+            check("RATTLE_BOOTSTRAP_SPLIT_MIR", value, 2, " must")
+            check(names, value, 2, " must")
 
     def test_split_order_and_failure(self):
         script = """

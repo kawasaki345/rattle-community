@@ -35,8 +35,10 @@ if [[ -v RATTLE_BOOTSTRAP_SPLIT_ELAB && $RATTLE_BOOTSTRAP_SPLIT_ELAB != 1 ]]; th
 fi
 prepare_jobs
 if [[ -z $given ]]; then source bootstrap/assembly-limits.sh; fi
-if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR || ( -z $given && -v RATTLE_BOOTSTRAP_MIR_GROUP ) ]]; then
+if [[ -v RATTLE_BOOTSTRAP_SPLIT_MIR || -v RATTLE_BOOTSTRAP_SPLIT_NAMES ||
+      ( -z $given && -v RATTLE_BOOTSTRAP_MIR_GROUP ) ]]; then
   source reference/stage0/group-ends.sh
+  check_split_names reference/stage0
   if [[ -z $given ]]; then check_mir_group reference/stage0; fi
 fi
 crates compiler/cli/bootstrap > /dev/null

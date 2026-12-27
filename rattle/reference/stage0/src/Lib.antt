@@ -1,8 +1,10 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Modified by Rattle Community to evaluate batch boundaries by crate group.
+-- Modified by Rattle Community for grouped batch boundaries and optional table splitting.
 
 -- The steps of `stage0.sh`. Each runs in a process of its own, and prints a value for later ones.
+
+pub mod Split
 
 from Rattle.syntax.specs.Ast use Ast
 from RattleLanguage.Limits use CompilationConfig

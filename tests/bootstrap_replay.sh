@@ -41,6 +41,14 @@ if [[ $fault == "$call" ]]; then exit 3; fi
 cache=$ANTT_CACHE_DIR/lib.oantt
 if [[ $action == check ]]; then
   [[ ! -e $cache ]]
+  cmp "$RATTLE_ROOT/build/stage1/bootstrap.work/src/Crate_lib1.antt" src/Crate_lib1.antt
+  if [[ -s src/Crate_lib1.antt ]]; then
+    for half in LeftCrate_lib1 RightCrate_lib1; do
+      cmp "$RATTLE_ROOT/build/stage1/bootstrap.work/src/$half.antt" "src/$half.antt"
+      [[ $(grep -Fxc "pub mod $half" src/Lib.antt) = 1 ]]
+    done
+  fi
+  [[ ! -e src/LeftCrate_lib2.antt && ! -e src/RightCrate_lib2.antt ]]
   echo seed > "$cache"
   if [[ $fault == empty ]]; then : > "$cache"; fi
   exit 0
@@ -130,4 +138,34 @@ invalid --process-memory 4GiB --process-memory 4GiB
 for cap in '' 0MiB 0GiB 01MiB -1GiB +1GiB 1.5GiB 1024 1KiB 4GB 4gib '4 GiB'; do
   invalid --process-memory "$cap"
 done
+
+# A failed import scan must stop before prewarming, even for a normal crate.
+(
+  grep() {
+    if [[ ${!#} = src/Crate_lib1.antt ]]; then return 2; fi
+    command grep "$@"
+  }
+  export -f grep
+  rejected ok 0
+)
+
+# Only a joined crate imports its halves. Ignore unrelated retained files.
+cat > "$original/src/Crate_lib1.antt" <<'ANTT'
+from Build.LeftCrate_lib1 use value as LeftCrate_lib1
+from Build.RightCrate_lib1 use value as RightCrate_lib1
+value = join_table LeftCrate_lib1 RightCrate_lib1
+ANTT
+touch "$original"/src/{Left,Right}Crate_lib2.antt
+echo left > "$original/src/LeftCrate_lib1.antt"
+echo right > "$original/src/RightCrate_lib1.antt"
+accepted both none
+rm "$original/src/RightCrate_lib1.antt"
+rejected ok 0
+echo right > "$original/src/RightCrate_lib1.antt"
+rm "$original/src/LeftCrate_lib1.antt"
+rejected ok 0
+echo left > "$original/src/LeftCrate_lib1.antt"
+sed -i '/^from Build.Right/d' "$original/src/Crate_lib1.antt"
+rejected ok 0
+
 echo "Planner selection, process limits, cache isolation and failure handling passed."

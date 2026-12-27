@@ -302,3 +302,7 @@ Base 1dc415a81, upstream 3237c1496. Both preceding community workflows and the n
 ## F94 handoff · 2026-12-27 UTC
 
 Base 30bb4e1be, upstream 3237c1496. Both preceding workflows passed. Run `bash tests/bootstrap_cuts.sh` and `python3 -B tests/bootstrap_mir_groups.py`. The clean source run and the separate reference suite use earlier planners. The latter hit a 3 GiB process cap importing core. Its new attempt uses an isolated persistent work directory and more room for large name jobs. No proof exchange change.
+
+## F95–F98 handoff · 2026-12-27 UTC
+
+Base 862bd02a1. Use `bash tests/bootstrap_names.sh`, `bash tests/bootstrap_replay.sh` and `python3 -B tests/bootstrap_jobs.py` from the repository root. See [F98](../audits/F98.md) for the Linux check and controlled stop. The join proof is in rattle/reference/stage0/src/Split.antt. Keep the same inputs and mode on restart. The isolated core replay does not establish a machine memory floor. The independent F82 bootstrap and F92 reference suite do not include these changes. F89 awaits the full bootstrap. Next reproduce the original rendering failure before a same-directory retry. Proof Lab exchange is unchanged.

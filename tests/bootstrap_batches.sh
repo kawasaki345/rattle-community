@@ -76,6 +76,23 @@ PY
 for module in "${crates[@]}" Every; do
   cp "$original/src/$module.antt" src/
   echo "pub mod $module" >> src/Lib.antt
+  [[ $module = Crate_* ]] || continue
+  # A split crate joins two self-contained modules. Follow its imports
+  # rather than picking up unrelated files left in the work directory.
+  left="from Build.Left$module use value as Left$module"
+  right="from Build.Right$module use value as Right$module"
+  if halves=$(grep -Fx -e "$left" -e "$right" "src/$module.antt"); then
+    if [[ $halves != "$left"$'\n'"$right" && $halves != "$right"$'\n'"$left" ]]; then
+      echo "error: expected both split imports for $module" >&2
+      exit 1
+    fi
+    for half in "Left$module" "Right$module"; do
+      cp "$original/src/$half.antt" src/
+      echo "pub mod $half" >> src/Lib.antt
+    done
+  elif [[ $? != 1 ]]; then
+    exit 1
+  fi
 done
 
 # Warm the named imports once, outside the timed calls. Neither planner can
