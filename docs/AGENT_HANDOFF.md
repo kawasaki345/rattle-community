@@ -226,3 +226,7 @@ On ab7e98b0e plus F52 compare `python3 -I -B app/bootstrap_resources.py --refere
 ## F53 handoff · 2026-12-27 UTC
 
 From c2fdcf4dc plus F53 run `python3 -B tests/bootstrap_recheck.py -v`. Listing shares the automatic sizing helper. For verdict rechecks retain both kernels where required by the recheck guide. F14 and the private Proof Lab boundary remain unchanged.
+
+## F50 handoff · 2026-12-27 UTC
+
+On e0fccc00f plus F50 run `bash tests/native_fragments.sh`, `bash tests/native_bindings.sh` and `python3 -B -m unittest discover -s tests -p native_rattle.py -v`. WSL passed all three after the five local files were backed up and replaced together. The older edition policy and reference matcher remain unchanged. No Proof Lab data was exchanged.

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community for explicit expr_2021 fragments.
 
 //! Matches a call against a rule. It follows every way through the rule at once, and never backtracks.
 
@@ -108,7 +109,9 @@ pub(crate) fn match_rule<'a>(
                 }
                 Step::Variable(variable) => {
                     let fragment = called.fragment_of(variable);
-                    if let Some(end) = fragment_end(fragment, arguments, token, fuel)? {
+                    if let Some(end) =
+                        fragment_end(fragment, variable.is_expr_2021, arguments, token, fuel)?
+                    {
                         claims.push((way, Claim::Take(variable, end)));
                     }
                 }

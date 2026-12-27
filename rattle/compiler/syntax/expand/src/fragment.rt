@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community for expr_2021, adapted from Open Rattle #1572.
 
 //! Finds where a fragment such as `$x:expr` ends, mostly by asking the parser.
 
@@ -179,6 +180,7 @@ type End = Result<Option<usize>, Error>;
 
 pub(crate) fn fragment_end(
     fragment: Fragment,
+    is_expr_2021: bool,
     arguments: &Arguments<'_>,
     token: Cursor,
     fuel: &mut Fuel,
@@ -186,6 +188,11 @@ pub(crate) fn fragment_end(
     requires { AreRead arguments.now × HasToken arguments.now token }
     ensures { IfOk result (λ end. IfSome end (CanCut arguments.now)) }
 {
+    // Only a token at the start of this fragment can disqualify it.
+    // A forwarded expression arrives as Open(Expr), even if it contains `_`.
+    if is_expr_2021 && matches!(token.kind, Plain(TokenKind::Const | TokenKind::Underscore)) {
+        return Ok(None);
+    }
     if fragment != Stmt {
         return other_end(fragment, arguments, token, fuel);
     }

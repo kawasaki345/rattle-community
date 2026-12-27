@@ -187,3 +187,7 @@ Automatic Stage 1 parallelism now respects visible finite cgroup v2 memory ceili
 ## F53 · 2026-12-27 UTC
 
 Bootstrap and recheck now reject missing or ambiguous roots before the affected invocation. Recheck validates graphs and preserves old listing work on invalid input. [F53](../audits/F53.md) compares real MIR outputs.
+
+## F50 · 2026-12-27 UTC
+
+Adapted explicit expr_2021 macro matching in the main compiler. Both dialects pass the focused cases and the expansion contracts, theorem and typing actions passed. [F50](../audits/F50.md) separates compatibility observations from proof evidence.
