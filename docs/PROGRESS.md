@@ -191,3 +191,7 @@ Bootstrap and recheck now reject missing or ambiguous roots before the affected 
 ## F50 · 2026-12-27 UTC
 
 Adapted explicit expr_2021 macro matching in the main compiler. Both dialects pass the focused cases and the expansion contracts, theorem and typing actions passed. [F50](../audits/F50.md) separates compatibility observations from proof evidence.
+
+## F56 · 2026-12-27 UTC
+
+The demo rechecker can require both kernels for a fresh object of the reviewed candidate. The exchange reply remains unverified. See [F56](../audits/F56.md).

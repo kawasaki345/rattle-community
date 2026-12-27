@@ -99,26 +99,48 @@ class NativeTests(unittest.TestCase):
         _, diagnostics = self.report("missingName", 1)
         self.assertEqual([d["category"] for d in diagnostics], ["scope"])
 
-    def check_demo_reply(self, reply, code, status):
+    def check_demo_reply(self, reply, code, status, core=None):
         before = reply.read_bytes()
         command = [sys.executable, "-B", "-m", "app.recheck_demo",
                    str(reply), "--antt", str(BIN / "antt")]
-        trial = subprocess.run(command, cwd=ROOT, capture_output=True, timeout=150)
+        if core is not None:
+            command.extend(["--antt-core", str(core)])
+        # Even a successful core check must leave the inherited cache alone.
+        self.cache.mkdir(exist_ok=True)
+        sentinel = self.cache / "old.oantt"
+        sentinel.write_bytes(b"unrelated")
+        trial = subprocess.run(
+            command, cwd=ROOT, capture_output=True, timeout=150,
+            env={**os.environ, "ANTT_CACHE_DIR": str(self.cache)},
+        )
+        self.assertEqual(list(self.cache.iterdir()), [sentinel])
+        self.assertEqual(sentinel.read_bytes(), b"unrelated")
         self.assertEqual(reply.read_bytes(), before)
         self.assertEqual((DEMO / "project/src/Lib.antt").read_bytes(), self.template)
         self.assertEqual(trial.returncode, code)
-        self.assertFalse(trial.stderr, "unexpected CLI diagnostics")
+        self.assertEqual(len(trial.stderr), 0, "unexpected CLI diagnostics")
         expected = json.dumps({"demo_status": status}).encode() + b"\n"
         self.assertTrue(trial.stdout == expected, f"expected only the {status} status")
 
-    def test_local_recheck_cli(self):
+    def check_demo_terms(self, success, core=None):
         example = DEMO / "result.json"
-        self.check_demo_reply(example, 0, "demo_checked")
+        self.assertEqual(self.solution, "flag")
+        with self.subTest(term="flag"):
+            self.check_demo_reply(example, 0, success, core)
         response = json.loads(example.read_bytes())
         reply = self.project / "reply.json"
-        for term, code, status in (("fallback", 0, "demo_checked"),
+        for term, code, status in (("fallback", 0, success),
                                    ("missingName", 1, "refused"),
                                    ("Type 0", 1, "refused")):
             with self.subTest(term=term):
                 reply.write_text(json.dumps({**response, "candidate_proof": term}), encoding="utf-8")
-                self.check_demo_reply(reply, code, status)
+                self.check_demo_reply(reply, code, status, core)
+
+    def test_local_recheck_cli(self):
+        self.check_demo_terms("demo_checked")
+
+    def test_local_recheck_cli_both_kernels(self):
+        self.check_demo_terms("demo_checked_both", BIN / "antt-core")
+
+    def test_local_recheck_cli_missing_core(self):
+        self.check_demo_reply(DEMO / "result.json", 2, "unverified", self.project / "missing-core")

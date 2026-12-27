@@ -230,3 +230,7 @@ From c2fdcf4dc plus F53 run `python3 -B tests/bootstrap_recheck.py -v`. Listing 
 ## F50 handoff · 2026-12-27 UTC
 
 On e0fccc00f plus F50 run `bash tests/native_fragments.sh`, `bash tests/native_bindings.sh` and `python3 -B -m unittest discover -s tests -p native_rattle.py -v`. WSL passed all three after the five local files were backed up and replaced together. The older edition policy and reference matcher remain unchanged. No Proof Lab data was exchanged.
+
+## F56 handoff · 2026-12-27 UTC
+
+On aeb791e8a plus F56 run `python3 -B -m app.recheck_demo integration/examples/result.json --antt /path/to/antt --antt-core /path/to/antt-core`. Keep default and dual-kernel evidence distinct. Synthetic exchange only. No private memory or external model call is involved.

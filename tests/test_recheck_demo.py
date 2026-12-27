@@ -4,9 +4,24 @@ import io
 import json
 import subprocess
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from app import recheck_demo as demo
+
+
+# Output of antt-core --kernel both --show flagdemo.chooseFlag objects.
+CORE_OK = """kernel: new
+"objects": 1 module checked; not checked: 0 files with statements alone, 0 second files with the same items; not read: 0 other files
+kernel: proved
+"objects": 1 module checked; not checked: 0 files with statements alone, 0 second files with the same items; not read: 0 other files
+checked: 3 items
+native extensions enabled: none; items that took an answer from native code: 0
+
+"flagdemo.chooseFlag" : (Item : Type 0) \u2192 Item \u2192 Item \u2192 Item
+-- it rests on 2 other items; items that took an answer from native code: 0; axioms: none
+passed
+""".encode()
 
 
 def report(status):
@@ -36,7 +51,10 @@ def report(status):
 
 class DemoTests(unittest.TestCase):
     def run_demo(self, exits=(0, 1), reply="result.json", *, candidate=None, control=None,
-                 report_exits=None):
+                 report_exits=None, both=False, artifact=b"demo object", build_exit=0,
+                 core_exit=0, core_stdout=CORE_OK, core_stderr=b"", mutate=None):
+        self.extra = []
+        private_paths = []
         calls = []
         self.report_roots = []
         template = demo.DEMO / "project/src/Lib.antt"
@@ -44,7 +62,49 @@ class DemoTests(unittest.TestCase):
 
         def fake(command, *, cwd, timeout, stdout, **kwargs):
             self.assertGreater(timeout, 0)
-            source = (cwd / "src/Lib.antt").read_bytes()
+            path = cwd / "src/Lib.antt"
+            self.assertTrue(path.is_file())
+            source = path.read_bytes()
+            if command[1] == "--kernel":
+                self.assertEqual(self.extra, ["build"])
+                self.extra.append("core")
+                self.assertEqual(Path(command[0]), Path(demo.__file__).resolve())
+                self.assertEqual(command[1:], ["--kernel", "both", "--show", "flagdemo.chooseFlag", "objects"])
+                self.assertEqual((stdout, kwargs["stderr"]), (subprocess.PIPE, subprocess.PIPE))
+                self.assertEqual(cwd, private_paths[0])
+                self.assertEqual(source, calls[0][1])
+                objects = cwd / "objects"
+                self.assertTrue(objects.is_dir())
+                self.assertEqual(list(objects.iterdir()), [objects / "flagdemo.oantt"])
+                self.assertEqual((objects / "flagdemo.oantt").read_bytes(), artifact)
+                if mutate == "core":
+                    path.write_bytes(b"changed")
+                return subprocess.CompletedProcess(command, core_exit, core_stdout, core_stderr)
+            self.assertEqual(Path(command[0]), Path(__file__).resolve())
+            if command[1:] == ["check", "src"]:
+                self.assertTrue(both)
+                self.assertEqual(self.extra, [])
+                self.extra.append("build")
+                self.assertEqual(len(calls), 2)
+                self.assertEqual(self.report_roots, [root for root, _ in calls])
+                self.assertNotIn(cwd, self.report_roots)
+                self.assertEqual(source, before.replace(b"{{PROOF}}", b"(flag)"))
+                self.assertEqual(json.loads((cwd / "antt-project.json").read_bytes()), {"name": "flagdemo"})
+                cache = Path(kwargs["env"]["ANTT_CACHE_DIR"])
+                self.assertTrue(cache.is_absolute())
+                self.assertIn(cwd.resolve(), cache.resolve().parents)
+                cache.mkdir(parents=True, exist_ok=True)
+                self.assertEqual(list(cache.iterdir()), [])
+                private_paths.extend([cwd, cache])
+                records = cache / "records"
+                records.mkdir()
+                (records / "flagdemo.decls.oantt").write_bytes(b"declarations only")
+                if artifact is not None:
+                    (cache / "flagdemo.oantt").write_bytes(artifact)
+                if mutate == "build":
+                    path.write_bytes(b"changed")
+                return subprocess.CompletedProcess(command, build_exit)
+            self.assertEqual(self.extra, [])
             if command[1] == "check":
                 self.assertEqual(command[1:], ["check", "--no-cache", "src"])
                 status = exits[len(calls)]
@@ -69,7 +129,11 @@ class DemoTests(unittest.TestCase):
         out, err = io.StringIO(), io.StringIO()
         with (patch.object(subprocess, "run", fake), contextlib.redirect_stdout(out),
               contextlib.redirect_stderr(err)):
-            code = demo.main([str(demo.DEMO / reply), "--antt", __file__])
+            args = [str(demo.DEMO / reply), "--antt", __file__]
+            if both:
+                args.extend(["--antt-core", demo.__file__])
+            code = demo.main(args)
+        self.assertTrue(all(not path.exists() for path in private_paths))
         self.assertEqual(template.read_bytes(), before)
         self.assertTrue(all(not path.exists() for path, _ in calls))
         self.assertEqual(err.getvalue(), "")
@@ -87,6 +151,45 @@ class DemoTests(unittest.TestCase):
         source = (demo.DEMO / "project/src/Lib.antt").read_bytes()
         self.assertEqual([content for _, content in calls],
                          [source.replace(b"{{PROOF}}", x) for x in (b"(flag)", b"(?)")])
+
+    def test_both_kernels_use_only_the_fresh_candidate_object(self):
+        self.assertEqual(self.run_demo(both=True)[:2], (0, "demo_checked_both"))
+        self.assertEqual(self.extra, ["build", "core"])
+
+    def test_both_kernels_require_candidate_and_control_first(self):
+        for options, expected in (
+            ({"reply": "proposal.json"}, (2, "unverified")),
+            ({"exits": [1]}, (1, "refused")),
+            ({"exits": [3]}, (2, "checker_error")),
+            ({"exits": [0, 3]}, (2, "control_failed")),
+            ({"control": report("rejected")}, (2, "unverified")),
+        ):
+            with self.subTest(expected=expected):
+                self.assertEqual(self.run_demo(both=True, **options)[:2], expected)
+                self.assertEqual(self.extra, [])
+
+    def test_no_core_call_without_a_valid_build(self):
+        for options in ({"artifact": None}, {"artifact": b""}, {"build_exit": 1}, {"mutate": "build"}):
+            with self.subTest(options=options):
+                self.assertEqual(self.run_demo(both=True, **options)[:2], (2, "unverified"))
+                self.assertEqual(self.extra, ["build"])
+
+    def test_both_kernels_require_consistent_evidence(self):
+        lines = CORE_OK.splitlines(keepends=True)
+        for options in (
+            {"core_exit": 1}, {"mutate": "core"}, {"core_stderr": b"conflicting verdict"},
+            {"core_stdout": b""}, {"core_stdout": b"".join(lines[2:])},
+            {"core_stdout": b"".join(lines[:2] + lines[4:])},
+            {"core_stdout": CORE_OK.replace(lines[7], b"")},
+            {"core_stdout": CORE_OK.replace(b"flagdemo.chooseFlag", b"flagdemo.other")},
+            {"core_stdout": CORE_OK.replace(b"axioms: none", b"axioms: unsafe")},
+            {"core_stdout": CORE_OK.replace(b"1 module checked", b"0 modules checked", 1)},
+            {"core_stdout": CORE_OK.removesuffix(b"passed\n")},
+            {"core_stdout": CORE_OK + b"failed\n"},
+        ):
+            with self.subTest(options=options):
+                self.assertEqual(self.run_demo(both=True, **options)[:2], (2, "unverified"))
+                self.assertEqual(self.extra, ["build", "core"])
 
     def test_no_verdict_on_unexpected_exit_or_timeout(self):
         for exits in ([0, 0], [0, 2], [0, 3], [3], [-1], ["timeout"], [0, "timeout"]):

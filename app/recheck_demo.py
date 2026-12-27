@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import tempfile
 from pathlib import Path
@@ -12,6 +13,22 @@ from integration.adapters.exchange import review
 ROOT = Path(__file__).resolve().parents[1]
 DEMO = ROOT / "integration/examples"
 _DEMO_TRUST = {"assumed", "clean", "native_extensions", "on_trust", "on_trust_elsewhere"}
+_PROJECT = b'{"name":"flagdemo"}\n'
+# The pinned core CLI has no JSON mode. Require its complete clean transcript
+# for this single module. A changed format needs a fresh review.
+_MODULE = ('"objects": 1 module checked; not checked: 0 files with statements alone, '
+           '0 second files with the same items; not read: 0 other files')
+_BOTH = f"""kernel: new
+{_MODULE}
+kernel: proved
+{_MODULE}
+checked: 3 items
+native extensions enabled: none; items that took an answer from native code: 0
+
+"flagdemo.chooseFlag" : (Item : Type 0) → Item → Item → Item
+-- it rests on 2 other items; items that took an answer from native code: 0; axioms: none
+passed
+""".encode("utf-8")
 
 
 def _count(value, expected):
@@ -67,16 +84,20 @@ def _verify_report(report, exit_code, control):
         raise ValueError("unexpected rejection")
 
 
+def _project(root, template, term):
+    # Only the standalone demo is supported. Never load mounts from a reply.
+    (root / "src").mkdir()
+    (root / "antt-project.json").write_bytes(_PROJECT)
+    source = root / "src/Lib.antt"
+    data = template.replace(b"{{PROOF}}", b"(" + term.encode("ascii") + b")")
+    source.write_bytes(data)
+    return source, data
+
+
 def check(binary, template, term):
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        src = root / "src"
-        src.mkdir()
-        # Only the standalone demo is supported. Never load mounts from a reply.
-        (root / "antt-project.json").write_text('{"name":"flagdemo"}\n', encoding="utf-8")
-        source = src / "Lib.antt"
-        data = template.replace(b"{{PROOF}}", b"(" + term.encode("ascii") + b")")
-        source.write_bytes(data)
+        source, data = _project(root, template, term)
         run = subprocess.run(
             [str(binary), "check", "--no-cache", "src"], cwd=root, timeout=60,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
@@ -97,7 +118,42 @@ def check(binary, template, term):
         return run.returncode
 
 
-def recheck(reply, binary):
+def _check_both(binary, core, template, term):
+    # The no-cache checks produce no object. Generate one again from the
+    # reviewed term, without reading from the caller's cache.
+    with tempfile.TemporaryDirectory() as tmp:
+        root = Path(tmp).resolve()
+        source, data = _project(root, template, term)
+        cache = root / "cache"
+        env = {**os.environ, "ANTT_CACHE_DIR": str(cache)}
+        built = subprocess.run(
+            [str(binary), "check", "src"], cwd=root, env=env, timeout=60,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+        obj = cache / "flagdemo.oantt"
+        if (built.returncode != 0 or cache.is_symlink() or obj.is_symlink()
+                or not obj.is_file() or not obj.stat().st_size
+                or source.read_bytes() != data or (root / "antt-project.json").read_bytes() != _PROJECT):
+            raise ValueError("missing or inconsistent demo object")
+
+        # Exclude the separate declaration records and local cache metadata.
+        objects = root / "objects"
+        objects.mkdir()
+        module = objects / obj.name
+        content = obj.read_bytes()
+        module.write_bytes(content)
+        checked = subprocess.run(
+            [str(core), "--kernel", "both", "--show", "flagdemo.chooseFlag", "objects"],
+            cwd=root, env=env, timeout=60, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+        )
+        if (checked.returncode != 0 or checked.stderr != b"" or checked.stdout != _BOTH
+                or source.read_bytes() != data or (root / "antt-project.json").read_bytes() != _PROJECT
+                or module.is_symlink() or module.read_bytes() != content):
+            raise ValueError("inconsistent dual-kernel result")
+
+
+def recheck(reply, binary, core=None):
     response = review(DEMO / "task.json", reply)
     template = (DEMO / "project/src/Lib.antt").read_bytes()
     region = response["task"]["allowed_edit_region"]
@@ -111,6 +167,9 @@ def recheck(reply, binary):
         return "checker_error", 2
     if check(binary, template, "?") != 1:
         return "control_failed", 2
+    if core is not None:
+        _check_both(binary, core.resolve(strict=True), template, response["candidate_proof"])
+        return "demo_checked_both", 0
     return "demo_checked", 0
 
 
@@ -119,9 +178,11 @@ def main(argv=None):
     parser.add_argument("reply", type=Path)
     parser.add_argument("--antt", type=Path, default=ROOT / "antt/target/release/antt",
                         help="trusted local AnTT executable")
+    parser.add_argument("--antt-core", type=Path,
+                        help="also require both kernels of this trusted local antt-core")
     args = parser.parse_args(argv)
     try:
-        status, code = recheck(args.reply, args.antt)
+        status, code = recheck(args.reply, args.antt, args.antt_core)
     except (ValueError, OSError, RecursionError, OverflowError, subprocess.TimeoutExpired):
         status, code = "unverified", 2
     print(json.dumps({"demo_status": status}))

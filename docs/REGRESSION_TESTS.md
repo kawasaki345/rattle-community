@@ -12,17 +12,27 @@ python -B -m app.recheck_demo integration/examples/result.json
 
 The last command is an optional **native** check for the trusted bundled fixture only. It expects antt/target/release/antt or an explicit `--antt /absolute/path/to/antt`. The task's example pins are synthetic. Check the executable's provenance yourself. For each input, the project check and standalone file report must agree with caching disabled. Exit 0 requires clean kernel admission of `flagdemo.chooseFlag` and a separate rejection of the deliberate hole at line 2, column 29. A confirmed user rejection of a candidate yields 1. Exit 2 means no usable verdict, including missing, malformed or inconsistent evidence. The command does not authenticate tools, edit the response or check arbitrary projects. Never use it to run untrusted code.
 
+For a second check of the accepted demo term, supply a matching trusted core executable.
+
+```sh
+python3 -B -m app.recheck_demo integration/examples/result.json \
+  --antt /absolute/path/to/antt --antt-core /absolute/path/to/antt-core
+```
+
+The optional mode requires both no-cache checks first. It rebuilds the candidate in a third temporary project with a private cache and copies only `flagdemo.oantt` into a separate directory. It calls `antt-core --kernel both --show flagdemo.chooseFlag objects` there from the project root. A successful run returns `demo_checked_both`. Missing objects, failed processes and changes to the expected clean transcript produce exit 2. Keep the executable pair pinned. A new printer format or a different number of kernel items requires review. The protocol reply remains unverified.
+
 ## Linux bootstrap checks
 
 ```sh
 python3 -B tests/bootstrap_graph.py -v
 python3 -B tests/bootstrap_jobs.py -v
 python3 -B antt/tools/par-tests/par_tests.py --cases
+python3 -B tests/bootstrap_recheck.py -v
 bash tests/bootstrap_cuts.sh
 bash tests/bootstrap_replay.sh
 ```
 
-The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The third exercises the upstream test scheduler. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
+The first runs Bash against temporary manifests and the two real compiler dependency graphs. The second checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The third exercises the upstream test scheduler. The fourth checks cache, listing and MIR dispatch with substitutes. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
 
 The checker and static image both need `bootstrap/image/allocator.rs` and
 `bootstrap/image/memory.rs`. Before replacing build outputs the driver checks

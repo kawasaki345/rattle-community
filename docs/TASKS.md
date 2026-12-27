@@ -561,3 +561,25 @@ F52-B · bench owns tests/bootstrap_jobs.py after F51. Test automatic worker sel
 | F53-A · risk and acceptance | Independent review before publication. |
 
 F53-L also registers the recheck test in .github/workflows/community.yml. Tests do not recheck a verdict.
+
+## F54 · Macro fragment diagnostics
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F54-L · lead | Reproduce missing and unsupported fragment names. Improve expansion diagnostics in rattle/compiler/syntax/expand/src without changing successful matching or existing proof obligations. Check the expansion crate and rebuild with a trusted compiler. |
+| F54-D · diagnostics | Read-only trace of the actual diagnostic path and safe location handling. Check public prior art for overlap. |
+| F54-B · bench | Own tests/native_fragments.sh after F50. Test exact messages and no output for missing and unknown fragment names in both file modes and retain all current controls. |
+| F54-A · risk and acceptance | Independent implementation review before publication. |
+
+## F55 · Standalone checker optimizer memory
+
+F55-L · lead. Use the F49 measurement harness to compare the light profile with only antt-elab at opt-level 1. Preserve release overflow checks, the jobserver, locks, source and checker limits. Compare kernel workload and generated sources with F43. Check a real backend proof and representative normal forms before considering a driver option. Local experiment only until reviewed. F55-A · risk and acceptance review the evidence.
+
+## F56 · Recheck the submitted demo term with both kernels
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F56-L · lead | Extend app/recheck_demo.py and the recheck docs. Optional --antt-core requires independent evidence for the accepted term in a fresh private cache after the normal no-cache candidate and hole checks. Keep the public reply unverified and preserve default output. |
+| F56-X · exchange | Own tests/native_antt.py. Exercise the new CLI with two valid terms and two invalid ones, a missing core and a preexisting unrelated cache. Preserve all current cases. |
+| F56-H · host | Own tests/test_recheck_demo.py. Use process doubles for missing artifacts, nonzero checker results, missing or contradictory kernel output, control failure, source mutation and isolation. |
+| F56-A · risk and acceptance | Independent review of trust boundary and evidence before publication. |
