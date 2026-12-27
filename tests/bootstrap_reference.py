@@ -46,6 +46,14 @@ answer = "valid" if mode == "wrong_verdict" and case == "worker" else answers[ca
 print(f'"{answer}"', flush=True)
 with open(os.environ["TRACE"], "a") as log:
     print(case, file=log)
+if mode == "silent":
+    sys.exit(3)
+if mode == "diagnostic" or (mode == "parallel" and case != "serial"):
+    # The final line has no newline.
+    sys.stderr.write(f"{case} failed\n  detail for {case}")
+    sys.exit(17 if case == "other" else 3)
+if mode == "noisy":
+    print(f"checked {case}", file=sys.stderr)
 if mode == case:
     sys.exit(17)
 """
@@ -90,13 +98,43 @@ class BootstrapReference(unittest.TestCase):
             return result, trace.read_text().splitlines()
 
     def test_expected_program_status_and_refusal(self):
-        for mode in ("normal", "unused"):
+        for mode in ("normal", "unused", "noisy"):
             with self.subTest(mode=mode):
                 result, calls = self.run_harness(mode)
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(result.stdout, "0 of 4 cases fail\n")
+                self.assertEqual(result.stderr, "")
                 self.assertEqual(calls[0], "serial")
                 self.assertCountEqual(calls[1:], ["worker", "other"])
+
+    def test_serial_diagnostic(self):
+        prefix = "verdicts/example/a.rt: "
+        for mode in ("diagnostic", "silent"):
+            with self.subTest(mode=mode):
+                result, calls = self.run_harness(mode)
+                self.assertEqual(calls, ["serial"])
+                self.assertEqual(result.returncode, 3)
+                self.assertEqual(result.stdout, "")
+                expected = prefix + "checker exited 3\n"
+                if mode == "diagnostic":
+                    expected += prefix + "serial failed\n" + prefix + "  detail for serial\n"
+                self.assertEqual(result.stderr, expected)
+
+    def test_parallel_diagnostics(self):
+        result, calls = self.run_harness("parallel")
+        self.assertCountEqual(calls, ["serial", "worker", "other"])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, "")
+        # Workers may interleave, but each case must retain its own line order.
+        lines = sorted(result.stderr.splitlines(), key=lambda line: line.partition(":")[0])
+        self.assertEqual(lines, [
+            "verdicts/example/b.rt: checker exited 3",
+            "verdicts/example/b.rt: worker failed",
+            "verdicts/example/b.rt:   detail for worker",
+            "verdicts/example/c.rt: checker exited 17",
+            "verdicts/example/c.rt: other failed",
+            "verdicts/example/c.rt:   detail for other",
+        ])
 
     def test_expected_output_before_failure(self):
         for case in ("serial", "worker", "od"):

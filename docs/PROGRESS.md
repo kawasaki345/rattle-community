@@ -279,3 +279,7 @@ The [seven-crate replay](../audits/F98.md#f101--seven-crates-including-std) repr
 ## F91 and F92 · 2026-12-27 UTC
 
 [Negative literal receivers](../audits/F92.md) now preserve the operand in a leading body substitution before a dot. The original reference normalized the regression to false. The candidate normalized to true and passed the reference and bootstrap proof checks. A resumed Stage 0 run passed 106 programs and 147 verdict cases. The later template positions remain limited.
+
+## F106 · 2026-12-27 UTC
+
+[Reference verdict errors](../audits/F106.md) now include the test path, checker status and diagnostic. An intentional 64 MiB refusal returned 3 and identified the case. A 4608 MiB replay passed 253 cases using the saved F92 program. All six Linux harness tests passed.

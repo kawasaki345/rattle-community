@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to propagate failed reads and verdict checks.
+# Modified by Rattle Community to propagate failed reads and report failed verdict checks.
 
 # Checks each case against its "//=" lines. README.md says how to run this.
 
@@ -61,7 +61,7 @@ done > failures
 
 # judge CASE: takes it through the checks that stage 0 skips too.
 judge() {
-  local name data
+  local name data status line
   name=Case$(md5sum <<< "$1" | cut -c -16)
   data=$(od -An -v -tu1 "$1" | xargs printf '%s, ')
   {
@@ -69,7 +69,17 @@ judge() {
     echo "value = verdict [ $data]"
   } > "work/src/$name.antt"
   echo "pub mod $name" >> work/src/Lib.antt
-  "$ANTT" nf --step-limit 10000000000 --memory-limit 256GiB "work/src/$name.antt" value 2> /dev/null | tr -d '"' | compare "$1"
+  if "$ANTT" nf --step-limit 10000000000 --memory-limit 256GiB "work/src/$name.antt" value > "$name.out" 2> "$name.err"; then
+    tr -d '"' < "$name.out" | compare "$1"
+    rm "$name.out" "$name.err"
+  else
+    status=$?
+    printf '%s: checker exited %d\n' "${1#"$here"/}" "$status" >&2
+    while IFS= read -r line || [[ -n $line ]]; do
+      printf '%s: %s\n' "${1#"$here"/}" "$line" >&2
+    done < "$name.err"
+    return "$status"
+  fi
 }
 export -f compare judge
 

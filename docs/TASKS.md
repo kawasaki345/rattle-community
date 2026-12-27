@@ -857,3 +857,7 @@ F106-L · lead owns rattle/reference/tests/run.sh, docs and integration checks. 
 ## F107 · Optional four-way imports under a 3072 MiB cap
 
 F107-L · lead owns the Stage 0 option, integration, recovery checks and native comparison. F107-N · native owns the reversible four-way definitions and identity in rattle/reference/stage0/src/Split.antt based on F105. F107-H · host owns dedicated shell tests in tests/bootstrap_quarters.sh. F107-M · metrics independently evaluates observed margins and projection costs read-only. F107-B · bench inspects recovery invariants and preflight requirements read-only. Preserve the default and two-way option, metadata, ordinary finish policy, every input and all validations. Require a real std comparison before recommending usage.
+
+## F108 · Measure the cost of repeated indexes in a four-way import
+
+F108-L · lead owns an isolated projection and comparison on the F105 input. Separate the one metadata result from four tree results, retaining rejection checks and counts in each. Require exact imported and finished output. F108-N · native owns the scratch declarations and generic reconstruction proof under work/native/IndexParts.antt only. F108-B · bench reviews scheduling and tradeoffs read-only. F108-M · metrics checks timing and margin comparisons read-only. No production option or proof shortcut in this experiment.

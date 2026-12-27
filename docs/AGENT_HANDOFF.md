@@ -318,3 +318,7 @@ Base 2fec9c5c5. Run `bash tests/bootstrap_search.sh` and `bash tests/bootstrap_c
 ## F91 and F92 handoff · 2026-12-27 UTC
 
 Base 2b836d8e3. Run `bash tests/reference_receivers.sh` with the matching standalone AnTT. The fixture, CLI controls, dependency checks and earlier resumed suite are recorded in [F92](../audits/F92.md). A first verdict exited 3 without diagnostics. F106 is testing the error path. F107 is replaying the seven-crate prefix on the pre-F92 inputs. F82 continues independently on f2fa3e0ec. Proof Lab exchange is unchanged.
+
+## F106 handoff · 2026-12-27 UTC
+
+Base 8ad9be335. Run `python3 -B tests/bootstrap_reference.py`. The new stderr path in rattle/reference/tests/run.sh retains serial statuses and worker context. The first F92 refusal remains unexplained. F107 reproduced a 3072 MiB refusal in the integrated four-way import. F108 measures the effect of storing the indexes separately. F82 continues independently. No Proof Lab changes.
