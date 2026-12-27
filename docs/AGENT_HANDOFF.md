@@ -234,3 +234,7 @@ On e0fccc00f plus F50 run `bash tests/native_fragments.sh`, `bash tests/native_b
 ## F56 handoff · 2026-12-27 UTC
 
 On aeb791e8a plus F56 run `python3 -B -m app.recheck_demo integration/examples/result.json --antt /path/to/antt --antt-core /path/to/antt-core`. Keep default and dual-kernel evidence distinct. Synthetic exchange only. No private memory or external model call is involved.
+
+## F54 handoff · 2026-12-27 UTC
+
+The reviewed changes affect expand/src/{lib,rules,token}.rt and tests/native_fragments.sh. Run `bash tests/native_fragments.sh` from the checkout with a matching build. The installed compiler and four matching interfaces were backed up and replaced locally. Error locations still point to the macro definition. Check the span mapping before making a finer location change. F14 runs an older tree. Proof Lab files and verification boundaries are unchanged.

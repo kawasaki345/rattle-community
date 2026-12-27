@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to distinguish fragment specifier errors.
 
 //! Expands `macro_rules!` and `cfg`. This crate is proved safe. It has no spec but
 //! `SavedToken`'s format, and is tested on programs.
@@ -57,6 +58,8 @@ pub use writers::{Writers, taken_out};
 pub enum Error {
     UnknownMacro,
     MalformedRules,
+    MissingFragment,
+    UnknownFragment,
     UnbalancedBrackets,
     /// Going on could misread the tokens.
     UnsupportedInput,
@@ -96,6 +99,9 @@ impl Error {
         match self {
             Error::UnknownMacro => "no macro with this name is in scope",
             Error::MalformedRules => "these rules are malformed, or have an unsupported fragment",
+            Error::MissingFragment =>
+                "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
+            Error::UnknownFragment => "unknown macro fragment specifier after `:`",
             Error::UnbalancedBrackets => "a macro's brackets have to match",
             Error::UnsupportedInput => "a macro can't handle these tokens yet",
             Error::NoRuleMatches => "no rule of the macro matches these arguments",

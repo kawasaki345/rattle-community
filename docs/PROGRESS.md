@@ -195,3 +195,7 @@ Adapted explicit expr_2021 macro matching in the main compiler. Both dialects pa
 ## F56 · 2026-12-27 UTC
 
 The demo rechecker can require both kernels for a fresh object of the reviewed candidate. The exchange reply remains unverified. See [F56](../audits/F56.md).
+
+## F54 · 2026-12-27 UTC
+
+The main compiler now distinguishes missing and unknown macro fragment specifiers. F50 failed 10 of 48 cases on wording. All 48 now pass. The three existing expansion checks passed and 839 files matched on repeated optimized builds. See [F54](../audits/F54.md) for the comparison, limits and test commands.

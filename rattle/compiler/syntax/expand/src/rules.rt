@@ -347,11 +347,11 @@ impl Rule {
                 });
                 (group, index) = (repetition.group, repetition.group.open + 1);
             } else if tokens.is(index + 2, Colon) && self.variable(tokens, index + 1).is_none() {
-                let specifier = tokens.spelling(index + 3);
+                let specifier = tokens.get(index + 3).ok_or(Error::MissingFragment)?;
                 let variable = Variable {
                     name: index + 1,
                     fragment: fragment_named(specifier)?,
-                    is_expr_2021: specifier == "expr_2021",
+                    is_expr_2021: specifier.spelling() == "expr_2021",
                 };
                 self.program.push(Step::Variable(variable));
                 self.variables.push(variable);

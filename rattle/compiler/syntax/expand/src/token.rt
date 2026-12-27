@@ -446,8 +446,8 @@ pub(crate) fn starts_word(byte: u8) -> bool {
     byte.is_ascii_alphabetic() || byte == b'_'
 }
 
-pub(crate) fn fragment_named(name: &str) -> Result<Fragment, Error> {
-    Ok(match name {
+pub(crate) fn fragment_named(specifier: &Token) -> Result<Fragment, Error> {
+    Ok(match specifier.spelling() {
         "block" => Fragment::Block,
         "expr" | "expr_2021" => Fragment::Expr,
         "ident" => Fragment::Ident,
@@ -462,6 +462,8 @@ pub(crate) fn fragment_named(name: &str) -> Result<Fragment, Error> {
         "tt" => Fragment::Tt,
         "ty" => Fragment::Ty,
         "vis" => Fragment::Vis,
-        _ => return Err(Error::MalformedRules),
+        _ if specifier.kind() == Kind::Plain(TokenKind::Identifier) =>
+            return Err(Error::UnknownFragment),
+        _ => return Err(Error::MissingFragment),
     })
 }

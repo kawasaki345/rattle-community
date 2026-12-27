@@ -76,6 +76,13 @@ for kind in hole const; do
     'no rule of the macro matches these arguments' "pick!($input)"
 done
 check typo 'macro_rules! pick { ($x:expr_2022) => { 7u8 }; } fn probe() -> u8 { pick!(1) }' \
+  'unknown macro fragment specifier after `:`' pick
+missing='expected a macro fragment specifier after `:`, such as `expr` or `ty`'
+check missing 'macro_rules! pick { ($x:) => { 7u8 }; } fn probe() -> u8 { pick!(1) }' "$missing" pick
+check separator 'macro_rules! pick { ($x:, $y:expr) => { 7u8 }; } fn probe() -> u8 { pick!(1, 2) }' "$missing" pick
+check square 'macro_rules! pick { [$x:] => { 7u8 }; } fn probe() -> u8 { pick!(1) }' "$missing" pick
+check nested_missing 'macro_rules! pick { ($($($x:),+);+) => { 7u8 }; } fn probe() -> u8 { pick!(1) }' "$missing" pick
+check broken_rule 'macro_rules! pick { ($x:expr) = { 7u8 }; } fn probe() -> u8 { pick!(1) }' \
   'these rules are malformed, or have an unsupported fragment' pick
 
 if ((failed)); then
