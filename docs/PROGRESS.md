@@ -239,3 +239,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F85 and F86 · 2026-12-27 UTC
 
 [Reference assembly and scheduling](../audits/F85.md) stops after failed item checks and explicit static list reads. Replaying the F14 layout reproduced 828 files. With an 8 GiB job budget, the automatic count fell from two to one on the 12 GiB builder. WSL passed 131 host and 48 integration tests in the working tree including pending diagnostics. Windows ran the same suites with 11 and one skipped respectively.
+
+## F69 · 2026-12-27 UTC
+
+[Proof terms](../audits/F69.md) passed the full Bazel target on the retained F12 compiler and its inputs with one thread per proof action. The theorem and typing actions ran in the sandbox. The theorem matched the prior direct replay. No cgroup OOM event was recorded. The compiler verdict remains separate.

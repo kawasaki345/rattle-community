@@ -747,3 +747,7 @@ F69 evidence follow-up · lead owns docs/TECHNICAL_DEBT.md and audits/F69.md for
 ## F86 · Budget automatic reference jobs for larger workers
 
 F86-L · lead owns rattle/bootstrap/steps.sh, app/bootstrap_resources.py and docs/REGRESSION_TESTS.md after reproducing automatic selection with JOB_MEMORY above 4 GiB. F86-H · host owns tests/bootstrap_jobs.py. F86-M · metrics owns tests/test_bootstrap_resources.py. Test a larger budget against host and cgroup limits, preserve automatic defaults, explicit JOBS, job ceilings, the standalone fallback and smaller budgets. F86-B · bench independently checks the retry arithmetic and configuration compatibility read-only. No changes to the checker, retry process sizes, Cargo or theorem settings. Review with risk and acceptance.
+
+## F87 · Measure the cost of repeated reference MIR imports
+
+F87-L · lead owns a local replay on retained F14 translations. Compare normalizing consecutive ranges separately and in one AnTT call with the same Seen module. Include skipped entries and large outputs. Preserve the original results and cache, count processes and record time and peak RSS. F87-B · bench assesses comparison methods and sample selection read-only. F87-H · host checks existing SOURCE_BYTES behavior, import and cache restrictions read-only. No production changes, no concurrent high-memory replay and no claim about the full source build from a pilot.

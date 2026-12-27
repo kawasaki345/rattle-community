@@ -278,3 +278,7 @@ Base f2fa3e0ec, upstream 3237c1496. Both preceding community workflows passed. U
 ## F85 and F86 handoff · 2026-12-27 UTC
 
 Base 61479c0ea, upstream 3237c1496. Both F84 workflows passed. Run `python3 -B tests/bootstrap_survey.py`, `python3 -B tests/bootstrap_jobs.py` and `python3 -I -B app/bootstrap_resources.py --reference-ceiling --worker-gib 8` on Linux. Current proof and image controls use isolated earlier trees. The queued source build uses explicit jobs. None validates a fresh run of this automatic selection. Proof exchange stays unchanged.
+
+## F69 handoff · 2026-12-27 UTC
+
+Base 222b5e6aa, upstream 3237c1496. Both preceding workflows passed. Reproduce with the exact inputs and [Bazel commands](../audits/F69.md#inputs-and-commands), including `--define rattle_proof_threads=1` and `--jobs=1`. The result covers the tested target. Continue the independent reference MIR pilot, then the fresh image and downstream proof controls. Proof exchange is unchanged.
