@@ -16,6 +16,9 @@ _SYNTAX = {
     "expected `}`",
     "no token starts with this character",
     "a source file can't hold this character",
+    # compiler/syntax/expand/src/lib.rt reports these in macro definitions.
+    "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
+    "unknown macro fragment specifier after `:`",
 }
 # compiler/resolve/src/error.rt uses these complete messages for named errors.
 _SCOPE = re.compile(

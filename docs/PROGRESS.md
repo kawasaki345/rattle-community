@@ -199,3 +199,7 @@ The demo rechecker can require both kernels for a fresh object of the reviewed c
 ## F54 · 2026-12-27 UTC
 
 The main compiler now distinguishes missing and unknown macro fragment specifiers. F50 failed 10 of 48 cases on wording. All 48 now pass. The three existing expansion checks passed and 839 files matched on repeated optimized builds. See [F54](../audits/F54.md) for the comparison, limits and test commands.
+
+## F59 and F49/F55 · 2026-12-27 UTC
+
+The v1 adapter recognizes the two [F54 fragment errors](../audits/F59.md) as parse. All 16 refusal projections passed with the local compiler. Separate [standalone checker trials](../audits/F49.md) observed 0.53% and 3.51% lower peak RSS in antt_elab. F55 also took longer in the timed planner calls. We retained the existing driver settings.

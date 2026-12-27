@@ -77,9 +77,13 @@ Categories depend on exact heading patterns. The placeholders `T`, `U` and
 | Category | Recognized headings |
 | --- | --- |
 | `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing and calls on non-callable values |
-| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators and the exact errors expecting a colon, closing brace or end of body |
+| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers and the exact errors expecting a colon, closing brace or end of body |
 | `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
 | `other` | Every other heading in a valid report |
+
+The two [fragment errors](../audits/F54.md) identify invalid matcher syntax.
+The primary position can point to the macro name. A generic malformed rule
+or a call with no matching arm still maps to `other`.
 
 Use a trusted regular UTF-8 file up to 8 MiB. The adapter uses the same
 [report validator](../app/rattle_diagnostics.py) as `app.rattle_diagnostics`.

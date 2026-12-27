@@ -127,8 +127,33 @@ class CompilerDiagnosticTests(unittest.TestCase):
                 text = report(block(heading), block(heading + " extra"))
                 self.assert_projection(text, [diagnostic(category, 7, 3), diagnostic("other", 7, 3)])
 
+    def test_macro_fragment_headings_and_atomic_cli(self):
+        missing = block("expected a macro fragment specifier after `:`, such as `expr` or `ty`", 4, 14)
+        unknown = block("unknown macro fragment specifier after `:`", 12, 9)
+        text = report(missing, unknown)
+        expected = [diagnostic("parse", 4, 14), diagnostic("parse", 12, 9)]
+        self.assert_projection(text, expected)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "hidden.stderr"
+            path.write_bytes(text.encode("utf-8"))
+            result = cli(path)
+            self.assertEqual(result.returncode, 0)
+            self.assertFalse(result.stderr)
+            self.assertEqual(json.loads(result.stdout), expected)
+
+            damaged = report(missing, unknown.replace("^", ""))
+            with self.assertRaises(ValueError):
+                compiler_diagnostics.normalize(damaged)
+            path.write_bytes(damaged.encode("utf-8"))
+            self.assert_rejected(path)
+
     def test_unknown_and_near_miss_headings(self):
         headings = [
+            "expected a macro fragment specifier after `:`",
+            "expected a macro fragment specifier after `:`, such as `expr` or `ty` here",
+            "unknown macro fragment specifier after :",
+            "unknown macro fragment specifier after `:`: hiddenName",
+            "these rules are malformed, or have an unsupported fragment",
             "unrecognized diagnostic",
             "expected a type",
             "expected the end of the body here",

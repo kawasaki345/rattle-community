@@ -4,7 +4,8 @@
 # Object compilation checks the selected arm's type without running a program.
 set -euo pipefail
 export LC_ALL=C
-root=$(realpath -e "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
+repo=$(realpath -e "$(dirname "$0")/..")
+root=$(realpath -e "${RATTLE_ROOT:-$repo/rattle}")
 rattle=$(realpath -e "${RATTLE:-$root/build/rattle}")
 stage=$(realpath -e "${RATTLE_STAGE:-$root/build/stage5}")
 work=$(mktemp -d --tmpdir="$(realpath -e "${TMPDIR:-/tmp}")")
@@ -16,9 +17,29 @@ for crate in core std; do
   args+=(--interface "$stage/$crate.interface" --codegen-interface "$stage/$crate.codegen-interface")
 done
 
+# Check the entire projection so paths, messages and excerpts cannot leak.
+check_projection() {
+  python3 -IB -X utf8 - "$repo" "$work/stderr" "$1" "$2" <<'PY'
+import sys
+from pathlib import Path
+
+repo, report, category, column = sys.argv[1:]
+sys.path.insert(0, repo)
+from integration.adapters.compiler_diagnostics import normalize
+
+expected = [{"version": "v1", "category": category, "line": 1, "column": int(column)}]
+if normalize(Path(report).read_text(encoding="utf-8")) != expected:
+    sys.exit("Unexpected v1 projection")
+PY
+}
+
 total=0 failed=0
 check() {
-  local name=$1 source=$2 message=${3:-} span=${4:-} ext file output status before
+  local name=$1 source=$2 message=${3:-} span=${4:-} ext file output status before column
+  local category=other
+  case "$name" in
+    typo|missing|separator|square|nested_missing) category=parse ;;
+  esac
   for ext in rs rt; do
     total=$((total + 1))
     file=$name.$ext
@@ -30,9 +51,16 @@ check() {
       if [[ $status == 0 && -f $output && -s $output && ! -L $output ]]; then continue; fi
     else
       before=${source%%"$span"*}
+      column=$((${#before} + 1))
       printf 'error: %s\n --> %s:1:%d\n  |\n1 | %s\n  | %*s%s\n\nfound 1 error\n' \
-        "$message" "$file" "$((${#before} + 1))" "$source" "${#before}" '' "${span//?/^}" > expected
-      if [[ $status == 1 && ! -e $output && ! -L $output ]] && cmp -s expected stderr; then continue; fi
+        "$message" "$file" "$column" "$source" "${#before}" '' "${span//?/^}" > expected
+      if [[ $status == 1 && ! -e $output && ! -L $output ]] && cmp -s expected stderr; then
+        if ! check_projection "$category" "$column"; then
+          echo "Expected $category at 1:$column for $file" >&2
+          failed=$((failed + 1))
+        fi
+        continue
+      fi
     fi
     echo "Unexpected result for $file (exit $status)" >&2
     cat stderr >&2

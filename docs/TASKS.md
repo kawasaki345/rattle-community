@@ -583,3 +583,20 @@ F55-L · lead. Use the F49 measurement harness to compare the light profile with
 | F56-X · exchange | Own tests/native_antt.py. Exercise the new CLI with two valid terms and two invalid ones, a missing core and a preexisting unrelated cache. Preserve all current cases. |
 | F56-H · host | Own tests/test_recheck_demo.py. Use process doubles for missing artifacts, nonzero checker results, missing or contradictory kernel output, control failure, source mutation and isolation. |
 | F56-A · risk and acceptance | Independent review of trust boundary and evidence before publication. |
+
+## F57 · Reduce image build memory
+
+F57-L · lead. Measure a package-specific codegen unit count for antt-elab while keeping the final fat LTO image, one Cargo job, overflow checks, appendvec assertions, allocator, linked interfaces and proof settings. Use a disposable copy of the F29 allocator experiment, verify the effective compiler options and compare linked smoke tests before considering any opt-in. F57-M · metrics reviews experimental controls and peak-memory caveats. F57-A · independent risk and acceptance reviews before publication.
+
+## F58 · Local semantics study
+
+F58-L · lead owns private scratch work outside the repository. F58-N · native and F58-D · diagnostics inspect existing definitions and lemmas read-only. Keep unpublished research and all experiment artifacts local. No public compiler change, external exchange, new assumption or publication authorized by this assignment.
+
+## F59 · Project fragment diagnostics into the existing v1 exchange
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F59-L · lead | Reproduce the two F54 headings projecting as other. Own integration/adapters/compiler_diagnostics.py and integration/DIAGNOSTICS.md. Map those two exact syntax errors to parse, preserve the v1 shape, all unrelated classifications and report validation. |
+| F59-X · exchange | Own integration/tests/test_compiler_diagnostics.py. Check exact and similar headings, privacy, both positions in a single report and no partial success on damaged input. |
+| F59-N · native | Own tests/native_fragments.sh. Check the actual 16 refusal reports with the adapter including parse or other and exact coordinates. Preserve all native checks, configurable root and separate working directory. |
+| F59-A · risk and acceptance | Independent review before publication. |
