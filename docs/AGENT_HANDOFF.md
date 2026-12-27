@@ -310,3 +310,7 @@ Base 862bd02a1. Use `bash tests/bootstrap_names.sh`, `bash tests/bootstrap_repla
 ## F99 and F100 handoff · 2026-12-27 UTC
 
 Base 436ce2046. Run `bash tests/bootstrap_render.sh` and `bash tests/bootstrap_omissions.sh` on Linux. Stage 0 and community CI cover renderer failures, cached raw retries and the entry read. Previously damaged modules need a fresh WORK. No change to Proof Lab exchange. The isolated F82 build and F92 suite remain on their original inputs. Next check a later split table with no root items and mixed earlier crates before extending the 3072 MiB claim.
+
+## F101 and F102 handoff · 2026-12-27 UTC
+
+Base 2fec9c5c5. Run `bash tests/bootstrap_search.sh` and `bash tests/bootstrap_cuts.sh`. The single-stream lookup preserves the full F14 module. The new test exercises unequal partitions, wide endpoints and a failed nested write. F103 compares std projections and prior crate representations. Keep F82, F92 and F89 separate. No new proof or Proof Lab exchange.

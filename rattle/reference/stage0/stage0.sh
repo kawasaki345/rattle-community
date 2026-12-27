@@ -265,15 +265,22 @@ echo "MIR progress: $completed/$completed $last ${elapsed}s" >&2
 # search LOW HIGH: a binary search for the batch that has the item `id`.
 search() {
   local middle=$((($1 + $2) / 2))
-  if (($1 == middle)); then echo "Mir${cuts[middle]}"; return; fi
-  echo "(elim (id < ${cuts[middle]}) [ true ↦ $(search "$1" $middle) | false ↦ $(search $middle "$2") ])"
+  if (($1 == middle)); then printf 'Mir%s' "${cuts[middle]}"; return; fi
+  printf '(elim (id < %s) [ true ↦ ' "${cuts[middle]}" &&
+  search "$1" "$middle" &&
+  printf ' | false ↦ ' &&
+  search "$middle" "$2" &&
+  printf ' ])'
 }
 echo "built_in_traits Every" | step BuiltIn 'List (List ℕ × ℕ)' Every
 echo "definers Every" | step Definers 'List (ℕ × ℕ)' Every
 echo "main_id Every" | evaluate Main ℕ Every
 # A read error can leave a prefix that is itself a valid entry id.
 main=$(cat Main)
-echo "program_of $limits BuiltIn Definers $main (λ id. $(search 0 $((${#cuts[@]} - 1))))" |
+# One expansion can exceed the environment's limit for a single string.
+unset lookup
+lookup=$(search 0 $((${#cuts[@]} - 1)))
+echo "program_of $limits BuiltIn Definers $main (λ id. $lookup)" |
   define Whole Source BuiltIn Definers $(printf 'Mir%s ' "${cuts[@]:0:${#cuts[@]}-1}")
 
 # The program has every static, even one that only uncompiled code names. The backend wants their ids out of order.

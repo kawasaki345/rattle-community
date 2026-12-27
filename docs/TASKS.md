@@ -833,3 +833,11 @@ F100-L · lead owns the final program_of call in stage0.sh and audits. Read the 
 ## F101 · Validate split naming beyond the initial crate
 
 F101-L · lead owns the isolated Linux comparison of a later crate with an empty root list, mixed ordinary and split modules and a 3072 MiB process limit. Compare all project boundaries with the trusted F14 prefix and check raw input and output equality. Keep separate inputs and caches from F82 and F92. F101-M · metrics reviews the endpoint and evidence checks read-only. Preserve refusals and avoid generalizing the result to a full build.
+
+## F102 · Measure the cost of constructing the MIR lookup tree
+
+F102-L · lead owns an isolated experiment with the binary search in stage0.sh and the retained F14 endpoints. Build the same balanced expression with a single command substitution and streaming writes, checking the status before defining Whole. Require exact output for a single range, uneven plans and all 2679 real ranges. F102-H · host owns tests/bootstrap_search.sh for the expression and an injected failed writer. F102-B · bench independently checks failure propagation and the tradeoff between shell variables and files read-only. Require evidence before selecting the change. Keep the checker and MIR ranges unchanged.
+
+## F103 · Isolate the later crate's import pressure
+
+F103-L · lead owns native projection controls in a separate project. F101 reproduced a 3072 MiB process refusal at StepLeftImported_std after core passed. Compare a small projection with the full and half results, prior dependency representation and recheck costs. F103-N · native inspects the compiler's normalization and checks for avoidable memory retention. F103-B · bench inspects how earlier crates are restored during imports. F103-M · metrics assesses when a split should be used. All three are read-only. No weakening of validation or changes to production defaults.

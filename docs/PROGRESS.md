@@ -271,3 +271,7 @@ The [large name table experiment](../audits/F98.md) reproduced a 3072 MiB refusa
 ## F99 and F100 · 2026-12-27 UTC
 
 [Rendering and entry reads](../audits/F99.md) now stop before publishing a module on producer failure. WSL passed seven rendering fault cases, a Translated control, three failed reads of Main and the normal entry case. Linux replay reproduced 11 original modules and the 2679-range Whole module byte for byte. The rendering path needs temporary disk space.
+
+## F101 and F102 · 2026-12-27 UTC
+
+The [seven-crate replay](../audits/F98.md#f101--seven-crates-including-std) reproduced 938 MIR ranges and two selected bodies. The split std import still exceeded 3072 MiB. Only the retry at 4608 MiB for std completed the comparison. [F102](../audits/F102.md) propagates a failed nested write and reduced median shell replay time from 3.581 s to 0.204 s for 2679 ranges.
