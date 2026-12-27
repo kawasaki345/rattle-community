@@ -294,3 +294,7 @@ Base 7e1c7392f, upstream 3237c1496. Both F88 workflows passed. Run `python3 -B t
 ## F80 and F81 handoff · 2026-12-27 UTC
 
 Base e31a40392, upstream 3237c1496. Both preceding workflows passed. The local compiler and its four interfaces match the [F80 installation](../audits/F80.md#local-installation). Run `bash tests/native_repetition.sh` and `python3 -B -W error -m unittest discover -s integration/tests`. The v1 schema and proof exchange are unchanged. The clean f2fa3e0ec source run is separate. Check its stage log, exit status and memory samples before starting competing workloads.
+
+## F93 handoff · 2026-12-27 UTC
+
+Base 1dc415a81, upstream 3237c1496. Both preceding community workflows and the native AnTT workflow passed. Run `python3 -B -W error tests/bootstrap_reference.py -v`. The parallel F92 native run still uses the earlier harness. Recheck its saved results separately. Observe the clean pinned source bootstrap before scheduling high-memory work. No proof exchange or checker change.

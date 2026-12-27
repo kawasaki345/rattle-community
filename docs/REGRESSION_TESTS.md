@@ -26,6 +26,7 @@ The optional mode requires both no-cache checks first. It rebuilds the candidate
 ```sh
 python3 -B tests/bootstrap_graph.py -v
 python3 -B tests/bootstrap_jobs.py -v
+python3 -B tests/bootstrap_reference.py -v
 python3 -B antt/tools/par-tests/par_tests.py --cases
 python3 -B tests/bootstrap_recheck.py -v
 bash tests/bootstrap_cuts.sh

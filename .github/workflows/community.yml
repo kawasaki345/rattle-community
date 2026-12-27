@@ -19,6 +19,7 @@ jobs:
       - run: python -B tests/bootstrap_graph.py -v
       - run: python -B tests/bootstrap_recheck.py -v
       - run: python -B tests/bootstrap_jobs.py -v
+      - run: python -B tests/bootstrap_reference.py -v
       - run: python -B tests/bootstrap_pieces.py -v
       - run: python -B tests/bootstrap_piece_replay.py -v
       - run: python -B tests/bootstrap_survey.py -v

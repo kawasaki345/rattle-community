@@ -255,3 +255,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F80 and F81 · 2026-12-27 UTC
 
 [Matcher diagnostics](../audits/F80.md) now identify missing repetition operators at the closing group or separator for direct rules and report the new heading as v1 parse. All 42 native cases, 48 Linux integration tests and seven selected compiler actions passed. Three optimized builds agreed. No statement or proof obligation was removed.
+
+## F93 · 2026-12-27 UTC
+
+[Reference harness](../audits/F93.md) now propagates checker and input read failures. The new Linux regression passed ten scenarios. The previous harness reported success in four failure cases.

@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to propagate failed reads and verdict checks.
 
 # Checks each case against its "//=" lines. README.md says how to run this.
 
@@ -19,7 +20,8 @@ mkdir cases
   for i in "${!programs[@]}"; do
     sed -E "s/^fn main/pub fn main/; s/\\bcrate::/&case$i::/g; s/pub\\(crate\\)/pub(in crate::case$i)/g" \
       "${programs[i]}" > "cases/case$i.rt"
-    for helper in $(sed -En 's/^mod (\w+);.*/\1/p' "${programs[i]}"); do
+    helpers=$(sed -En 's/^mod (\w+);.*/\1/p' "${programs[i]}")
+    for helper in $helpers; do
       install -D -m 644 "$here/helpers/$helper.rt" "cases/case$i/$helper.rt"
     done
     echo "mod case$i;"
@@ -41,7 +43,8 @@ WORK=$PWD/work "$here/../stage0/stage0.sh" --unproved crates program
 # compare CASE: prints a line unless the standard input is what the case expects, but for spaces.
 compare() {
   local found expected
-  found=$(cat) expected=$(sed -n 's|^//= ||p' "$1")
+  found=$(cat)
+  expected=$(sed -n 's|^//= ||p' "$1")
   [ "${found//[[:space:]]}" = "${expected//[[:space:]]}" ] || echo "${1#"$here"/}:" $found", not" $expected
 }
 
@@ -52,15 +55,18 @@ for i in "${!programs[@]}"; do
 done > failures
 
 # Stage 0 skips what it refuses, so a case could pass without the item that it is about.
-{ grep ' cases::' work/skipped || :; } | { grep -v '::unused: ' || :; } >> failures
+# An empty selection is fine. A read failure leaves the cases unverified.
+{ grep ' cases::' work/skipped || [[ $? == 1 ]]; } |
+  { grep -v '::unused: ' || [[ $? == 1 ]]; } >> failures
 
 # judge CASE: takes it through the checks that stage 0 skips too.
 judge() {
-  local name
+  local name data
   name=Case$(md5sum <<< "$1" | cut -c -16)
+  data=$(od -An -v -tu1 "$1" | xargs printf '%s, ')
   {
     cat "$here/Verdict.antt.in"
-    echo "value = verdict [ $(od -An -v -tu1 "$1" | xargs printf '%s, ')]"
+    echo "value = verdict [ $data]"
   } > "work/src/$name.antt"
   echo "pub mod $name" >> work/src/Lib.antt
   "$ANTT" nf --step-limit 10000000000 --memory-limit 256GiB "work/src/$name.antt" value 2> /dev/null | tr -d '"' | compare "$1"
@@ -70,7 +76,8 @@ export -f compare judge
 verdicts=("$here"/verdicts/*/*.rt)
 # The first goes alone, so that the others find what they share in antt's cache.
 judge "${verdicts[0]}" >> failures
-printf '%s\n' "${verdicts[@]:1}" | xargs -P "${JOBS:-8}" -I {} bash -c 'judge "$0"' {} >> failures
+printf '%s\n' "${verdicts[@]:1}" |
+  xargs -P "${JOBS:-8}" -I {} bash -euo pipefail -c 'judge "$0"' {} >> failures
 
 cat failures
 echo "$(wc -l < failures) of $((${#programs[@]} + ${#verdicts[@]})) cases fail"
