@@ -211,3 +211,7 @@ The static image build honors a standalone CARGO_BUILD_JOBS setting while retain
 ## F62 and F67 · 2026-12-27 UTC
 
 The main compiler locates unknown fragment names and missing specifiers in directly written module rules. All 68 focused cases passed. Expansion and resolution each passed contracts, theorem and typing checks. See [F62](../audits/F62.md) for the build, proof scope and installation. The [v1 adapter](../audits/F67.md) now identifies 92 more unsatisfied trait requirements in the corpus, preserving all 999 primary positions.
+
+## F63 · 2026-12-27 UTC
+
+Added source-linked semantics and language notes, maintenance priorities, measurement gaps and interview exercises. The two documented native targets passed on the retained F12 checkout with cached dependencies. See [F63](../audits/F63.md) for the limits. The prior F62/F67 push passed both community workflows and the native AnTT workflow.

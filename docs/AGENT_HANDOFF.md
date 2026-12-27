@@ -250,3 +250,7 @@ Base 9ebdfc689, upstream 3237c1496. Run `python3 -B tests/bootstrap_jobs.py -v` 
 ## F62 and F67 handoff · 2026-12-27 UTC
 
 On d69d0decc plus these changes, run `bash tests/native_fragment_spans.sh`, `bash tests/native_fragments.sh` and `python3 -B -m unittest discover -s integration/tests`. The installed compiler and interfaces match the F62 optimized rebuild. See [F62](../audits/F62.md) for the expansion and resolver edits and [F67](../audits/F67.md) for the adapter and tests. The v1 shape is unchanged. Both F66 workflows passed. Continue the older F14 image build and F61 replay, preserving the two Stage 1 restart markers. No private task or result was exchanged.
+
+## F63 handoff · 2026-12-27 UTC
+
+Base 4264443ac, upstream 3237c1496. Start at [compiler priorities](COMPILER_ROADMAP.md) and repeat the Bazel commands in [F63](../audits/F63.md). This documentation change leaves the compiler and Proof Lab protocol unchanged. The recovered F14 run reached Stage 3 with no final comparison yet. Continue with the existing run and check the actual exit code and both Stage 1 restarts. The serial piece experiment and new macro checks are separate.
