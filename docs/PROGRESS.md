@@ -275,3 +275,7 @@ The [large name table experiment](../audits/F98.md) reproduced a 3072 MiB refusa
 ## F101 and F102 · 2026-12-27 UTC
 
 The [seven-crate replay](../audits/F98.md#f101--seven-crates-including-std) reproduced 938 MIR ranges and two selected bodies. The split std import still exceeded 3072 MiB. Only the retry at 4608 MiB for std completed the comparison. [F102](../audits/F102.md) propagates a failed nested write and reduced median shell replay time from 3.581 s to 0.204 s for 2679 ranges.
+
+## F91 and F92 · 2026-12-27 UTC
+
+[Negative literal receivers](../audits/F92.md) now preserve the operand in a leading body substitution before a dot. The original reference normalized the regression to false. The candidate normalized to true and passed the reference and bootstrap proof checks. A resumed Stage 0 run passed 106 programs and 147 verdict cases. The later template positions remain limited.

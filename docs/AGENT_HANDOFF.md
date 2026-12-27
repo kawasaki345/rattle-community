@@ -314,3 +314,7 @@ Base 436ce2046. Run `bash tests/bootstrap_render.sh` and `bash tests/bootstrap_o
 ## F101 and F102 handoff · 2026-12-27 UTC
 
 Base 2fec9c5c5. Run `bash tests/bootstrap_search.sh` and `bash tests/bootstrap_cuts.sh`. The single-stream lookup preserves the full F14 module. The new test exercises unequal partitions, wide endpoints and a failed nested write. F103 compares std projections and prior crate representations. Keep F82, F92 and F89 separate. No new proof or Proof Lab exchange.
+
+## F91 and F92 handoff · 2026-12-27 UTC
+
+Base 2b836d8e3. Run `bash tests/reference_receivers.sh` with the matching standalone AnTT. The fixture, CLI controls, dependency checks and earlier resumed suite are recorded in [F92](../audits/F92.md). A first verdict exited 3 without diagnostics. F106 is testing the error path. F107 is replaying the seven-crate prefix on the pre-F92 inputs. F82 continues independently on f2fa3e0ec. Proof Lab exchange is unchanged.

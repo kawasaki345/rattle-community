@@ -841,3 +841,19 @@ F102-L · lead owns an isolated experiment with the binary search in stage0.sh a
 ## F103 · Isolate the later crate's import pressure
 
 F103-L · lead owns native projection controls in a separate project. F101 reproduced a 3072 MiB process refusal at StepLeftImported_std after core passed. Compare a small projection with the full and half results, prior dependency representation and recheck costs. F103-N · native inspects the compiler's normalization and checks for avoidable memory retention. F103-B · bench inspects how earlier crates are restored during imports. F103-M · metrics assesses when a split should be used. All three are read-only. No weakening of validation or changes to production defaults.
+
+## F104 · Bound the cost of deeper projections
+
+F104-L · lead owns a private nested projection experiment. Compare the right child, one further descent and the next level on the same F103 expression, preserving metadata, limits and checks. Only consider a new schedule if the measurements justify all reconstruction and proof costs. F104-N · native examines a general reversible decomposition preserving empty nodes and root lists read-only. F104-B · bench investigates cheaper ways to reduce computation before projection without dropping any files or checks read-only.
+
+## F105 · Test four checked projections for the later import
+
+F105-L · lead owns an isolated std trial on the F103 inputs with four independent normalizations capped at 3072 MiB. Require the full input, exact reconstruction, checked modules, the original finish and matching output. F105-N · native owns the scratch AnTT definitions and four-way identity proof. F105-H · host reviews the reference verdict runner's handling of discarded errors read-only. F105-B · bench independently checks how to keep a slow schedule optional and preserve module recovery read-only. No production option until the comparison and proof justify it.
+
+## F106 · Surface checker failures in the reference verdict suite
+
+F106-L · lead owns rattle/reference/tests/run.sh, docs and integration checks. A failed first verdict returned status 3 with no explanation during F92. Preserve the per-case status and print the test path and diagnostics on stderr for failures only. F106-H · host owns tests/bootstrap_reference.py for serial, parallel and silent errors and noisy success. F106-B · bench checks failure boundaries and output separation read-only. Keep all program comparisons, allowed refusals, fresh scratch isolation and strict worker exits.
+
+## F107 · Optional four-way imports under a 3072 MiB cap
+
+F107-L · lead owns the Stage 0 option, integration, recovery checks and native comparison. F107-N · native owns the reversible four-way definitions and identity in rattle/reference/stage0/src/Split.antt based on F105. F107-H · host owns dedicated shell tests in tests/bootstrap_quarters.sh. F107-M · metrics independently evaluates observed margins and projection costs read-only. F107-B · bench inspects recovery invariants and preflight requirements read-only. Preserve the default and two-way option, metadata, ordinary finish policy, every input and all validations. Require a real std comparison before recommending usage.

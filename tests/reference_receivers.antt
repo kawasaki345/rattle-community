@@ -1,0 +1,82 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Normalize value to check reference expansion and expression parsing.
+
+from Rattle.syntax.specs.Ast use Ast, Sort
+use Rattle.syntax.specs.Grammar as Grammar
+from Rattle.syntax.specs.Input use from_source, front
+from Rattle.syntax.types use token-TokenKind as TokenKind
+from RattleReference.Macros.Expansion use output_of
+from RattleReference.Names.Items use no_item
+from RattleReference.Prelude use
+    Bool, List, Option, Result, String, Text, [], accepted, false, none, refused, some, spells,
+    text, ◌&&◌
+
+abbrev expand : Option (List Text) → String → String → Result Text
+expand locals rules input =
+    output_of (record no_item { syntax = Ast.macro_rules (text "m") (from_source (text rules)); })
+      (record { input = text input; is_derive = false; locals = locals; })
+
+abbrev in_body : String → String → Result Text
+in_body = expand (some [])
+
+-- Require the entire expansion to parse. A valid prefix alone can hide a lost suffix.
+abbrev expression : Result Text → (Ast Sort.expr → Bool) → Bool
+expression action test = elim (action tt) [
+  | refused _ ↦ false
+  | accepted (out, _) ↦
+      let i = from_source out in
+      elim (Grammar.expr (Grammar.within (Grammar.fuel i)) i) [
+        | none ↦ false
+        | some (ast, rest) ↦ elim (front rest) [ [] ↦ test ast | _ ↦ false ]
+      ]
+]
+
+abbrev negative_receiver : Ast Sort.expr → Bool
+negative_receiver
+    (Ast.method_call (Ast.unary TokenKind.Minus (Ast.literal n)) (Ast.plain_segment name _) Ast.nil) =
+    spells "3i8" n && spells "abs" name
+negative_receiver _ = false
+
+abbrev method : String
+method = "{ ($x:literal) => { $x.abs() }; }"
+
+abbrev pub leading : Bool
+leading =
+    expression (in_body method "-3i8") negative_receiver
+    && expression (in_body "{ ($x:literal) => { $x /* gap */ .abs() }; }" "-3i8") negative_receiver
+
+abbrev pub controls : Bool
+controls =
+    expression (in_body "{ ($x:literal) => { ($x).abs() }; }" "-3i8") negative_receiver
+    && expression (in_body method "3i8") (elim [
+      | Ast.method_call (Ast.literal n) (Ast.plain_segment name _) Ast.nil ↦
+          spells "3i8" n && spells "abs" name
+      | _ ↦ false
+    ])
+    && expression (in_body "{ ($x:literal) => { $x as i16 }; }" "-3i8") (elim [
+      | Ast.cast (Ast.unary TokenKind.Minus (Ast.literal n)) _ ↦ spells "3i8" n
+      | _ ↦ false
+    ])
+
+-- The transcriber adds a space after each word and each substitution.
+abbrev writes : Result Text → String → Bool
+writes action expected = elim (action tt) [
+  | refused _ ↦ false
+  | accepted (out, _) ↦ spells expected out
+]
+
+abbrev pub unchanged : Bool
+unchanged =
+    writes (in_body "{ ($x:literal) => { inner!($x) }; }" "-3i8") "inner ! ( -3i8 ) "
+    && writes (in_body "{ ($x:literal) => { $x..=5i8 }; }" "-3i8") "-3i8 ..= 5i8 "
+    && writes (expand none method "-3i8") "-3i8 . abs ( ) "
+    && writes (in_body "{ ($x:tt) => { $x.abs() }; }" "-") "- . abs ( ) "
+
+-- A later substitution of the same capture must still pass its raw tokens.
+abbrev pub later : Bool
+later =
+    writes (in_body "{ ($x:literal) => { $x.abs() + inner!($x) }; }" "-3i8")
+      "( -3i8 ) . abs ( ) + inner ! ( -3i8 ) "
+
+abbrev pub value : Bool
+value = controls && unchanged && leading && later

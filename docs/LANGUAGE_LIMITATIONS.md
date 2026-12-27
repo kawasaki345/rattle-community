@@ -38,3 +38,21 @@ also record different arm choices for two `takes_block!` calls and one
 `is_dollar_crate!` call in the [macro rules fixture](../rattle/tests/language/macros/rules/src/main.rt).
 These observations come from source and documentation. The scripts above
 exercise only the main compiler.
+
+### Negative literal receivers in the reference
+
+With `($x:literal) => { $x.abs() }` and the argument `-3i8`, the old
+reference parsed a negated call, `-(3i8.abs())`. A body expansion now
+groups a leading negative literal before the dot. This only covers a
+variable bound outside a repetition, in the first position of the
+template. Use `($x).abs()` explicitly in a larger expression or block.
+Other substitutions keep the captured text so a forwarded literal
+can still match a literal rule. Fragments remain transparent to
+other matchers in the reference.
+
+In a complete Linux checkout with the standalone AnTT executable from
+bootstrap, run `bash tests/reference_receivers.sh` from the repository
+root. Set ANTT to use a different matching executable. The check reads
+the reference's output and parses expressions to the end. It does not
+run the resulting program. The [Stage 0 fixture](../rattle/reference/tests/programs/macros/literal_receiver.rt)
+uses the [reference test harness](../rattle/reference/tests/README.md).

@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//= returns 3
+
+#![dialect(Rust)]
+
+macro_rules! magnitude { ($x:literal) => { $x.abs() }; }
+macro_rules! forward { ($x:literal) => { magnitude!($x) }; }
+
+fn main() -> u8 {
+    forward!(-3i8) as u8
+}

@@ -17,7 +17,7 @@ from RattleReference.Macros.Reading use after_token, at_word, next, second
 from RattleReference.Names.Items use Item
 from RattleReference.Prelude use
     Bool, List, Option, Result, Text, [], any, expect, false, filter, find, flat_map, get_or,
-    invalid, is_empty, is_some, map, none, not, pure, same_text, skip, some, suc, take, text, true,
+    invalid, is_empty, is_some, map, none, not, pure, same_text, skip, some, spells, suc, take, text, true,
     undecided, unwrap_or, when, without_last, zero, zip, ℕ, if◌then◌else◌, ◌&&◌, ◌++◌, ◌==◌, ◌>>=◌,
     ◌>>◌, ◌||◌, ◌∷◌
 
@@ -135,15 +135,40 @@ pub record Call : Type 0 where
   pub is_derive : Bool
   pub locals : Option (List Text)  -- in a body, the variables and labels in scope
 
+-- Modified by Rattle Community. A leading $x.method() in a body must call the
+-- method on the negative literal. Group just this use, as other uses of $x may
+-- be passed to another macro or used as the endpoint of a range pattern.
+abbrev binds_literal : Text → Pieces → Bool
+binds_literal _ no_pieces = false
+binds_literal name (word _ rest) = binds_literal name rest
+binds_literal name (repetition _ _ _ rest) = binds_literal name rest
+binds_literal name (variable it kind rest) =
+    if same_text it name then spells "literal" kind else binds_literal name rest
+
+abbrev group_receiver : Pieces → Captures → Pieces → Pieces
+group_receiver matcher captures (variable name kind (word dot rest)) =
+    let tail = word dot rest in
+    let negative : Bool = elim (find (λ it. same_text it.0 name) captures) [
+      | some (_, fragment it) ↦ first_byte it == b'-'
+      | _ ↦ false
+    ] in
+    if spells "." dot && negative && binds_literal name matcher
+    then word (text "(") (variable name kind (word (text ")") tail))
+    else variable name kind tail
+group_receiver _ _ template = template
+
 abbrev by_rule : (crate : ℕ) → Call → (matcher template : Text) → Option (Result Text)
 by_rule crate call matcher template = elim (match_all (pieces_of true matcher) call.input) [
   | none ↦ none
   | some found ↦
-      let captures = zip (variables_of (pieces_of true matcher)) found in
+      let pattern = pieces_of true matcher in
+      let captures = zip (variables_of pattern) found in
+      let pieces = pieces_of false template in
+      let body = if is_some call.locals then group_receiver pattern captures pieces else pieces in
       let taken = names_within call.input ++ unwrap_or call.locals [] in
       let output =
         transcribe (is_some call.locals) taken (new_mark (taken ++ names_within template))
-          (pieces_of false template) [] ((text "crate", fragment (crate_name crate)) ∷ captures)
+          body [] ((text "crate", fragment (crate_name crate)) ∷ captures)
           [] in
       some (
         if at_word (text "builtin") output && second "#" output
