@@ -316,7 +316,9 @@ Pass `--exit-code` only with the actual final continuation status. The same orde
 
 The batch test exercises both stage 0 paths with a stand-in evaluator through generation of the lookup tree. A small SOURCE_BYTES budget can put zero at the head of the planner's list. Both paths use zero only once, as the first start, and reject missing or non-increasing endpoints.
 
-Before dispatching translations the driver compares each retained MIR invocation with the expected imports, crate and range. A raw result with its matching step can supply a missing module. An orphan module, empty result or module, inconsistent step, or extra module matching the later MIR scans requires a fresh WORK. Use a trusted, single-writer directory with unchanged inputs. These checks do not authenticate results, validate module registration or check other cached steps.
+Before dispatching translations the driver compares each retained MIR invocation with the expected imports, crate and range. A raw result with its matching step can supply a missing module. An orphan module, empty result or module, inconsistent step, or extra module matching the later MIR scans requires a fresh WORK.
+
+If interruption left a completed MIR module without its `pub mod MirN` line, the planner restores the line only after comparing the retained files. It checks the generated index for duplicate MIR registrations and requires complete declaration lines. Use a trusted, single-writer directory with unchanged inputs. A lost index, other damaged entries or changed inputs require a fresh WORK. This check cannot authenticate results or repair other cached steps.
 
 For a new build in a disposable Linux checkout, set `RATTLE_BOOTSTRAP_SPLIT_MIR=1` alongside the job cap. Leave it unset or set it to 0 for the original planner. Both bootstrap entry points reject any other value before cleanup. With standalone stage0.sh, use fresh WORK and ANTT_CACHE_DIR directories after changing inputs or settings. Never combine outputs from unrelated runs.
 

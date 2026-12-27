@@ -67,7 +67,7 @@ run_driver() {
 
 failures=0
 check_resume() {
-  local run=run$split step=$src/StepMir1.antt bad expected
+  local run=run$split step=$src/StepMir1.antt index=$src/Lib.antt pass bad expected
   cp "$step" saved-step
   cp "$src/Mir1.antt" saved-module
   cp "$run/Mir1" saved-raw
@@ -84,17 +84,36 @@ check_resume() {
   cmp saved-raw "$run/Mir1"
   [[ $(wc -l < "$run/translations") = 2 ]]
 
+  # The module may have been published just before its registration was lost.
+  [[ $(grep -Fxc 'pub mod Mir1' "$index") = 1 ]]
+  cp "$index" saved-index
+  sed -i '/^pub mod Mir1$/d' "$index"
+  for pass in recovery intact; do
+    run_driver
+    if [[ $status != 42 || $(grep -Fxc 'pub mod Mir1' "$index") != 1 ||
+          $(wc -l < "$run/translations") != 2 ]]; then
+      echo "Expected one cached Mir1 registration without reevaluation (split=$split, $pass)" >&2
+      ((failures += 1))
+      break
+    fi
+    cmp saved-module "$src/Mir1.antt"
+    cmp saved-raw "$run/Mir1"
+    cmp saved-step "$step"
+  done
+  cp saved-index "$index"
+
   # Leave the first job uncached to detect dispatch before checking the second.
   cp "$run/Mir0" saved-first
   cp "$src/Mir0.antt" saved-first-module
   for bad in range crate missing-step deceptive orphan-module empty-raw empty-module \
-      altered-module truncated-module altered-raw extra-module; do
+      altered-module truncated-module altered-raw extra-module duplicate-registration; do
     expected=Mir1
     : > "$run/translations"
     rm -f "$run/Mir0" "$src/Mir0.antt"
     cp saved-step "$step"
     cp saved-raw "$run/Mir1"
     cp saved-module "$src/Mir1.antt"
+    rm -f "$src/Mir9.antt"
     case $bad in
       range) sed -i 's/Seen_core 1 2$/Seen_core 1 3/' "$step" ;;
       crate) sed -i 's/Seen_core/Seen_other/g' "$step" ;;
@@ -107,6 +126,7 @@ check_resume() {
       truncated-module) head -c -3 saved-module > "$src/Mir1.antt" ;;
       altered-raw) sed -i 's/id = 17/id = 18/' "$run/Mir1" ;;
       extra-module) cp saved-module "$src/Mir9.antt"; expected=Mir9 ;;
+      duplicate-registration) echo 'pub mod Mir1' >> "$index" ;;
     esac
     run_driver 2> stale.log
     if [[ $status != 1 || -e $run/Mir0 || -s $run/translations ]] || ! grep -Fq "cached $expected" stale.log; then
@@ -114,7 +134,7 @@ check_resume() {
       ((failures += 1))
     fi
   done
-  rm -f "$src/Mir9.antt"
+  cp saved-index "$index"
   cp saved-first "$run/Mir0"
   cp saved-first-module "$src/Mir0.antt"
   cp saved-step "$step"
@@ -190,6 +210,23 @@ for split in 0 1; do
   check_progress fail
   check_progress many
 done
+
+# Reject a broken tail before attempting any append. A previously registered
+# raw-only range need not have a module yet. Similar names must stay distinct.
+mkdir src
+for text in '' 'pub mod Mir1' $'pub mod  Mir1\n' $'mod Mir1\n' \
+    $'pub mod Mir1\npub mod Mir1\n'; do
+  printf '%s' "$text" > src/Lib.antt
+  cp src/Lib.antt before
+  if register_cached_mir Mir0 Mir1 2> registration.err; then
+    echo 'Accepted a damaged registration index' >&2
+    exit 1
+  fi
+  cmp before src/Lib.antt
+done
+printf 'pub mod %s\n' StepMir1 Mir10 Mir11 > src/Lib.antt
+register_cached_mir Mir1 Mir10
+printf 'pub mod %s\n' StepMir1 Mir10 Mir11 Mir1 | cmp - src/Lib.antt
 
 expect_cuts() {
   printf '%s\n' "$1" > Ends

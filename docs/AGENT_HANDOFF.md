@@ -298,3 +298,7 @@ Base e31a40392, upstream 3237c1496. Both preceding workflows passed. The local c
 ## F93 handoff · 2026-12-27 UTC
 
 Base 1dc415a81, upstream 3237c1496. Both preceding community workflows and the native AnTT workflow passed. Run `python3 -B -W error tests/bootstrap_reference.py -v`. The parallel F92 native run still uses the earlier harness. Recheck its saved results separately. Observe the clean pinned source bootstrap before scheduling high-memory work. No proof exchange or checker change.
+
+## F94 handoff · 2026-12-27 UTC
+
+Base 30bb4e1be, upstream 3237c1496. Both preceding workflows passed. Run `bash tests/bootstrap_cuts.sh` and `python3 -B tests/bootstrap_mir_groups.py`. The clean source run and the separate reference suite use earlier planners. The latter hit a 3 GiB process cap importing core. Its new attempt uses an isolated persistent work directory and more room for large name jobs. No proof exchange change.

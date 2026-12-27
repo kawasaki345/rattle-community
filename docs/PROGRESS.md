@@ -259,3 +259,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F93 · 2026-12-27 UTC
 
 [Reference harness](../audits/F93.md) now propagates checker and input read failures. The new Linux regression passed ten scenarios. The previous harness reported success in four failure cases.
+
+## F94 · 2026-12-27 UTC
+
+[MIR cache recovery](../audits/F94.md) restores missing registrations for validated modules before dispatch. A native import that failed on the incomplete index passed after repair. The full retained 2,679-call plan matched twice.

@@ -51,6 +51,32 @@ read_batch_cuts() {
   read -ra cuts <<< "0 $ends"
 }
 
+# define publishes a module before appending its name. If the process
+# stopped in between, step will reuse the file without calling define.
+# Read the generated index once, after every retained module has passed cmp.
+register_cached_mir() {
+  local index=src/Lib.antt missing
+  if [[ ! -f $index || ! -r $index ]] || ! tail -c 1 "$index" | grep -qx ''; then
+    echo "error: missing or incomplete $index. Use a fresh WORK directory." >&2
+    return 1
+  fi
+  missing=$(printf '%s\n' "$@" | LC_ALL=C awk '
+    FILENAME != "-" {
+      if ($0 !~ /^pub mod [^[:space:][:cntrl:]]+$/) {
+        print "error: invalid generated module index " FILENAME > "/dev/stderr"
+        exit 1
+      }
+      if ($3 ~ /^Mir[0-9]+$/ && seen[$3]++) {
+        print "error: cached " $3 " is registered twice in " FILENAME > "/dev/stderr"
+        exit 1
+      }
+      next
+    }
+    NF && !seen[$0] { print "pub mod " $0 }
+  ' "$index" -) || return 1
+  [[ -z $missing ]] || printf '%s\n' "$missing" >> "$index"
+}
+
 # Check the whole plan before each can start a job. A raw evaluation may
 # still need its module, but step would silently reuse an orphan module.
 # Compare completed modules against their saved evaluations as well.
@@ -58,6 +84,7 @@ read_batch_cuts() {
 plan_translations() {
   local i start end crate= raw module step header actual expected
   local -A planned=()
+  local complete=()
   translations=()
   [[ -f $imports && -r $imports ]] || { echo "error: cannot read $imports" >&2; return 1; }
   if IFS= read -r -d '' header < "$imports"; then
@@ -90,6 +117,7 @@ plan_translations() {
         echo "error: cached $raw disagrees with $module or could not be read. Use a fresh WORK directory." >&2
         return 1
       fi
+      if [[ -e $module ]]; then complete+=("$raw"); fi
     fi
   done
   # The skipped-item and static scans consume every matching module.
@@ -99,6 +127,7 @@ plan_translations() {
     echo "error: cached ${raw%.antt} is outside the MIR plan. Use a fresh WORK directory." >&2
     return 1
   done
+  register_cached_mir "${complete[@]}"
 }
 
 # grouped_ends LIMIT CRATE... computes the same cuts as batch_ends

@@ -785,3 +785,11 @@ F92-N · native owns tests/reference_receivers.antt for output_of and full expre
 ## F93 · Detect failed workers in the reference test harness
 
 F93-L · lead owns rattle/reference/tests/run.sh, Linux CI wiring and docs/REGRESSION_TESTS.md. Exercise the actual harness with small stand-ins. An xargs child can lose pipefail, so a failed checker that printed an expected value may look successful. An unreadable skipped list must also fail. Preserve normal expected refusals, the program return comparisons and allowed unused entries. F93-H · host owns tests/bootstrap_reference.py. Verify the serial and xargs paths, read failures and positive controls. F93-B · bench independently inspects failure propagation and compatibility read-only. Keep the ongoing F92 experiment on its original harness and record its limitations. No checker or reference semantics change.
+
+## F94 · Recover a missing MIR module registration
+
+F94-L · lead owns rattle/reference/stage0/group-ends.sh and docs/REGRESSION_TESTS.md. Reproduce interruption between publishing a completed MIR module and registering it in src/Lib.antt. Check how a downstream AnTT import behaves. In a trusted single-writer WORK, reuse the existing matching raw, step and module checks. Require a readable index, avoid duplicating entries and reject ambiguous registrations before dispatch. Preserve raw-only recovery and the unchanged-input requirement.
+
+F94-H · host owns tests/bootstrap_cuts.sh. Exercise both planners with a missing registration for a completed module, duplicate registration, intact rerun and raw-only recovery. F94-B · bench inspects the module lifecycle, performance and alternatives read-only. F94-M · metrics checks how to measure a recovery against retained files without altering the original run. Keep the active bootstrap and the reference harness isolated. Risk and acceptance review required.
+
+F94 follow-up · lead takes over tests/bootstrap_cuts.sh after the host agent completed the driver reproduction. Check truncated and ambiguous indexes directly, and preserve an existing generated index byte for byte on rejection.
