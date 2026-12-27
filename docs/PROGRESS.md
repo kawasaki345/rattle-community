@@ -175,3 +175,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F43 · 2026-12-27 UTC
 
 The standalone checker now resolves the allocator under a common workspace. Two clean light builds from different paths matched byte for byte, including their separate resolver locks. See [the experiment and limits](../audits/F43.md).
+
+## F51 · 2026-12-27 UTC
+
+The bootstrap driver now checks dependency reads before consuming their output. On an interface failure it drains started tasks and propagates failure through conditional callers. See [F51](../audits/F51.md).

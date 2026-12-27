@@ -459,6 +459,78 @@ compile_with_antt build/stage1
             self.assertEqual(len(completed), 16)
             self.assertIn("link", events.read_text())
 
+    def test_failed_dependency_reads_stop_before_dispatch(self):
+        # A command substitution in a for list can hide the producer's exit
+        # status. Record any consumer, including the ones run in a subshell.
+        script = r"""
+: > events
+partial() {
+  printf '%s\n' core incomplete
+  echo "injected failure" >&2
+  return 17
+}
+dependencies() { partial; }
+crates() {
+  if [[ $entry == optimize && ! -s events ]]; then
+    # Let compile finish, then fail the second graph read in optimize.
+    echo ready
+    return 0
+  fi
+  partial
+}
+root() { echo "$1/src/lib.rt"; }
+step() { echo "$3.$4" >> events; }
+case $entry in
+  source_step) source_step cc out app object ;;
+  compile|optimize)
+    source_step() { echo "$3.$4" >> events; }
+    optimize_crate() { echo "$3.optimize" >> events; }
+    if [[ $entry == compile ]]; then compile cc out app; else optimize cc out -O3; fi ;;
+  optimize_crate) optimize_crate cc out app -O3 ;;
+esac
+"""
+        for entry, cap in product(("source_step", "compile", "optimize", "optimize_crate"), (None, "2")):
+            with self.subTest(entry=entry, cap=cap):
+                settings = {"RATTLE_BOOTSTRAP_JOBS": cap} if cap else {}
+                result = self.shell(script, entry=entry, **settings)
+                events = (self.root / "events").read_text().splitlines()
+                expected = []
+                if entry == "optimize":
+                    expected = ["ready.bodies", "ready.interface", "ready.codegen-interface"]
+                self.assertIn("injected failure", result.stderr)
+                self.assertNotEqual(result.returncode, 0, events)
+                self.assertCountEqual(events, expected)
+
+    def test_conditional_compile_failure_drains_workers(self):
+        # Testing a function in an if disables Bash's implicit exit on error
+        # throughout the call. Mark the actual return, before the shell exits.
+        script = r"""
+: > events
+crates() { echo app; }
+source_step() {
+  if [[ $4 == "$fail" ]]; then echo "$4 failed" >> events; return 17; fi
+  if [[ $4 != codegen-interface ]]; then sleep 0.1; fi
+  echo "$4 finished" >> events
+}
+step() { echo "$4" >> events; }
+optimize_crate() { echo optimize >> events; }
+if "$entry" cc out; then status=0; else status=$?; fi
+echo returned >> events
+exit "$status"
+"""
+        for entry, first in (("compile_with_prover", "object"), ("optimize", "bodies")):
+            for fail, cap in product(("codegen-interface", "interface"), (None, "3")):
+                with self.subTest(entry=entry, fail=fail, cap=cap):
+                    settings = {"RATTLE_BOOTSTRAP_JOBS": cap} if cap else {}
+                    result = self.shell(script, entry=entry, fail=fail, **settings)
+                    events = (self.root / "events").read_text().splitlines()
+                    self.assertNotEqual(result.returncode, 0, events)
+                    self.assertEqual(events[-1], "returned", events)
+                    self.assertCountEqual(events[:-1], [
+                        step + (" failed" if step == fail else " finished")
+                        for step in (first, "interface", "codegen-interface")
+                    ])
+
     def test_worker_ceiling(self):
         for cap in (1, 2, 3, None):
             with self.subTest(cap=cap):

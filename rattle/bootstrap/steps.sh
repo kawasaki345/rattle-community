@@ -231,10 +231,14 @@ hash_logic() {
 
 # compile_with_antt OUTPUT. Estimate about 4 GiB per worker for scheduling.
 compile_with_antt() {
-  local crate dependency fit workers cpus
-  for crate in $(crates compiler/cli/bootstrap); do
-    echo "$(name "$crate") $PWD/$(root "$crate")" $(for dependency in $(dependencies "$crate"); do name "$dependency"; done)
-  done > "$1.crates"
+  local graph crate children dependency names fit workers cpus
+  graph=$(crates compiler/cli/bootstrap) || return 1
+  for crate in $graph; do
+    children=$(dependencies "$crate") || return 1
+    names=()
+    for dependency in $children; do names+=("$(name "$dependency")"); done
+    echo "$(name "$crate") $PWD/$(root "$crate")" "${names[@]}" || return 1
+  done > "$1.crates" || return 1
 
   fit=$(awk '/^MemAvailable/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo)
   cpus=$(nproc)
@@ -264,8 +268,9 @@ step() {
 
 # source_step COMPILER FOLDER CRATE STEP
 source_step() {
-  local dependency options=()
-  for dependency in $(dependencies "$3"); do
+  local dependency children options=()
+  children=$(dependencies "$3") || return 1
+  for dependency in $children; do
     dependency=$2/$(name "$dependency")
     options+=(--interface "$dependency.interface" --codegen-interface "$dependency.codegen-interface")
   done
@@ -283,8 +288,9 @@ wait_batch() {
 # compile COMPILER FOLDER CRATE [STEP]. In bounded mode finish each crate
 # before its dependents. Otherwise retain the original pipelining of objects.
 compile() {
-  local crate kind jobs=()
-  for crate in $(crates "$3"); do
+  local graph crate kind jobs=() interface status
+  graph=$(crates "$3") || return 1
+  for crate in $graph; do
     echo "  $(name "$crate")"
     if [[ -n $bootstrap_jobs ]]; then
       for kind in "${4:-object}" interface codegen-interface; do
@@ -302,27 +308,34 @@ compile() {
     source_step "$1" "$2" "$crate" "${4:-object}" &
     jobs+=($!)
     source_step "$1" "$2" "$crate" interface &
-    source_step "$1" "$2" "$crate" codegen-interface
-    wait $!
+    interface=$!
+    status=0
+    source_step "$1" "$2" "$crate" codegen-interface || status=$?
+    wait "$interface" || status=$?
+    if ((status)); then
+      wait_batch "${jobs[@]}" || true
+      return "$status"
+    fi
   done
   wait_batch "${jobs[@]}"
 }
 
 # compile_with_prover COMPILER FOLDER. It also writes the two files that the image needs.
 compile_with_prover() {
-  compile "$@" compiler/cli/rattle
-  source_step "$@" compiler/antt shims
+  compile "$@" compiler/cli/rattle || return $?
+  source_step "$@" compiler/antt shims || return $?
   step "$@" rattle imports "$2"/*.object
 }
 
 # optimize COMPILER FOLDER [-O3]. It compiles the whole compiler, by default as a dev build.
 optimize() {
-  local crate jobs=() limit
+  local graph crate jobs=() limit
   limit=$(nproc)
   if [[ -n $bootstrap_jobs ]] && ((bootstrap_jobs < limit)); then limit=$bootstrap_jobs; fi
-  compile "$1" "$2" compiler/cli/rattle bodies
+  compile "$1" "$2" compiler/cli/rattle bodies || return $?
 
-  for crate in $(crates compiler/cli/rattle); do
+  graph=$(crates compiler/cli/rattle) || return 1
+  for crate in $graph; do
     if ((${#jobs[@]} >= limit)); then
       if ! wait "${jobs[0]}"; then
         wait_batch "${jobs[@]:1}" || true
@@ -338,8 +351,10 @@ optimize() {
 
 # optimize_crate COMPILER FOLDER CRATE [-O3]. A crate may inline any function below it.
 optimize_crate() {
-  local below inputs=() own=$2/$(name "$3")
-  for below in $(crates "$3" | sed '$d'); do
+  local graph below inputs=() own=$2/$(name "$3")
+  graph=$(crates "$3") || return 1
+  for below in $graph; do
+    [[ $below != "$3" ]] || continue
     inputs+=("$2/$(name "$below").bodies")
   done
   step "$1" "$2" "$3" object "${@:4}" "$own.bodies" "${inputs[@]}" 2>&1 | sed '/no theorem covers it/d' >&2

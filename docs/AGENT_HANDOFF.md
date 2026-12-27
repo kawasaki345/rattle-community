@@ -214,3 +214,7 @@ Based on 7ef79d9c9, upstream 3237c1496. Both F47 workflows passed. Run `bash tes
 ## F43 handoff · 2026-12-27 UTC
 
 On top of 595a9a265, run `python3 -B tests/bootstrap_jobs.py` and follow [F43](../audits/F43.md) for two fresh builds. Keep F14 on its original driver. Use the stable checkout layout for the F49 memory comparison. Proof Lab exchange is unchanged.
+
+## F51 handoff · 2026-12-27 UTC
+
+From af46894af run `python3 -B tests/bootstrap_graph.py` and `python3 -B tests/bootstrap_jobs.py` with this change. F14 uses the unchanged earlier driver. Check F52 automatic worker limits separately from explicit scheduling. The Proof Lab protocol is unchanged.

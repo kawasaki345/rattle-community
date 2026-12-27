@@ -516,3 +516,35 @@ F48-L takes over tests/test_native_contracts.py after the bench handoff to check
 | F49-L · lead | Use two scratch copies of the same F43 path-stable configuration. Isolate the antt-elab compilation, compare 16 and 64 codegen units with release checks intact. Measure rustc wait4, workload and generated files. Keep any intermediate change local. |
 | F49-M · metrics | Read-only review of potential validity pitfalls and scheduling costs for the comparison. |
 | F49-A · risk and acceptance | Independent review before publication. |
+
+## F50 · Rust macro expression fragments
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F50-L · lead | Reproduce the documented expr_2021 refusal using a pinned Rust control and the F40 compiler. Evaluate handling of outermost underscore and const blocks, groups, forwarding, ordered arms and invalid input. Keep compiler changes separate from the ongoing resource runs. |
+| F50-D · diagnostics | Read-only survey of the Rattle matcher, existing coverage, proof obligations, reference behavior and likely compatibility risks. |
+| F50-X · exchange | Read-only review of available public upstream and related fork implementations to avoid duplicating existing work. |
+| F50-A · risk and acceptance | Independent review before publication. |
+
+F50-L now owns rattle/compiler/syntax/expand/src/{token,rules,matcher,fragment}.rt, rattle/tests/dialect/README.md and docs/UPSTREAM_TRACKING.md. Adapt the explicit expr_2021 portion of Open Rattle #1572 without importing edition policy. Keep the original fragment_end proof boundary and check the expansion crate.
+
+F50-B · bench owns tests/native_fragments.sh, using the actual F40 compiler for a baseline and ordinary expr controls. Cover both dialects, direct, nested, forwarded and invalid cases without publishing local artifacts.
+
+## F51 · Bootstrap dependency errors
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F51-L · lead | Check failure propagation through the reference manifest and compiler build steps in rattle/bootstrap/steps.sh. Preserve valid ordering and invocations, stop before incomplete input is used. |
+| F51-H · host | Own tests/bootstrap_graph.py. Reproduce a cycle and a missing BUILD file through compile_with_antt. Check a valid manifest with a fake stage0 driver in a temporary directory. |
+| F51-N · native | Read-only audit of status handling and dependent callers in bootstrap scripts. |
+| F51-A · risk and acceptance | Independent implementation review before publication. |
+
+## F52 · Automatic job sizing in limited containers
+
+F52-M · metrics, read-only. Compare the existing bootstrap_resources tool and shell driver under hard cgroup limits. Identify a minimal compatibility-preserving way to apply the estimate and its real costs. No changes to drivers or running builds.
+
+F51-B · bench owns tests/bootstrap_jobs.py. Check source_step, compile, optimize and optimize_crate with a producer that emits partial dependency data and returns nonzero. Require failure before consumption and preserve successful scheduling checks. The top-level preflight already checks stable missing files and cycles. Direct callers and subsequent graph reads are the focus here.
+
+F52-M now owns app/bootstrap_resources.py and tests/test_bootstrap_resources.py. Add --reference-ceiling for a downward-only static bound on automatic Stage 1 workers. Use the tightest visible finite cgroup v2 memory.max even with hidden ancestors, reserve 2 GiB plus 4 GiB per worker, floor at 1, cap at 9999. Print a single decimal plus newline or no output when no bound is readable. Keep advisory JSON and its stricter headroom rules unchanged. Test both interfaces.
+
+F52-L owns the optional call in rattle/bootstrap/steps.sh and docs/REGRESSION_TESTS.md after F51. Preserve explicit JOBS, never raise automatic workers, handle an empty MemAvailable estimate without choosing zero. No change to Cargo, other stages or proof limits. F52-A · risk and acceptance review independently.

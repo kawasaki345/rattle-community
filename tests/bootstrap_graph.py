@@ -86,6 +86,77 @@ class BootstrapTests(unittest.TestCase):
         path.write_text(contents)
         return path
 
+    def compile_reference(self):
+        # Record the actual stage0 arguments and manifest without starting AnTT.
+        self.write("reference/stage0/stage0.sh", """#!/bin/bash
+set -eu
+printf '%s\\n' "$@" >> stage0.args
+cat "$2" > stage0.manifest
+""").chmod(0o755)
+        return subprocess.run(
+            ["bash", "-c", "set -euo pipefail; source bootstrap/steps.sh; JOBS=1 compile_with_antt out"],
+            cwd=self.root, capture_output=True, text=True, timeout=15,
+        )
+
+    def test_reference_rejects_partial_graph_before_stage0(self):
+        self.manifest(BOOT, "ready", "child")
+        self.manifest("ready")
+        for crate in ("library/core", "ready", "child", "lost"):
+            self.write(crate + "/src/lib.rt", "source")
+        self.write(BOOT + "/src/main.rt", "source")
+        for dep, diagnostic in ((BOOT, "cycle"), ("lost:target", "lost/BUILD.bazel")):
+            with self.subTest(dep=dep):
+                (self.root / "stage0.args").unlink(missing_ok=True)
+                self.manifest("child", dep)
+                result = self.compile_reference()
+                self.assertIn(diagnostic, result.stderr)
+                called = (self.root / "stage0.args").exists()
+                self.assertEqual((result.returncode != 0, called), (True, False), result.stderr)
+
+    def test_reference_rejects_partial_dependencies_before_stage0(self):
+        for crate in ("library/core", "child"):
+            self.write(crate + "/src/lib.rt", "source")
+        self.write(BOOT + "/src/main.rt", "source")
+        # Let crates finish, then fail while writing the last manifest row.
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("""
+dependencies() {
+  [[ $1 != library/core ]] || return 0
+  echo library/core
+  [[ $1 == compiler/cli/bootstrap ]] || return 0
+  if [[ -e first-read ]]; then
+    echo 'partial dependencies' >&2
+    return 17
+  fi
+  touch first-read
+  echo child
+}
+""")
+        result = self.compile_reference()
+        self.assertIn("partial dependencies", result.stderr)
+        self.assertNotEqual(result.returncode, 0, result.stderr)
+        self.assertFalse((self.root / "stage0.args").exists())
+
+    def test_reference_manifest_in_dependency_order(self):
+        self.manifest(BOOT, "left", "right")
+        self.manifest("left", "shared:lib")
+        self.manifest("right", "shared:lib")
+        self.manifest("shared")
+        for path in ("library/core/src/lib.rt", "build/shared/src/lib.rt",
+                     "left/src/lib.rt", "right/src/lib.rt", BOOT + "/src/main.rt"):
+            self.write(path, "source")
+        result = self.compile_reference()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual((self.root / "stage0.args").read_text().splitlines(),
+                         ["--unproved", "out.crates", "out"])
+        self.assertEqual((self.root / "stage0.manifest").read_text().splitlines(), [
+            f"core {self.root}/library/core/src/lib.rt",
+            f"lib {self.root}/build/shared/src/lib.rt core",
+            f"left {self.root}/left/src/lib.rt core lib",
+            f"right {self.root}/right/src/lib.rt core lib",
+            f"bootstrap {self.root}/{BOOT}/src/main.rt core left right",
+        ])
+
     def stamp_sources(self):
         script = self.root / "bazel/hash_sources.sh"
         shutil.copyfile(RATTLE / "bazel/hash_sources.sh", script)
