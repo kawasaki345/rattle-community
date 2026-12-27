@@ -173,8 +173,21 @@ def report():
 
 
 def main():
-    argparse.ArgumentParser(description=__doc__).parse_args()
-    print(json.dumps(report(), indent=2, sort_keys=True))
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--reference-ceiling", action="store_true",
+                        help="print a Stage 1 worker cap if a finite cgroup memory.max is visible")
+    args = parser.parse_args()
+    data = report()
+    if not args.reference_ceiling:
+        print(json.dumps(data, indent=2, sort_keys=True))
+        return
+
+    # A visible hard limit can lower the driver's estimate even with hidden
+    # ancestors. Avoid sizing a long build from transient cache usage.
+    limits = [level["memory.max"] for level in data.get("cgroups_leaf_first", ())
+              if isinstance(level["memory.max"], int)]
+    if limits:
+        print(max(1, min(9999, (min(limits) - RESERVE) // WORKER)))
 
 
 if __name__ == "__main__":

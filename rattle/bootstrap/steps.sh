@@ -231,7 +231,7 @@ hash_logic() {
 
 # compile_with_antt OUTPUT. Estimate about 4 GiB per worker for scheduling.
 compile_with_antt() {
-  local graph crate children dependency names fit workers cpus
+  local graph crate children dependency names fit workers cpus ceiling
   graph=$(crates compiler/cli/bootstrap) || return 1
   for crate in $graph; do
     children=$(dependencies "$crate") || return 1
@@ -240,9 +240,19 @@ compile_with_antt() {
     echo "$(name "$crate") $PWD/$(root "$crate")" "${names[@]}" || return 1
   done > "$1.crates" || return 1
 
-  fit=$(awk '/^MemAvailable/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo)
+  fit=$(awk '/^MemAvailable:/ { print ($2 < 4.3e6 ? 1 : int($2 / 4.3e6)) }' /proc/meminfo) || fit=1
+  [[ $fit =~ ^[1-9][0-9]{0,9}$ ]] || fit=1
   cpus=$(nproc)
   workers=${JOBS:-$((fit < cpus ? fit : cpus))}
+  # MemAvailable can describe the entire host. Only reduce automatic
+  # parallelism, and keep standalone rattle/ builds independent of Python.
+  if [[ -z ${JOBS:-} && -f ../app/bootstrap_resources.py ]] &&
+     command -v python3 >/dev/null &&
+     ceiling=$(python3 -I -B ../app/bootstrap_resources.py --reference-ceiling) &&
+     [[ $ceiling =~ ^[1-9][0-9]{0,3}$ ]] && ((ceiling < workers)); then
+    workers=$ceiling
+    echo "reference jobs limited by visible cgroup memory.max: $ceiling" >&2
+  fi
   if [[ -n $bootstrap_jobs ]] && ((workers > bootstrap_jobs)); then
     workers=$bootstrap_jobs
   fi

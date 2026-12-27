@@ -1,3 +1,4 @@
+import io
 import json
 import subprocess
 import sys
@@ -39,6 +40,43 @@ class ResourceTests(unittest.TestCase):
 
     def probe(self, cpus=12):
         return resources.probe_linux(self.read, lambda: range(cpus))
+
+    def cli(self, *args, platform="linux"):
+        with (
+            patch.object(sys, "platform", platform),
+            patch.object(resources.os, "sched_getaffinity", create=True, return_value=range(12)),
+            patch.object(Path, "read_text", lambda p, **kw: self.read(PurePosixPath(p.as_posix()))),
+            patch.object(sys, "argv", ["bootstrap_resources.py", *args]),
+            patch.object(sys, "stdout", new_callable=io.StringIO) as output,
+        ):
+            resources.main()
+            return output.getvalue()
+
+    def test_reference_ceiling_uses_only_visible_hard_limits(self):
+        self.files[PARENT + "/memory.max"] = str(14 * GIB)
+        self.files[PARENT + "/memory.current"] = str(13 * GIB)
+        self.files[LEAF + "/memory.max"] = str(20 * GIB)
+        self.files[LEAF + "/memory.high"] = str(5 * GIB)
+        self.files[LEAF + "/cpu.max"] = "50000 100000"
+        advisory = json.loads(self.cli())
+        self.assertEqual(advisory["status"], "insufficient")
+        self.assertIsNone(advisory["suggested_jobs"])
+        self.assertEqual(self.cli("--reference-ceiling"), "3\n")
+        self.files[LEAF + "/memory.max"] = str(10 * GIB)
+        self.assertEqual(self.cli("--reference-ceiling"), "2\n")
+        del self.files[LEAF + "/memory.max"]
+        self.assertEqual(self.cli("--reference-ceiling"), "3\n")
+
+    def test_reference_ceiling_boundaries_and_no_limit(self):
+        self.assertEqual(self.cli("--reference-ceiling", platform="win32"), "")
+        self.files[LEAF + "/memory.high"] = str(8 * GIB)
+        for limit, expected in (("max", ""), ("-1", ""), (1 << 64, ""), (0, "1\n"),
+                                (10 * GIB - 1, "1\n"), (10 * GIB, "2\n"), (2**64 - 1, "9999\n")):
+            with self.subTest(limit=limit):
+                self.files[LEAF + "/memory.max"] = str(limit)
+                self.assertEqual(self.cli("--reference-ceiling"), expected)
+        del self.files["/proc/self/mountinfo"]
+        self.assertEqual(self.cli("--reference-ceiling"), "")
 
     def test_nested_ancestor_and_non_additive_counters(self):
         self.files[PARENT + "/memory.max"] = str(20 * GIB)
@@ -121,6 +159,7 @@ class ResourceTests(unittest.TestCase):
         self.assertEqual(data["status"], "partial")
         self.assertIsNone(data["suggested_jobs"])
         self.assertEqual(data["cgroups_leaf_first"][0]["memory.max"], 8 * GIB)
+        self.assertEqual(self.cli("--reference-ceiling"), "1\n")
 
     def test_root_limits_without_type_marker(self):
         self.files[MOUNT + "/memory.max"] = "0"

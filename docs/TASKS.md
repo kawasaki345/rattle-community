@@ -548,3 +548,5 @@ F51-B · bench owns tests/bootstrap_jobs.py. Check source_step, compile, optimiz
 F52-M now owns app/bootstrap_resources.py and tests/test_bootstrap_resources.py. Add --reference-ceiling for a downward-only static bound on automatic Stage 1 workers. Use the tightest visible finite cgroup v2 memory.max even with hidden ancestors, reserve 2 GiB plus 4 GiB per worker, floor at 1, cap at 9999. Print a single decimal plus newline or no output when no bound is readable. Keep advisory JSON and its stricter headroom rules unchanged. Test both interfaces.
 
 F52-L owns the optional call in rattle/bootstrap/steps.sh and docs/REGRESSION_TESTS.md after F51. Preserve explicit JOBS, never raise automatic workers, handle an empty MemAvailable estimate without choosing zero. No change to Cargo, other stages or proof limits. F52-A · risk and acceptance review independently.
+
+F52-B · bench owns tests/bootstrap_jobs.py after F51. Test automatic worker selection against a mock tool in ../app/bootstrap_resources.py, with tight, loose, missing, failing and malformed bounds. Include missing MemAvailable and manual JOBS. Preserve all scheduling checks.

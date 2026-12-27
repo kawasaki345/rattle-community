@@ -218,3 +218,7 @@ On top of 595a9a265, run `python3 -B tests/bootstrap_jobs.py` and follow [F43](.
 ## F51 handoff · 2026-12-27 UTC
 
 From af46894af run `python3 -B tests/bootstrap_graph.py` and `python3 -B tests/bootstrap_jobs.py` with this change. F14 uses the unchanged earlier driver. Check F52 automatic worker limits separately from explicit scheduling. The Proof Lab protocol is unchanged.
+
+## F52 handoff · 2026-12-27 UTC
+
+On ab7e98b0e plus F52 compare `python3 -I -B app/bootstrap_resources.py --reference-ceiling` with `python3 -B -m app.bootstrap_resources` in the build container. Explicit JOBS still wins before the global cap. F14 remains on its earlier driver. No Proof Lab exchange changes.

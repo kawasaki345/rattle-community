@@ -48,7 +48,11 @@ This controls scheduling only. Threads inside rustc, LTO and a single large eval
 
 ### Following a long reference build
 
-During a source bootstrap the driver prints the selected number of reference jobs to stderr. Automatic selection takes the smaller of the available processor count and the estimate from MemAvailable. An explicit JOBS replaces that estimate. RATTLE_BOOTSTRAP_JOBS caps either choice.
+During a source bootstrap the driver prints the selected number of reference jobs to stderr. Automatic selection starts with the smaller of the available processor count and the estimate from MemAvailable. A missing estimate defaults to one worker. An explicit `JOBS` replaces automatic selection. `RATTLE_BOOTSTRAP_JOBS` caps either choice.
+
+For automatic Stage 1 jobs, the community checkout can also lower the count using `python3 -I -B app/bootstrap_resources.py --reference-ceiling` (run from the repository root). The smallest visible finite cgroup v2 `memory.max` sets a ceiling of one worker per 4 GiB after reserving 2 GiB, clamped to 1 through 9999. For example, 12 GiB allows at most two automatic workers. A hidden parent can still impose a lower limit. The static ceiling ignores current usage, including filesystem caches, so one worker may still run out of memory. Use the full JSON report to inspect current headroom and `memory.high`.
+
+With no readable finite limit the helper prints nothing. Missing Python, an absent helper or a failed probe leaves the original CPU and memory estimate in effect. This adjustment does not control Cargo jobs, later compiler stages or AnTT proof limits.
 
 The MIR translation log reports the first completed batch, every hundredth and the final total. For example, `MIR progress: 1000/2679 mir 9s` means 1,000 distinct calls returned successfully in that dispatch, including cached results. The last one to report belonged to the mir crate. The seconds count starts at dispatch and can include scheduling delays. Parallel results can arrive out of order. Retries count only once. The final line requires a successful pipeline. Assembly and subsequent stages still have to run.
 

@@ -431,6 +431,63 @@ compile_with_antt build/stage1
         self.assertIn("jobs 1\nantt nf sample value -j 1\n", result.stdout)
         self.assertRegex(result.stderr, r"reference jobs: 1 \(JOBS=auto, memory estimate=[0-9]+, CPUs=1, ceiling=8\)")
 
+    def test_automatic_reference_ceiling(self):
+        # Keep both host estimates and the cgroup probe independent of the runner.
+        script = r"""
+crates() { :; }
+nproc() { echo "$TEST_CPUS"; }
+awk() {
+  if [[ ${!#} == /proc/meminfo ]]; then
+    command awk "${@:1:$#-1}" meminfo
+  else
+    command awk "$@"
+  fi
+}
+compile_with_antt stage1
+"""
+        stage = self.root / "reference/stage0/stage0.sh"
+        stage.write_text('#!/bin/bash\necho "$JOBS"\n')
+        stage.chmod(0o755)
+        helper = self.root.parent / "app/bootstrap_resources.py"
+        helper.parent.mkdir()
+        probe = """import os
+import sys
+if not (sys.flags.isolated and sys.dont_write_bytecode and sys.argv[1:] == ["--reference-ceiling"]):
+    sys.exit(2)
+sys.stdout.write(os.environ["TEST_OUTPUT"])
+sys.exit(int(os.environ["TEST_STATUS"]))
+"""
+        large = {"TEST_FIT": "11000", "TEST_CPUS": "12000"}
+        cases = [
+            ("1\n", 1, {}), ("3\n", 3, {}), ("9999\n", 9999, large),
+            ("10000\n", 11000, large), ("8\n", 6, {}), ("9\n", 4, {"TEST_CPUS": "4"}),
+            ("2\n", 2, {"RATTLE_BOOTSTRAP_JOBS": "5"}),
+            ("5\n", 3, {"RATTLE_BOOTSTRAP_JOBS": "3"}),
+            ("1\n", 7, {"JOBS": "7"}),
+            ("1\n", 4, {"JOBS": "7", "RATTLE_BOOTSTRAP_JOBS": "4"}),
+            ("4\n", 1, {"TEST_FIT": ""}), ("1\n", 6, {"TEST_STATUS": "17"}),
+            ("", 6, {}), (None, 6, {}),
+        ]
+        for bad in ("0", "-1", "01", "+2", "1+1", " 2", "2 ", "x", "1\n2", "9" * 40):
+            cases.append((bad + "\n", 6, {}))
+        for output, expected, options in cases:
+            with self.subTest(output=output, options=options):
+                settings = dict(TEST_CPUS="8", TEST_FIT="6", TEST_OUTPUT=output or "", TEST_STATUS="0")
+                settings.update(options)
+                fit = settings["TEST_FIT"]
+                memory = f"MemAvailable: {int(fit) * 4300000} kB\n" if fit else "MemTotal: 999999 kB\n"
+                (self.root / "meminfo").write_text(memory)
+                if output is None:
+                    helper.unlink(missing_ok=True)
+                else:
+                    helper.write_text(probe)
+                result = self.shell(script, **settings)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, f"{expected}\n", result.stderr)
+                self.assertIn(f"reference jobs: {expected} (JOBS={settings.get('JOBS', 'auto')}, "
+                              f"memory estimate={fit or 1}, CPUs={settings['TEST_CPUS']}, "
+                              f"ceiling={settings.get('RATTLE_BOOTSTRAP_JOBS', 'none')}", result.stderr)
+
     def check_trace(self, cap, fail=""):
         events = self.root / "events"
         events.write_text("")
