@@ -203,3 +203,7 @@ The main compiler now distinguishes missing and unknown macro fragment specifier
 ## F59 and F49/F55 · 2026-12-27 UTC
 
 The v1 adapter recognizes the two [F54 fragment errors](../audits/F59.md) as parse. All 16 refusal projections passed with the local compiler. Separate [standalone checker trials](../audits/F49.md) observed 0.53% and 3.51% lower peak RSS in antt_elab. F55 also took longer in the timed planner calls. We retained the existing driver settings.
+
+## F66 · 2026-12-27 UTC
+
+The static image build honors a standalone CARGO_BUILD_JOBS setting while retaining its clean environment. In a [native probe](../audits/F66.md), one requested job now gives one instead of six. Both reviewers also passed the isolated candidate 51d0c04c5. Its Linux export passed 19 scheduling, 15 graph and 8 recheck tests plus MIR cuts and replay. This is a scheduling correction. We did not measure a new whole-build peak.

@@ -192,6 +192,7 @@ printf ' %q' "$@"
 echo
 if [[ $1 = build ]]; then
   echo "allocator ${MALLOC_CONF-unset}"
+  echo "standalone jobs ${CARGO_BUILD_JOBS-unset}"
   # Simulate a resolver update. Each invocation must start from a fresh copy.
   [[ $PWD -ef $CARGO_TARGET_DIR/../../../antt ]]
   resolver=$CARGO_TARGET_DIR/antt/Cargo.lock
@@ -344,6 +345,14 @@ echo result
                 self.assertEqual(sources(), originals)
 
     def test_light_antt_driver(self):
+        self.check_driver_arguments((*flags, None) for flags in product((False, True), repeat=4))
+
+    def test_cargo_only_image_jobs(self):
+        values = ("1", "3", "-1", "default", "+2", "01", "", "2 --locked")
+        self.check_driver_arguments((False, False, trim, False, cargo)
+                                    for trim, cargo in product((False, True), values))
+
+    def check_driver_arguments(self, cases):
         # Keep the driver's real build_antt and build_image functions.
         self.cargo_fixture()
         generate = self.root / "bootstrap/mounts/generate.sh"
@@ -367,9 +376,11 @@ optimize() { :; }
         given.touch()
         flags = ["--config", "profile.release.lto=false", "--config", "profile.release.codegen-units=16"]
         allocator = ["--config", "env.MALLOC_CONF='narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0'"]
-        for prebuilt, light, trim, capped in product((False, True), repeat=4):
-            with self.subTest(prebuilt=prebuilt, light=light, trim=trim, capped=capped):
+        for prebuilt, light, trim, capped, cargo_jobs in cases:
+            with self.subTest(prebuilt=prebuilt, light=light, trim=trim, capped=capped, cargo_jobs=cargo_jobs):
                 env = self.env.copy()
+                if cargo_jobs is not None:
+                    env["CARGO_BUILD_JOBS"] = cargo_jobs
                 jobs = ["--jobs", "2"] if capped else []
                 if capped:
                     env["RATTLE_BOOTSTRAP_JOBS"] = "2"
@@ -387,6 +398,14 @@ optimize() { :; }
                                  ["allocator " + env.get("MALLOC_CONF", "unset")])
                 lines = [shlex.split(line) for line in result.stdout.splitlines()
                          if line.startswith(("cargo ", "reference ", "given "))]
+                self.assertIn("standalone jobs " + env.get("CARGO_BUILD_JOBS", "unset"),
+                              result.stdout.splitlines())
+                if cargo_jobs is not None:
+                    # Cargo parses the original value as a single option, even for malformed limits.
+                    image = lines[-1]
+                    option = f"--jobs={cargo_jobs}"
+                    self.assertIn(option, image[:image.index("--")])
+                    image.remove(option)
                 self.assertEqual(lines, [
                     ["cargo", "build", *jobs, "--release", "--package", "antt", "--target", target,
                      *(flags if prebuilt or light else []),

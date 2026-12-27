@@ -242,3 +242,7 @@ The reviewed changes affect expand/src/{lib,rules,token}.rt and tests/native_fra
 ## F59 and F49/F55 handoff · 2026-12-27 UTC
 
 Run `bash tests/native_fragments.sh` and `python3 -B -m unittest discover -s integration/tests` from the checkout root. F59 changes the adapter, its descriptions and tests. Proof Lab retains the same v1 fields. No private data was exchanged. F49 and F55 are evidence only. Continue monitoring the earlier F14 bootstrap, verify its uncompiled list and recursive stage comparison, then evaluate image memory separately under F57.
+
+## F66 handoff · 2026-12-27 UTC
+
+Base 9ebdfc689, upstream 3237c1496. Run `python3 -B tests/bootstrap_jobs.py -v` to check the changes in bootstrap/steps.sh and tests/bootstrap_jobs.py. See [Cargo-only scheduling](REGRESSION_TESTS.md#choosing-bootstrap-parallelism). The F14 continuation retains the old driver. Verify its final log with `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 2` and supply the actual exit status when available. F61, F62 and the separate measurements in TASKS are independent work. No exchange protocol or proof changes.

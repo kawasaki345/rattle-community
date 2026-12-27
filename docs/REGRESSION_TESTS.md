@@ -52,7 +52,9 @@ cd rattle
 RATTLE_BOOTSTRAP_JOBS=2 ./bootstrap.sh
 ```
 
-The optional setting caps both Cargo builds, reference batches, source compilation and optimization. In this mode each AnTT invocation requests one worker. Smaller JOBS and CARGO_BUILD_JOBS values still apply to their respective steps. Set each override to a decimal integer from 1 through 9999 without leading zeros. Invalid settings stop the run before cleanup. Omit RATTLE_BOOTSTRAP_JOBS for upstream parallelism.
+The optional setting caps both Cargo builds, reference batches, source compilation and optimization. In this mode each AnTT invocation requests one worker. Smaller JOBS and CARGO_BUILD_JOBS values still apply to their respective steps. Set each override to a decimal integer from 1 through 9999 without leading zeros. Invalid settings in this mode stop the run before cleanup.
+
+For a Cargo-only limit, use `CARGO_BUILD_JOBS=1 ./bootstrap.sh` without RATTLE_BOOTSTRAP_JOBS. The standalone build reads the environment. The static image build clears it and receives the same job setting as one command-line argument. Cargo interprets the value in both steps, including relative counts such as `-1`. With neither setting, each Cargo build uses its own configuration. A Cargo-only limit leaves reference scheduling and later Rattle compilation unchanged.
 
 This controls scheduling only. Threads inside rustc, LTO and a single large evaluation can still exceed the available memory. In particular the [reference driver](../rattle/reference/stage0/README.md) reports 17 GB to resolve std names even with one worker. The upstream full build calls for 32 GiB. An unfinished build or resource refusal gives no evidence of stage equality. Check the final recursive comparison and the installed file's digest. The resulting executable has the [upstream trust limitations](../rattle/bootstrap/README.md#what-is-trusted).
 

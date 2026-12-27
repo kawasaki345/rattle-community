@@ -403,12 +403,18 @@ lay_out_image() {
 # From stage 2 on they share one image. So that everyone's is the same, it gets none of the caller's
 # variables. Cargo still reads its configuration files.
 build_image() {
+  # env -i drops Cargo's own job setting. Forward it as a single argument
+  # unless prepare_jobs already combined it with the global ceiling.
+  local image_jobs=("${cargo_jobs[@]}")
+  if [[ -z $bootstrap_jobs && -v CARGO_BUILD_JOBS ]]; then
+    image_jobs+=("--jobs=$CARGO_BUILD_JOBS")
+  fi
   lay_out_image
   require_plain_files build/stage2/{antt.shims,rattle.imports}
   cp build/stage2/{antt.shims,rattle.imports} $workspace
   env -i -C ../antt PATH="$PATH" HOME="$HOME" ${CARGO_HOME:+"CARGO_HOME=$CARGO_HOME"} ${RUSTUP_HOME:+"RUSTUP_HOME=$RUSTUP_HOME"} \
     RUSTFLAGS="$RUSTFLAGS" RUSTC_WRAPPER="$RUSTC_WRAPPER" \
-    cargo rustc "${cargo_jobs[@]}" --release --offline --target $musl --target-dir "$CARGO_TARGET_DIR" \
+    cargo rustc "${image_jobs[@]}" --release --offline --target $musl --target-dir "$CARGO_TARGET_DIR" \
     --manifest-path "$PWD/$workspace/Cargo.toml" --bin image -- -Lnative=. -Clink-arg=--build-id=sha1
   require_same_crates $workspace/Cargo.lock
 }

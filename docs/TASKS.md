@@ -600,3 +600,53 @@ F58-L · lead owns private scratch work outside the repository. F58-N · native 
 | F59-X · exchange | Own integration/tests/test_compiler_diagnostics.py. Check exact and similar headings, privacy, both positions in a single report and no partial success on damaged input. |
 | F59-N · native | Own tests/native_fragments.sh. Check the actual 16 refusal reports with the adapter including parse or other and exact coordinates. Preserve all native checks, configurable root and separate working directory. |
 | F59-A · risk and acceptance | Independent review before publication. |
+
+## F60 · Measure repeated backend loading in Stage 1
+
+F60-L · lead. In an isolated copy of the completed inputs, replay native piece evaluations individually and in small groups with one worker and the same normalizer, imports and limits. Compare each output to the original bytes, measure peak RSS and wall time, preserve order and failures, and leave F14 unchanged. No production switch before evidence and review. F60-M · metrics checks controls. F60-B · bench reviews regression and resource risks for batching. F60-A · risk and acceptance review before publication.
+
+## F61 · Optional serial groups of backend pieces
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F61-L · lead | Own rattle/bootstrap/{assembly-limits.sh,assemble.sh,piece-groups.sh}, docs/REGRESSION_TESTS.md and .github/workflows/community.yml. Opt-in RATTLE_BOOTSTRAP_PIECE_GROUP=2 or 4 evaluates consecutive piece terms in one list with one process at a time. Unset or 1 keeps the original path. Require exact wrapper and per-piece validation, original order, unchanged budget and no partial executable. Replay the entire F14 piece set before adoption. |
+| F61-H · host | Own tests/bootstrap_jobs.py. Exercise invalid values across the four assembly entry points before cleanup, valid values and skipped paths. Keep existing tests. |
+| F61-B · bench | Own tests/bootstrap_pieces.py. Linux end-to-end assembly fixture with a stand-in for AnTT. Cover default, 1, 2, 4, boundaries, empty pieces, order, final partial group, one process, status, malformed or incomplete output and stale work, same executable bytes. |
+| F61-M · metrics | Read-only review of peak and wall-time comparisons for the full replay. |
+| F61-A · risk and acceptance | Independent review of implementation and evidence before publication. |
+
+F61 review follow-up. The lead must reject noncanonical, zero and oversized Count values before either piece schedule or publication. Bench extends tests/bootstrap_pieces.py to cover these failures in both schedules. Repeat both independent reviews on the corrected tree.
+
+## F62 · Locate macro matcher errors
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F62-L · lead | Trace and, if supported by source locations, fix F54 fragment diagnostics pointing at the macro name. Own expansion and resolution edits, proof rechecks and native rebuild. Preserve source, expansion and saved-rule distinctions, messages and matching behavior. |
+| F62-D · diagnostics | Read-only trace of macro definition spans in expansion and resolution, including generated rules, local definitions and safety of offsets. |
+| F62-N · native | Read-only review of proof obligations and actual source roots for the resolver and expansion crates. |
+| F62-B · bench | Own a focused tests/native_fragment_spans.sh after scope is confirmed. |
+| F62-A · risk and acceptance | Independent implementation and evidence review before publication. |
+
+F62 scope. Only directly written top-level macro rules in a single source piece are eligible. The lead owns rattle/compiler/syntax/expand/src/{lib,rules,token}.rt, rattle/third_party/rust/compiler/resolve/src/collect.rt (the existing symlink target), tests/native_fragments.sh and related docs. Bench owns tests/native_fragment_spans.sh and only that file. Keep the prior locations for local and generated rules. Do not reinterpret saved token offsets.
+
+## F63 · Compiler maintenance index and learning notes
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F63-L · lead | Own docs/COMPILER_ROADMAP.md, docs/TECHNICAL_DEBT.md and index links. Anchor each entry to reproducible evidence and an open engineering decision. Avoid duplicating the upstream roadmap. |
+| F63-D · diagnostics | Own docs/LANGUAGE_LIMITATIONS.md. Document only demonstrated, versioned support boundaries from the main compiler and separately the reference front end. Cite local fixtures, avoid claims about unreproduced behavior. |
+| F63-B · bench | Own docs/learning/INTERVIEW_NOTES.md. Short worked exercise on cold versus warm memory evidence, proof boundaries and interpreting failures using historical public evidence only. |
+| F63-N · native | Own docs/SEMANTICS.md. Show existing public upstream semantics, proof scope and tests via checked-in source links. No research disclosure. |
+| F63-A · risk and acceptance | Independent review before publication. |
+
+## F64 · Feasibility of a genuine proof maintenance regression
+
+F64-X · exchange and F64-H · host independently inspect the existing public F12 historical compiler proof change, read only. Identify what can be reproduced locally under the original statement, build inputs, gates and single-region policy. Do not transfer or publish task data, create a dataset, widen the exchange or run paid tools. F64-L · lead owns isolated local execution and decision on feasibility.
+
+## F65 · Cost of the Stage 1 survey
+
+F65-L · lead owns a local measurement on isolated copies of the retained F14 inputs. Compare single-worker evaluations over identical contiguous items under matched warm cache conditions. Keep the layout batches and all theorem inputs unchanged. F65-M · metrics and F65-B · bench independently check the design and guardrails read-only. Do not change production scheduling until measurements justify it. Keep the reference build, image and compiler proof checks ahead of this experiment.
+
+## F66 · Preserve an explicit Cargo job budget for the image
+
+F66-L · lead owns rattle/bootstrap/steps.sh and related guidance. Reproduce the image losing a Cargo-only job constraint under env -i. Keep environment isolation, the standalone command, global cap precedence and defaults intact. Use the pinned Cargo for local checks of supported values. F66-H · host owns tests/bootstrap_jobs.py only. F66-M · metrics inspects reproducible Cargo behavior and scope read-only. F66-A · risk and acceptance independently review before publication.
