@@ -45,7 +45,8 @@ class BootstrapJobs(unittest.TestCase):
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
-                    "RATTLE_BOOTSTRAP_TRIM_IMAGE", "MALLOC_CONF", "room", "BATCH", "BATCH_BYTES"):
+                    "RATTLE_BOOTSTRAP_TRIM_IMAGE", "RATTLE_BOOTSTRAP_PIECE_GROUP",
+                    "RATTLE_BOOTSTRAP_SURVEY_BATCH", "MALLOC_CONF", "room", "BATCH", "BATCH_BYTES"):
             self.env.pop(key, None)
 
     def shell(self, script, **env):
@@ -85,7 +86,13 @@ class BootstrapJobs(unittest.TestCase):
             ["bootstrap/recheck/recheck.sh", "probe", output, "cache"],
         )
         invalid = ("0", "01", "+1", "-1", "1+1", " 1", "1 ", "1\n", "x", "9223372036854775808", "9" * 30)
-        for args, key, value in product(entries, ("BATCH", "BATCH_BYTES"), invalid):
+        group = "RATTLE_BOOTSTRAP_PIECE_GROUP"
+        survey = "RATTLE_BOOTSTRAP_SURVEY_BATCH"
+        bad_settings = list(product(("BATCH", "BATCH_BYTES"), invalid))
+        bad_settings.extend((group, value) for value in ("", "3", "5", "02", "0x2", *invalid))
+        bad_settings.extend((survey, value) for value in
+                            ("", "1", "39", "040", "+40", " 40", "40 ", "40\n", "40+1", "0x40", *invalid))
+        for args, (key, value) in product(entries, bad_settings):
             with self.subTest(entry=args[0], key=key, value=value):
                 marker.write_text("stage")
                 (self.root / output).write_text("installed")
@@ -96,12 +103,35 @@ class BootstrapJobs(unittest.TestCase):
                 self.assertEqual(marker.read_text(), "stage")
                 self.assertEqual((self.root / output).read_text(), "installed")
 
+        # Stop immediately after a successful preflight, before any assembly.
+        with (self.root / "bootstrap/assembly-limits.sh").open("a") as limits:
+            limits.write("\nexit 42\n")
+        valid = ({}, {group: "1"}, {group: "2"}, {group: "4"}, {"BATCH": "3"},
+                 {survey: "40"}, {survey: "600", "BATCH": "3"}, {survey: "9223372036854775807"})
+        for args, settings in product(entries, valid):
+            with self.subTest(entry=args[0], settings=settings):
+                result = subprocess.run(["bash", *args], cwd=self.root, env={**env, **settings},
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 42, result.stderr)
+
         # A supplied compiler skips the reference backend completely.
-        result = subprocess.run(["bash", "bootstrap.sh", output], cwd=self.root,
-                                env={**env, "BATCH": "0", "BATCH_BYTES": "-1"},
-                                capture_output=True, text=True, timeout=5)
-        self.assertEqual(result.returncode, 17, result.stderr)
-        self.assertIn("Stage 0", result.stdout)
+        for settings in ({"BATCH": "0", "BATCH_BYTES": "-1"}, {group: "3"}, {survey: "39"}):
+            with self.subTest(given=output, settings=settings):
+                result = subprocess.run(["bash", "bootstrap.sh", output], cwd=self.root,
+                                        env={**env, **settings}, capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 17, result.stderr)
+                self.assertIn("Stage 0", result.stdout)
+
+        # Checking a claim without producing an executable also skips assembly.
+        generate = self.root / "bootstrap/mounts/generate.sh"
+        generate.parent.mkdir()
+        generate.write_text("#!/bin/bash\nexit 17\n")
+        generate.chmod(0o755)
+        for settings in ({group: "3"}, {survey: "39"}):
+            with self.subTest(check_only=settings):
+                result = subprocess.run(["bash", "bootstrap/recheck/recheck.sh", "probe", "-", "cache"],
+                                        cwd=self.root, env={**env, **settings}, capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, 17, result.stderr)
 
     def test_assembly_layout_limits(self):
         # A survey without new needs skips the split loop. Stop at the layout

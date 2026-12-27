@@ -1,5 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to reject incomplete evaluation results.
 
 # Steps that run antt, each in a process of its own. The folder is a project named Build, and each module
 # begins with the file that `imports` names.
@@ -18,13 +19,32 @@ define() {
   grep -qx "pub mod $name" src/Lib.antt || echo "pub mod $name" >> src/Lib.antt
 }
 
+# The empty list still prints as []. Only a successful scan without a
+# failure record can publish a result or reuse one from an earlier run.
+check_evaluation() {
+  if [[ ! -f $1 || ! -s $1 ]]; then
+    echo "error: missing or empty evaluation $1" >&2
+    exit 255
+  fi
+  if grep -o '^record {failures = [^[][^;]*' "$1" >&2; then
+    exit 255
+  elif [[ $? != 1 ]]; then
+    echo "error: could not scan evaluation $1" >&2
+    exit 255
+  fi
+}
+
 # evaluate NAME TYPE [MODULE...]: prints the value of the term on the standard input to NAME.
 evaluate() {
-  if [ -e "$1" ]; then cat > /dev/null; return; fi
+  if [ -e "$1" ]; then
+    cat > /dev/null
+    check_evaluation "$1"
+    return
+  fi
   define "Step$1" "${@:2}"
   ${TIME:-} "$ANTT" nf --whole --step-limit 400000000000 --memory-limit 256GiB \
     ${room:+--process-memory $room} "src/Step$1.antt" value > "$1.out" 2> "$1.log" || { cat "$1.log" >&2; exit 255; }
-  if grep -o '^record {failures = [^[][^;]*' "$1.out" >&2; then exit 255; fi
+  check_evaluation "$1.out"
   mv "$1.out" "$1"
 }
 
@@ -43,4 +63,4 @@ each() {
 
 list() { for term; do printf '%s ∷ ' "$term"; done; echo '[]'; }
 
-export -f define evaluate
+export -f define check_evaluation evaluate

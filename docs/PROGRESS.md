@@ -227,3 +227,7 @@ The [recovered F12 source bootstrap](../audits/F14.md) exited 0 after two Stage 
 ## F70 and F79 · 2026-12-27 UTC
 
 The [main compiler](../audits/F70.md) now locates a repeated matcher binding and distinguishes a local choice from multiple complete matches. Expansion and resolution passed the seven recorded checks. Optimized rebuilds matched across 839 files. The [v1 adapter](../audits/F79.md) recognizes 14 definite resource overruns, changing two of 999 upstream projections without moving any position.
+
+## F61, F68, F71–F74, F77 and F78 · 2026-12-27 UTC
+
+The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the Stage 1 executable. The highest group peak was 2,859,940 KiB. A [replay tool](../audits/F68.md) compares against retained values. [Survey batching](../audits/F74.md) can now be adjusted independently of layout. The default settings remain unchanged. The reference driver propagates errors from [survey input](../audits/F71.md), [byte conversion](../audits/F72.md), [omission lists](../audits/F73.md), [evaluation results](../audits/F77.md) and [naming decisions](../audits/F78.md).

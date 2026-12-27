@@ -1,0 +1,140 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Exercise the reference driver's omission checks without a real compiler.
+set -euo pipefail
+export LC_ALL=C
+root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
+work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+unset RATTLE_BOOTSTRAP_SPLIT_MIR TIME room JOB_MEMORY BATCH BATCH_BYTES RATTLE_BOOTSTRAP_PIECE_GROUP
+mkdir -p reference/{mounts,stage0} bootstrap/mounts core tools
+cp "$root"/reference/stage0/{stage0.sh,group-ends.sh} reference/stage0/
+cp "$root"/bootstrap/{modules.sh,assembly-limits.sh} bootstrap/
+touch reference/antt-project.json core/lib.rt
+echo 'use Rattle.body.specs.Types' > reference/stage0/imports
+ln -s /bin/true reference/mounts/generate.sh
+ln -s /bin/true bootstrap/mounts/generate.sh
+echo 'core core/lib.rt' > crates
+
+cat > bootstrap/assemble.sh <<'SH'
+#!/bin/bash
+set -eu
+echo program > "$1"
+: > stubs
+if [[ $ROWS = yes ]]; then
+  printf 'function_item (callee %s args)\n' 11 22 > stubs
+fi
+SH
+cat > antt <<'SH'
+#!/bin/bash
+set -eu
+if [[ $1 = check ]]; then exit 0; fi
+[[ $1 = nf ]]
+case ${*: -2:1} in
+  src/StepCrate_core.antt) echo 'record {failures = []; count = 0;}' ;;
+  src/StepEnds.antt) echo '(2 ∷ [])' ;;
+  src/StepMir0.antt)
+    if [[ $ROWS = yes ]]; then
+      echo 'record {skipped = (0, 65 ∷ [], "blocked") ∷ (1, 65 ∷ [], "blocked") ∷ [];}'
+    else
+      echo '[]'
+    fi ;;
+  src/StepMain.antt) echo 1 ;;
+  src/StepUncompiled.antt)
+    # Return only paths for the stub IDs actually passed to paths_of.
+    touch evaluated
+    for pair in '11 66' '22 67'; do
+      if grep -q "${pair% *} ∷" src/StepUncompiled.antt; then
+        printf '(%s ∷ []) ∷ ' "${pair#* }"
+      fi
+    done
+    echo '[]' ;;
+  *) echo '[]' ;;
+esac
+SH
+
+# A failed process can still produce a complete stream, a prefix or no data.
+export REAL_SED REAL_SORT
+REAL_SED=$(command -v sed)
+REAL_SORT=$(command -v sort)
+cat > tools/sed <<'SH'
+#!/bin/bash
+set -eu
+if [[ $FAULT = stubs && $1 = -En && ${!#} = stubs ]]; then
+  touch injected
+  if [[ $EMIT = data ]]; then echo 11; fi
+  exit 17
+fi
+exec "$REAL_SED" "$@"
+SH
+cat > tools/sort <<'SH'
+#!/bin/bash
+set -eu
+if (( $# )); then
+  file=${!#}
+  if [[ ${file##*/} = "$FAULT" ]]; then
+    touch injected
+    if [[ $EMIT = data ]]; then "$REAL_SORT" "$@"; fi
+    exit 17
+  fi
+fi
+exec "$REAL_SORT" "$@"
+SH
+chmod +x tools/{sed,sort} antt bootstrap/assemble.sh
+
+failures=0
+run() {
+  local label=$1 expect=$2 fault=${3:-none} emit=${4:-data} rows=${5:-yes}
+  local dir=$work/$label status=0 skipped=$work/allowed.skips uncompiled=$work/allowed.uncompiled
+  mkdir "$dir"
+  printf 'A: blocked\nA: blocked\n' > "$skipped"
+  printf 'C\nB\n' > "$uncompiled"
+  case "$label" in
+    optional) skipped= uncompiled= ;;
+    duplicate) echo 'A: blocked' > "$skipped" ;;
+    missing) echo B > "$uncompiled" ;;
+    empty-lists|empty-with-rows) : > "$skipped"; : > "$uncompiled" ;;
+  esac
+  echo stale > app
+  PATH=$work/tools:$PATH ANTT=$work/antt JOBS=1 WORK=$dir ROWS=$rows FAULT=$fault EMIT=$emit \
+    SKIPPED=$skipped UNCOMPILED=$uncompiled \
+    bash reference/stage0/stage0.sh --unproved crates app > "$dir/log" 2>&1 || status=$?
+  if [[ $fault != none && ! -e $dir/injected ]]; then
+    echo "$label did not reach the requested fault" >&2
+    cat "$dir/log" >&2
+    exit 1
+  fi
+  if [[ $expect = pass ]]; then
+    [[ $status = 0 && -f app && $(< app) = program && ! -e $dir/made ]] ||
+      { cat "$dir/log" >&2; exit 1; }
+  elif [[ $status = 0 || -e app || -L app || ( $fault = stubs && -e $dir/evaluated ) ]]; then
+    local published=no evaluated=no
+    if [[ -f app && $(< app) = program ]]; then published=yes; fi
+    if [[ -e $dir/evaluated ]]; then evaluated=yes; fi
+    echo "$label: exit=$status published=$published evaluated=$evaluated" >&2
+    ((failures += 1))
+  fi
+}
+
+run complete pass
+printf 'A: blocked\nA: blocked\n' | cmp - complete/skipped.paths
+printf 'B\nC\n' | cmp - complete/uncompiled
+run duplicate refuse
+grep -Fxq 'error: allowed.skips lacks A: blocked' duplicate/log
+run missing refuse
+grep -Fxq 'error: allowed.uncompiled lacks C' missing/log
+run optional pass
+run empty-lists pass none data no
+run empty-with-rows refuse
+grep -Fxq 'error: allowed.skips lacks A: blocked' empty-with-rows/log
+grep -Fxq 'error: allowed.uncompiled lacks B' empty-with-rows/log
+for fault in stubs skipped.paths uncompiled allowed.skips allowed.uncompiled; do
+  run "$fault-data" refuse "$fault" data
+  # With no observed rows, comparison alone cannot detect losing the supplied list.
+  rows=yes
+  if [[ $fault = allowed.* ]]; then rows=no; fi
+  run "$fault-empty" refuse "$fault" empty "$rows"
+done
+((failures == 0))
+echo 'Reference omission checks passed.'

@@ -266,3 +266,7 @@ Base 7143d441b, upstream 3237c1496. Both F75 workflows passed. In the F12 export
 ## F70 and F79 handoff · 2026-12-27 UTC
 
 Base 9f37f5134, upstream 3237c1496. Both F14 workflows passed. Run `bash tests/native_macro_bindings.sh` and `python3 -B -W error -m unittest discover -s integration/tests` from the checkout root. WSL passed 34 and 46 cases respectively. The local compiler and four interfaces match F70. Keep the separate image and reference trials isolated. No proof exchange or schema change.
+
+## F61, F68, F71–F74, F77 and F78 handoff · 2026-12-27 UTC
+
+Base c175a8a60, upstream 3237c1496. In the checkout run `bash tests/bootstrap_evaluate.sh`, `bash tests/bootstrap_names.sh`, `python3 -B tests/bootstrap_pieces.py` and the other [Linux regression steps](REGRESSION_TESTS.md). For a trusted saved source build set RATTLE_ROOT and run `bash tests/bootstrap_piece_replay.sh --first-group 4`. That check passed with the revised evaluation scans. The complete native width-four trial used the earlier code described in F61. No release or proof protocol change. Keep the image profile trial and full Bazel action separate.

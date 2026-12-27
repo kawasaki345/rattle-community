@@ -86,6 +86,98 @@ The reference backend uses `BATCH` for the number of items and `BATCH_BYTES` for
 
 A zero or negative limit could leave an item pending while the layout loop wrote empty batches indefinitely. The reference bootstrap, standalone stage0.sh, assembly and executable recheck paths reject invalid values before removing outputs. A bootstrap with a given compiler and a check-only recheck with output `-` skip assembly.
 
+### Survey requests per batch
+
+To change only the survey, set `RATTLE_BOOTSTRAP_SURVEY_BATCH` to a decimal
+integer from 40 through 9223372036854775807 without leading zeros. An empty
+value is invalid. Unset keeps the existing use of `BATCH`, including its
+behavior with small values. The new option leaves the layout settings alone.
+
+For example, with `JOBS=2` and `RATTLE_BOOTSTRAP_SURVEY_BATCH=1200`, a round
+of 2,500 new requests splits into 1,200, 1,200 and 100. With an explicit cap,
+each round divides its requests across the initial workers, rounding up,
+with a minimum split size of 40 and the selected cap. The final batch may
+be shorter. Each batch shares a single normalization budget. Larger batches
+may save process starts but raise the peak memory of a single worker.
+Retries reduce parallelism without subdividing the failed batch. If it
+still exceeds the limits, retry with fewer requests in a fresh work directory.
+
+### Serial groups of backend pieces
+
+For a source bootstrap in a disposable checkout, try
+
+```sh
+cd rattle
+RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_SPLIT_MIR=1 RATTLE_BOOTSTRAP_PIECE_GROUP=4 ./bootstrap.sh
+```
+
+Unset or 1 keeps the original scheduling. With 2 or 4, the assembly step requests that many consecutive pieces from one AnTT process at a time. The last group can be smaller. Each normal form includes the original terms in order, starting with piece zero. The process limit is `JOB_MEMORY` GiB (default 4), subject to a smaller configured AnTT cap from the bootstrap driver. A group shares the step and value limits of one normalization. If a group fails, the build stops. Retry with smaller groups or the default in a clean work directory.
+
+The option trades higher memory per invocation for fewer simultaneous loads of the backend. It affects the final piece evaluations in reference assembly and executable rechecks. It does not change layout batches, the theorem check or the Cargo image build. A supplied compiler skips this step. A check-only recheck bypasses it too.
+
+Both schedules require a single positive piece count in canonical decimal form with a final newline and within the signed 64-bit shell range. A zero count would bypass the completeness check in piece zero.
+
+Run `python3 -B tests/bootstrap_pieces.py -v` at the repository root for a small Linux assembly fixture with an AnTT stand-in. This tests word order, exact group boundaries and failure handling. It cannot establish proof or bootstrap success.
+
+Run `python3 -B tests/bootstrap_survey.py -v` to exercise the survey phase.
+A batch read that fails after returning a prefix must be retried from the
+original file or stop assembly. Only a successful projection with no matching
+rows counts as an empty result. These tests use a stand-in for AnTT.
+
+Run `bash tests/bootstrap_evaluate.sh` for the reference evaluator and retry
+loop. A fresh or cached result must be a nonempty regular file. A failure
+record or an error scanning for one stops that attempt. The empty list
+`[]` is a valid value. Use a fresh WORK directory if a saved result fails
+these checks. Passing this scan does not establish cache provenance or
+detect every truncated term.
+
+Run `bash tests/bootstrap_sources.sh` for reference syntax input checks.
+The fixture injects failed byte reads and conversions before parsing. It
+checks that a retry receives all source bytes and that a persistent failure
+stops the batch before normalization.
+
+Run `bash tests/bootstrap_names.sh` to check the reference frontend's
+choice of naming jobs. A macro scan selects expansion in parts. At 400,000
+source bytes the driver switches from direct naming to separate import and
+finish steps. A read error in either decision or in a continuation check
+must stop the driver.
+
+Run `bash tests/bootstrap_omissions.sh` to exercise the last checks before
+the reference driver publishes a program. A supplied list must cover every
+observed line with its multiplicity. Leaving a list unset disables that
+comparison. An empty file permits no entries. A failure to extract stubs or
+read either side of a comparison must stop the driver.
+
+### Comparing grouped pieces with retained Stage 1 results
+
+On Linux, keep a trusted completed Stage 1 with its original checker, source
+tree, cache, project mounts and individual piece files. Leave these inputs
+unchanged during the comparison. From the community repository root run
+
+```sh
+export RATTLE_ROOT=/absolute/path/to/retained/rattle
+bash tests/bootstrap_piece_replay.sh --first-group 4
+bash tests/bootstrap_piece_replay.sh --all 4
+```
+
+Widths 2 and 4 use the production grouping code. The first command checks
+piece zero through the end of the first group. The second compares every
+piece, including any short final group. The script copies the project file,
+source and warm cache into a temporary directory outside Stage 1. Allow
+several GiB of free space there. Keep every absolute project mount available,
+including dependencies outside the Rattle directory.
+
+The replay checks Target and Compiled, recomputes Count and evaluates each
+requested group with one worker and a 4 GiB process limit. It compares Count
+and the unpacked normal forms byte for byte. A successful run prints one TSV
+row per checker invocation (module, status, peak RSS in KiB and elapsed seconds)
+and finishes with `MATCH` and the coverage. The timings exclude setup and
+comparison. This measures reuse of a trusted cache. It does not assemble or
+execute a compiler, establish a fixed point or recheck proofs from scratch.
+
+Run `python3 -B tests/bootstrap_piece_replay.py -v` for the small Linux
+fixture with a stand-in checker.
+
 ### Building the standalone checker with less compiler memory
 
 Stage 0 links the original AnTT workspace inputs and the local allocator under `build/cargo/standalone`. Cargo can then name the allocator relative to the workspace. The resolver writes its patched lock separately in `build/cargo/antt`. Cargo still runs from the AnTT checkout to select its toolchain. When comparing two clean builds, compare `build/cargo/release/antt` and the resolver lock. Intermediate Rust metadata can contain absolute paths. Use fresh checker caches after a binary change.

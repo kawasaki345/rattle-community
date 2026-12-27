@@ -656,3 +656,70 @@ F66-L · lead owns rattle/bootstrap/steps.sh and related guidance. Reproduce the
 F67-L · lead owns local measurement of the v1 projection across the upstream error corpus. F67-X · exchange and F67-D · diagnostics independently inspect the existing fixtures and formatter definitions read-only. Find common, unambiguous gaps first. Keep unlocated refusals, diagnostic text, filenames and verdicts outside the exchange. No schema or compiler change is implied.
 
 F67 scope. The lead owns integration/adapters/compiler_diagnostics.py and integration/DIAGNOSTICS.md. Project explicit unsatisfied trait requirements into type. This includes a plain requirement with at most one matching cause, a field requirement including the exact Drop advice, and the two unmet-bound headings. Leave method lookup, lifetime errors and similarly worded messages alone. Exchange owns integration/tests/test_compiler_diagnostics.py. Diagnostics owns an independent read-only corpus comparison. Risk and acceptance review the candidate.
+
+## F68 · Reproduce the grouped piece comparison on retained inputs
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F68-L · lead | Own tests/bootstrap_piece_replay.sh, docs/REGRESSION_TESTS.md and .github/workflows/community.yml. Use the production serial piece function and the retained AnTT executable with one worker. Work only in a fresh copy of the trusted Stage 1 source and cache. Compare every requested optional word list, retain piece zero, distinguish prefix and full comparisons, measure each child and preserve failures. Do not run the assembled executable. |
+| F68-B · bench | Own tests/bootstrap_piece_replay.py. Exercise input isolation, errors and exact comparisons with a small stand-in on Linux. |
+| F68-H · host | Read-only review of replay isolation, path handling and reproducibility. |
+| F68-A · risk and acceptance | Independent review before publication. |
+
+## F69 · Proof target under the constrained builder
+
+F69-L · lead owns the isolated local check of proof_terms_test and evidence. F69-H · host checks existing action inputs, storage and job configuration read-only. F69-M · metrics reviews memory scheduling and abort criteria read-only. Distinguish an individual theorem from the complete Bazel target. Do not edit a retained tree, alter proof arguments outside the existing thread ceiling, import a prior result as a new verdict or compete with the bootstrap image.
+
+## F70 · Source locations for macro errors
+
+F70-L · lead owns local reproduction and selection. F70-D · diagnostics and F70-B · bench independently inspect adjacent diagnostic paths and public compiler cases read-only. Look for an incorrect location or misleading error that can be reproduced by the installed main compiler. Keep generated token locations and the public diagnostic projection separate. No compiler edits until reproduction.
+
+## F71 · Propagate backend survey read failures
+
+F71-L · lead owns rattle/bootstrap/assemble.sh after F61 review. Reproduce a failed batch read after a valid prefix and a failed normal-form projection, including the case where no rows match. Preserve legitimate empty surveys, jobs and retries. F71-X · exchange owns tests/bootstrap_survey.py, a Linux fixture for production assembly without a real checker. F71-L owns the CI and regression guide entry. F71-A · risk and acceptance review the exact tree separately from F61/F68.
+
+F70 scope after native reproduction. Lead owns rattle/compiler/syntax/expand/src/{lib,rules}.rt and integration/{adapters/compiler_diagnostics.py,DIAGNOSTICS.md,tests/test_compiler_diagnostics.py}. Give a repeated identifier in a matcher a dedicated diagnostic and use the second name for direct module rules. Preserve the macro name for local and generated rules and the malformed-rule fallback for non-identifiers. Report ambiguity as a choice during matching without asserting two complete matches. No call-site span change. Bench owns tests/native_macro_bindings.sh and covers both file modes, unchanged neighbors, locations, rejection and success. Risk and acceptance independently review.
+
+## F72 · Preserve source bytes through the reference syntax batches
+
+F72-L · lead owns rattle/reference/stage0/stage0.sh, the CI step, regression guide and local replay. Confirm the failure path from a short byte dump or failed conversion to the term fed to parse_pieces. Abort the failed attempt before evaluation and preserve complete source on retry. Do not change the parser or source formatting. F72-H · host owns tests/bootstrap_sources.sh for the actual driver with a substitute checker. F72-M · metrics independently inspects the shell status propagation and retained syntax replay design read-only. Risk and acceptance review the candidate.
+
+## F73 · Enforce omission checks after a failed read
+
+F73-L · lead owns the final omission checks in rattle/reference/stage0/stage0.sh, CI step and regression guide. Reproduce the driver losing exit status from reading stubs and sort inputs. Preserve the exact multiset comparison and optional list behavior. Test real retained F14 inputs with the same source lists, plus a refusal control. F73-X · exchange owns tests/bootstrap_omissions.sh, a small Linux fixture driving the final checks. F73-M · metrics checks shell and evidence boundaries read-only. Risk and acceptance review the new tree.
+
+F73 extension. Lead also owns rattle/bootstrap/assemble.sh to distinguish a legitimate empty stub list from a failed projection. Bench owns the added producer cases in tests/bootstrap_survey.py only after the F71 review. Verify extraction, empty matches, grep errors, cut errors and failed output writes.
+
+## F74 · Measure independent survey batch sizes
+
+F74-L · lead owns a local analysis of the F14 request stream and isolated F65 checker comparisons. Separate the number of requests per survey from the layout parameters that determine addresses and pieces. Measure call counts, term and response size, completeness, memory and step limits. F74-M · metrics and F74-H · host independently inspect the algorithm, validation and retry costs read-only. Keep defaults and production code unchanged until the evidence supports a change.
+
+## F75 · Bring the public engineering notes up to date
+
+F75-L · lead owns CHANGELOG.md and links to the public research guide. F75-D · diagnostics owns docs/RESEARCH.md. Use published evidence through 507abfa10 only, separate upstream claims, local measurements and open questions, and distinguish experimental from independently checked results. No private data or release announcement. Risk and acceptance review the documentation.
+
+F74 implementation after two matched F65 samples. Lead owns rattle/bootstrap/{assembly-limits.sh,assemble.sh}, measurement and guidance in docs/REGRESSION_TESTS.md. An explicit RATTLE_BOOTSTRAP_SURVEY_BATCH sets only the request cap (canonical decimal from 40 through the signed shell maximum). Unset preserves the exact BATCH branch including values below 40. No layout, retry, proof or default change. Host owns tests/bootstrap_jobs.py to cover validation at each existing entry before cleanup. Bench owns tests/bootstrap_survey.py to cover separate batching, a short final group, unchanged layout and retry. Preserve F71/F73 coverage. Risk and acceptance review the candidate independently.
+
+F74 isolation. Lead also clears the unused survey setting alongside BATCH in tests/bootstrap_piece_replay.sh. Bench leaves the earlier replay fixture to the lead, who checks isolation with an invalid inherited setting in tests/bootstrap_piece_replay.py.
+
+## F76 · Check the compatibility boundary of an alternate Rust image profile
+
+F76-L · lead owns the comparison protocol and decision after F57. F76-M · metrics and F76-H · host separately check source-stamp, cached outputs, image reproducibility, supported controls and build isolation read-only. Use compiler and dependency files from the same build in positive controls. Do not infer that a matching source stamp or a reduced peak establishes equivalent code or approves a different default. No profile change before the measurements and controls.
+
+## F77 · Keep failed evaluations out of the reference work directory
+
+F77-L · lead owns rattle/bootstrap/modules.sh, the CI step and regression guide. Investigate how an empty checker result or a failed scan for a failures record can become a reusable value, particularly on a retry. Compare the behavior with retained F14 inputs. Preserve valid empty lists, explicit failure diagnostics and current retry scheduling. F77-B · bench owns tests/bootstrap_evaluate.sh, a Linux fixture using the real evaluate and each with a substitute command. Check no publication after a failed scan or empty output, transient retry, valid and refused outputs, and zero-byte cached results. F77-H · host independently checks callers and edge cases read-only. F77-M · metrics inspects repeated-check overhead and evidence from the retained bootstrap read-only. Risk and acceptance review the candidate.
+
+## F78 · Preserve memory scheduling for reference macro expansion
+
+F78-L · lead owns rattle/reference/stage0/stage0.sh, the CI step, regression guide and retained replay. Reproduce lost read errors in the macro detection, Part continuation test and crate size checks. Ensure these failures cannot silently skip chunking, schedule another Part or select a smaller job. Keep the 600-item chunk and 400,000-byte boundary. F78-X · exchange owns tests/bootstrap_names.sh, a fixture covering plain and macro sources, more than one Part, direct and split naming and the three read failures. F78-H · host reviews status and timing tradeoffs read-only. Risk and acceptance review the candidate.
+
+## F79 · Examine diagnostic coverage on main compiler inputs
+
+F79-D · diagnostics owns a read-only review of remaining v1 classification gaps in the local main compiler fixtures and F67/F70 evidence. F79-N · native checks outstanding source locations on main compiler macro errors, including module and local definitions, with tiny disposable native examples only. Identify a reproducible example with clear expected behavior and a feasible proof recheck. No production edits before reproduction. Lead owns integration decisions.
+
+F79 implementation follows F70 tree f41058f62886c6968e8da711bfbe8ed9810aa14f. Lead owns integration/adapters/compiler_diagnostics.py, integration/DIAGNOSTICS.md, the public corpus comparison and native probes. Map the complete and unambiguous configurable budget messages from compiler/limits/src/effort.rt to the existing v1 limit category. Keep ambiguous search depth and nested solver errors, fixed level offsets, shortened advice and unrelated errors in other. Diagnostics owns integration/tests/test_compiler_diagnostics.py for exact positive and negative controls including computed_array and copied_static. No schema or compiler changes. Risk and acceptance review this delta independently.
+
+## F80 · Locate missing macro repetition operators
+
+F80-L · lead reviews the observed malformed-rule fallback in the matcher, the shared transcriber, direct span mapping and generated proof obligations after F70. F80-N · native owns tests/native_repetition.sh to reproduce missing operators at the end of a matcher in both file modes, with nested and separator cases, plus valid and unchanged neighboring inputs. F80-H · host examines rule and proof boundaries read-only. Keep shared transcriber behavior and malformed input fallbacks until shown otherwise. Risk and acceptance review any candidate.

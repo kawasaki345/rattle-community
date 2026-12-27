@@ -1,0 +1,232 @@
+"""Exercise Linux assembly survey failures with a stand-in for AnTT."""
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+BOOTSTRAP = Path(__file__).resolve().parents[1] / "rattle/bootstrap"
+ANTT = r"""#!/bin/bash
+set -eu
+printf '%s\n' "$*" >> trace
+if [[ $1 = check ]]; then exit 0; fi
+[[ $1 = nf && ${!#} = value ]]
+case "${@: -2:1}" in
+  src/StepSurveyRuntime.antt)
+    if [[ $EMPTY = SurveyRuntime ]]; then echo '[]'; else echo '"code 1 8 8 0 runtime"'; fi ;;
+  src/StepSurveyMain.antt)
+    if [[ $TARGET = batches ]]; then
+      [[ $BATCH == 23 && $BATCH_BYTES == 400 ]]
+      printf '"code 2 8 8 0 main;needs req100'
+      for ((i=100; i < 100+REQUESTS; i++)); do printf ';needs req%d' "$i"; done
+      echo '"'
+      exit 0
+    fi
+    if [[ $TARGET = stubs ]]; then echo '"stub 2 8 8 0 function_item (callee 7 C.no_args)"'; exit 0; fi
+    case "$EMPTY" in
+      SurveyMain) echo '[]' ;;
+      SurveyRuntime) echo '"code 2 8 8 0 main"' ;;
+      *) echo '"code 2 8 8 0 main;needs beta;needs alpha"' ;;
+    esac ;;
+  src/StepSurvey_1000_*.antt)
+    module=${@: -2:1}
+    if [[ $TARGET != batches ]]; then
+      [[ $module == src/StepSurvey_1000_aa.antt ]]
+      echo '"code 3 8 8 0 alpha;code 4 8 8 0 beta"'
+      exit 0
+    fi
+    term=$(tail -n 1 "$module")
+    echo "$term" >> "$module.calls"
+    if [[ $module == *_ab.antt && ${RETRY:-0} == 1 && ! -e retried ]]; then
+      touch retried
+      echo '"code 999 8 8 0 partial"'
+      exit 3
+    fi
+    # The first layout batch hits the byte limit, later ones hit the item cap.
+    read -ra parts <<< "${term//,/ }"
+    for request in "${parts[@]}"; do
+      [[ $request == req* ]] || continue
+      size=8
+      if [[ $request == req100 ]]; then size=128; fi
+      printf '"code %s %s 8 0 %s;"\n' "${request#req}" "$size" "$request"
+    done ;;
+  src/StepCount.antt) echo 1 ;;
+  src/StepPiece0.antt) echo 'some (7 ∷ [])' ;;
+  *) exit 17 ;;
+esac
+"""
+
+# Intercept just the survey operation, not module generation or piece validation.
+FAULT = r"""#!/bin/bash
+set -eu
+case "${0##*/}" in
+  paste)
+    if [[ $* = '-sd, _1000_aa' ]]; then
+      echo paste >> faults
+      if [[ $FAIL = always || ! -e retried ]]; then
+        touch retried
+        echo alpha
+        exit 17
+      fi
+    fi ;;
+  tr)
+    if [[ $1 = ';' && $2 = '\n' && /proc/self/fd/0 -ef $TARGET ]]; then
+      echo tr >> faults
+      # A downstream grep returns 1 for no rows and 0 for a valid prefix.
+      if [[ $FAIL = empty ]]; then exit 17; fi
+      echo 'code 9 8 8 0 prefix'
+      exit 1
+    fi ;;
+  grep)
+    if [[ $TARGET = stubs && $1 = '^stub' && $2 = items ]] ||
+       [[ $TARGET != stubs && $1 = -oE && $2 = *'needs|code|'* ]]; then
+      echo grep >> faults
+      exit 2
+    fi ;;
+  cut)
+    if [[ $1 = '-d ' && $2 = -f6- && /proc/self/fd/1 -ef stubs ]]; then
+      echo cut >> faults
+      "$REAL_TOOL" "$@"
+      exit 1
+    fi ;;
+esac
+exec "$REAL_TOOL" "$@"
+"""
+
+
+class BootstrapSurvey(unittest.TestCase):
+    def assemble(self, *, tool=None, fail="always", target="", empty="", jobs=1, **settings):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.work = work = Path(tmp.name)
+        (work / "src").mkdir()
+        (work / "src/Lib.antt").write_text("pub mod Whole\n")
+        driver = work / "bootstrap"
+        driver.mkdir()
+        for name in ("assemble.sh", "modules.sh", "assembly-limits.sh", "imports", "Compiled.antt"):
+            shutil.copyfile(BOOTSTRAP / name, driver / name)
+        antt = work / "antt"
+        antt.write_text(ANTT, encoding="utf-8")
+        antt.chmod(0o755)
+        env = {"PATH": os.environ["PATH"], "ANTT": str(antt), "JOBS": str(jobs), "EMPTY": empty}
+        env.update(settings, TARGET=target)
+        if fail == "redirect":
+            (work / "stubs").mkdir()
+        if tool:
+            shim = work / tool
+            shim.write_text(FAULT)
+            shim.chmod(0o755)
+            env.update(PATH=f"{work}:{env['PATH']}", REAL_TOOL=shutil.which(tool),
+                       FAIL=fail)
+        self.output = work / "program"
+        self.output.write_bytes(b"stale program")
+        result = subprocess.run(
+            ["bash", "bootstrap/assemble.sh", self.output.name], cwd=work, env=env,
+            stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=15,
+        )
+        self.calls = (work / "trace").read_text().splitlines()
+        if tool:
+            self.assertTrue((work / "faults").is_file(), f"{tool} fault did not run")
+            self.attempts = (work / "faults").read_text().splitlines()
+        return result
+
+    def assert_stopped(self, tool, jobs=1, **kwargs):
+        result = self.assemble(tool=tool, jobs=jobs, **kwargs)
+        initial = ("src/StepSurveyMain.antt value", "src/StepSurveyRuntime.antt value")
+        later = [call for call in self.calls if not call.endswith(initial)]
+        self.assertEqual((result.returncode != 0, os.path.lexists(self.output), later),
+                         (True, False, []), result.stderr)
+        if tool:
+            self.assertEqual(self.attempts, [tool] * jobs)
+
+    def test_failed_batch_read_after_valid_prefix(self):
+        self.assert_stopped(tool="paste", jobs=2)
+
+    def test_failed_normal_form_projection(self):
+        for target in ("SurveyRuntime", "SurveyMain"):
+            for fail in ("empty", "prefix"):
+                with self.subTest(target=target, fail=fail):
+                    self.assert_stopped(tool="tr", target=target, fail=fail)
+
+    def test_grep_error_is_not_an_empty_survey(self):
+        self.assert_stopped(tool="grep")
+
+    def assert_program(self, result):
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(self.output.read_bytes(), (7).to_bytes(8, "little"))
+        self.assertTrue(os.access(self.output, os.X_OK))
+
+    def test_stub_projection(self):
+        self.assert_program(self.assemble(target="stubs"))
+        self.assertEqual((self.work / "stubs").read_bytes(), b"function_item (callee 7 C.no_args)\n")
+        self.assert_program(self.assemble(empty="SurveyMain"))
+        self.assertEqual((self.work / "stubs").read_bytes(), b"")
+
+    def test_failed_stub_projection(self):
+        for tool in ("grep", "cut", None):
+            with self.subTest(tool=tool):
+                self.assert_stopped(tool=tool, target="stubs", fail="always" if tool else "redirect")
+
+    def test_valid_empty_projection(self):
+        for empty, kept in (("SurveyMain", "code 1 8 8 0 runtime"),
+                            ("SurveyRuntime", "code 2 8 8 0 main")):
+            with self.subTest(empty=empty):
+                self.assert_program(self.assemble(empty=empty))
+                self.assertEqual((self.work / f"{empty}.lines").read_bytes(), b"")
+                self.assertEqual((self.work / "items").read_text(), kept + "\n")
+                self.assertFalse(any("StepSurvey_" in call for call in self.calls))
+
+    def survey_batches(self, sizes, **settings):
+        requests = [f"req{i}" for i in range(100, 100 + sum(sizes))]
+        self.assert_program(self.assemble(target="batches", jobs=2, BATCH="23", BATCH_BYTES="400",
+                                          REQUESTS=str(len(requests)), **settings))
+        self.assertEqual((self.work / "seen").read_text().splitlines(), requests)
+        logs = sorted((self.work / "src").glob("StepSurvey_*.antt.calls"))
+        self.assertEqual(len(logs), len(sizes))
+        start = 0
+        for index, (log, size) in enumerate(zip(logs, sizes)):
+            term = "value = survey Whole [ " + ",".join(requests[start:start + size]) + " ]"
+            attempts = 2 if index == 1 and settings.get("RETRY") else 1
+            self.assertEqual(log.read_text().splitlines(), [term] * attempts)
+            start += size
+        rows = (self.work / "items").read_text().splitlines()
+        self.assertEqual([row.split()[-1] for row in rows], ["runtime", "main", *requests])
+        files = [self.work / "items", self.work / "Layout", *self.work.glob("Entries*")]
+        return {path.name: path.read_bytes() for path in files}
+
+    def test_independent_survey_batch(self):
+        # With two jobs and 101 requests, the fair share rounds up to 51.
+        original = self.survey_batches([23, 23, 23, 23, 9])
+        for cap, sizes in (("40", [40, 40, 21]), ("50", [50, 50, 1]), ("1200", [51, 50])):
+            with self.subTest(cap=cap):
+                options = {"RATTLE_BOOTSTRAP_SURVEY_BATCH": cap}
+                if cap == "50":
+                    options["RETRY"] = "1"
+                self.assertEqual(self.survey_batches(sizes, **options), original)
+
+    def test_short_round_keeps_original_minimum(self):
+        # The <40 branch precedes the BATCH cap, even when BATCH is 23.
+        self.survey_batches([40, 37])
+
+    def test_complete_batch_including_retry(self):
+        for tool, jobs in ((None, 1), ("paste", 2)):
+            with self.subTest(tool=tool, jobs=jobs):
+                self.assert_program(self.assemble(tool=tool, jobs=jobs, fail="once"))
+                batches = [call for call in self.calls if "StepSurvey_" in call]
+                self.assertEqual(len(batches), 1)
+                module = self.work / "src/StepSurvey_1000_aa.antt"
+                self.assertEqual(module.read_text().splitlines()[-1],
+                                 "value = survey Whole [ alpha,beta ]")
+                if tool:
+                    self.assertEqual(self.attempts, ["paste", "paste"])
+                self.assertEqual((self.work / "seen").read_text(), "alpha\nbeta\n")
+                self.assertEqual((self.work / "items").read_text().splitlines(), [
+                    "code 1 8 8 0 runtime", "code 2 8 8 0 main",
+                    "code 3 8 8 0 alpha", "code 4 8 8 0 beta",
+                ])
+
+
+if __name__ == "__main__":
+    unittest.main()

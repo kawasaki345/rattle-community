@@ -19,7 +19,14 @@ jobs:
       - run: python -B tests/bootstrap_graph.py -v
       - run: python -B tests/bootstrap_recheck.py -v
       - run: python -B tests/bootstrap_jobs.py -v
+      - run: python -B tests/bootstrap_pieces.py -v
+      - run: python -B tests/bootstrap_piece_replay.py -v
+      - run: python -B tests/bootstrap_survey.py -v
       - run: bash tests/bootstrap_cuts.sh
+      - run: bash tests/bootstrap_evaluate.sh
+      - run: bash tests/bootstrap_sources.sh
+      - run: bash tests/bootstrap_names.sh
+      - run: bash tests/bootstrap_omissions.sh
       - run: bash tests/bootstrap_replay.sh
       - run: python -B antt/tools/par-tests/par_tests.py --cases
       - run: python -B -m unittest discover -s integration/tests -v

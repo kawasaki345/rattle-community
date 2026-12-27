@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for grouped planning, MIR resume checks and progress.
+# Modified by Rattle Community for input and omission checks, grouped planning and MIR recovery.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -68,7 +68,11 @@ step() {
     if [[ $2 =~ ^(Parsed|Part|Named)$ ]]; then with_strings; else cat; fi | define "$1" "$2"
 }
 
-bytes() { echo "joined [ $(od -An -v -tu1 -w64 | sed -E 's/ +/, /g; s/^,(.*)/[\1 ],/') ]"; }
+bytes() {
+  local rows
+  rows=$(od -An -v -tu1 -w64 | sed -E 's/ +/, /g; s/^,(.*)/[\1 ],/') || return 1
+  echo "joined [ $rows ]"
+}
 
 texts() { for word; do printf 'text "%s" ∷ ' "$word"; done; echo '[]'; }
 
@@ -105,8 +109,14 @@ while read -r name root _ || [ "$name" ]; do
 done < "$manifest"
 
 parse() {
-  local sources
-  sources=$(while read -r piece module; do echo "($(texts $module), $(bytes < "$piece")),"; done < "$1.list")
+  local sources piece module path data
+  # A worker can retry only if the whole batch fails before step caches
+  # the result. Check each substitution even in shells without inherit_errexit.
+  sources=$(while read -r piece module; do
+    path=$(texts $module) || exit 1
+    data=$(bytes < "$piece") || exit 1
+    echo "($path, $data)," || exit 1
+  done < "$1.list") || return 1
   echo "parse_pieces [ $sources ]" | step "$1" Parsed
   "$ANTT" check --step-limit 400000000000 "src/$1.antt" > "$1.log" 2>&1 || { cat "$1.log" >&2; exit 255; }
 }
@@ -126,14 +136,23 @@ while read -r name root dependencies || [ "$name" ]; do
     (files_of ($(list $syntax)))"
 
   # Expanding all of a crate's own macros in one process may take too much memory.
-  if grep -qs macro_rules! "pieces/$name".*; then
+  # Read every piece. A failed scan must not silently select an unsplit job.
+  if grep -c macro_rules! "pieces/$name".* > /dev/null; then
     for ((part = 1; ; part++)); do
       echo "read_part 600 $crate ($(list $parts))" | step "Part${part}_$name" Part $syntax $parts "${crates[@]}"
       parts+=" Part${part}_$name"
-      ! grep -q '^record {failures = \[\]; unread = none' "Part${part}_$name" || break
+      if grep -c '^record {failures = \[\]; unread = none' "Part${part}_$name" > /dev/null; then
+        break
+      elif [[ $? != 1 ]]; then
+        exit 1
+      fi
     done
+  elif [[ $? != 1 ]]; then
+    exit 1
   fi
-  if (($(cat "pieces/$name".* | wc -c) < 400000)); then
+  # Keep pipefail's status separate from the arithmetic comparison.
+  size=$(cat "pieces/$name".* | wc -c)
+  if ((size < 400000)); then
     echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
   else
     echo "import_crate $crate ($(list $parts))" | step "Imported_$name" Named $syntax $parts "${crates[@]}"
@@ -227,16 +246,26 @@ echo "program_of $limits BuiltIn Definers $(cat Main) (λ id. $(search 0 $((${#c
 "$here/../../bootstrap/assemble.sh" made
 
 # The functions that weren't compiled. One whose MIR faults would leave the theorem with nothing to say.
+stub_ids=$(sed -En 's/^function_item \(callee ([0-9]+) .*/\1/p' stubs)
+stub_list=$(list $stub_ids)
 rm -f Uncompiled
-echo "paths_of Every ($(list $(sed -En 's/^function_item \(callee ([0-9]+) .*/\1/p' stubs)))" | evaluate Uncompiled 'List (List ℕ)' Every
+echo "paths_of Every ($stub_list)" | evaluate Uncompiled 'List (List ℕ)' Every
 tr -d '\n' < Uncompiled | awk -v RS='[]]' '{ path = ""; for (i = 1; i <= NF; i++) if (sub(/^\(*/, "", $i) && $i ~ /^[0-9]+$/) path = path sprintf("%c", $i + 0) }
   path != "" { print path }' | sort -u > uncompiled
 sed 's/^/not compiled: /' uncompiled >&2
 
 # unlisted LIST FILE: the lines of FILE that LIST lacks, or has less often.
-unlisted() { [ -z "$1" ] || comm -13 <(sort "$1") <(sort "$2") | sed "s|^|error: ${1##*/} lacks |"; }
+# Process substitutions hide sort failures. Check the allowed list first,
+# then let pipefail report errors while reading the actual omissions.
+unlisted() (
+  [ -n "$1" ] || exit 0
+  sorted=$(mktemp) || exit 1
+  trap 'rm -f -- "$sorted"' EXIT
+  sort -- "$1" > "$sorted" || exit 1
+  sort -- "$2" | comm -13 "$sorted" - | sed "s|^|error: ${1##*/} lacks |"
+)
 # A function whose body is refused changes no look-up, and one that is needed is missing or uncompiled.
 cut -d' ' -f3- skipped | awk '/: its header is refused$/ || !/::_*[a-z][A-Za-z0-9_]*: /' > skipped.paths
-missing=$(unlisted "${SKIPPED:-}" skipped.paths; unlisted "${UNCOMPILED:-}" uncompiled)
+missing=$(unlisted "${SKIPPED:-}" skipped.paths && unlisted "${UNCOMPILED:-}" uncompiled) || exit 1
 [ -z "$missing" ] || { echo "$missing" >&2; exit 1; }
 mv made "$output"

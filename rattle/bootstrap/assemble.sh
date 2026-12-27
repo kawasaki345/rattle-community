@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to reject non-progressing batch sizes before cleanup.
+# Modified by Rattle Community to validate batches, propagate survey failures and group pieces.
 
 # assemble.sh OUTPUT: compiles the MIR in this folder's module Whole, a `Source`, to an executable.
 #
@@ -13,6 +13,7 @@ shopt -s inherit_errexit
 here=$(dirname "$(realpath "$0")") output=$(realpath "$1")
 source "$here/assembly-limits.sh"
 : "${BATCH:=300}"
+survey_batch_size=${RATTLE_BOOTSTRAP_SURVEY_BATCH-$BATCH}
 export imports=$here/imports
 source "$here/modules.sh"
 rm -f "$output"
@@ -20,9 +21,16 @@ rm -f "$output"
 # Hints for the backend, which checks them. Each round surveys the items that the last one found.
 survey() {
   echo "$2" | evaluate "$1" 'List String' "${@:3}"
-  tr ';' '\n' < "$1" | grep -oE '(needs|code|stub|missing|constant|data|zeros|local) [^"]*[^" ]' > "$1.lines" || [ $? = 1 ]
+  # A survey can have no rows. Accept grep's no-match status only, so
+  # pipefail still propagates a failed read or projection by tr.
+  tr ';' '\n' < "$1" |
+    { grep -oE '(needs|code|stub|missing|constant|data|zeros|local) [^"]*[^" ]' || [ $? = 1 ]; } > "$1.lines"
 }
-survey_batch() { survey "Survey$1" "survey Whole [ $(paste -sd, "$1") ]" Whole; }
+survey_batch() {
+  local items
+  items=$(paste -sd, "$1") || return $?
+  survey "Survey$1" "survey Whole [ $items ]" Whole
+}
 export -f survey survey_batch
 
 rm -f _* Survey* Entries* Piece* Count src/{StepSurvey,StepPiece,Entries}*
@@ -38,7 +46,7 @@ for ((round = 1000; ; round++)); do
   echo "survey: $count items" >&2
   sort -o seen seen new
   lines=$(((count + JOBS - 1) / JOBS))
-  split --lines=$((lines < 40 ? 40 : lines > BATCH ? BATCH : lines)) new "_${round}_"
+  split --lines=$((lines < 40 ? 40 : lines > survey_batch_size ? survey_batch_size : lines)) new "_${round}_"
   printf '%s\n' "_${round}_"* | each survey_batch
 done
 
@@ -46,7 +54,7 @@ done
 cat Survey*.lines | grep -v '^needs' | sort -u | sort -s -k2,2n > items
 if grep '^missing' items | cut -d' ' -f6- | sed 's/^/error: the program needs, and has no MIR or layout for, /' | grep . >&2; then exit 1; fi
 if cut -d' ' -f2 items | uniq -d | sed 's/^/error: two items have the hash /' | grep . >&2; then exit 1; fi
-grep '^stub' items | cut -d' ' -f6- > stubs || :
+{ grep '^stub' items || [ $? = 1 ]; } | cut -d' ' -f6- > stubs
 echo "$(wc -l < stubs) functions aren't compiled, and overflow if they are called; $PWD/stubs lists them" >&2
 
 # Writes a module of entries for each batch, and the term for the hints.
@@ -114,11 +122,19 @@ piece() {
 }
 export -f piece
 echo "piece_count Layout" | evaluate Count ℕ Layout
-[ "$(grep -c '' Count)" = 1 ]
-grep -qxE "[0-9]+" Count
-echo "code: $(cat Count) pieces" >&2
-seq 0 $(($(cat Count) - 1)) | each piece
-for ((index = 0; index < $(cat Count); index++)); do
+# Theorem.has_first requires piece zero. Reject a zero, noncanonical or
+# overflowing count before Bash arithmetic can skip the completeness check.
+count=$(cat Count)
+check_assembly_limit Count "$count"
+printf '%s\n' "$count" | cmp - Count
+echo "code: $count pieces" >&2
+if [[ ${RATTLE_BOOTSTRAP_PIECE_GROUP-1} == 1 ]]; then
+  seq 0 "$((count - 1))" | each piece
+else
+  source "$here/piece-groups.sh"
+  piece_groups "$count" "$RATTLE_BOOTSTRAP_PIECE_GROUP"
+fi
+for ((index = 0; index < count; index++)); do
   { grep -oE '[0-9]+' "Piece$index" || [ $? = 1 ]; } | xargs -r printf '%016X\n'
 done | sed -E 's/(..)(..)(..)(..)(..)(..)(..)(..)/\8\7\6\5\4\3\2\1/' | basenc --base16 --decode > executable
 chmod +x executable
