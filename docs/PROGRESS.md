@@ -251,3 +251,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F57, F76 and F90 · 2026-12-27 UTC
 
 [Image comparison](../audits/F57.md) measured 8,213,572 versus 5,095,052 KiB for the largest recorded rustc child on two fresh one-job targets with trimming. The second build splits antt-elab. Its image matched a separate warm build of that configuration. Proof readers rejected cross-build artifacts in both directions. Added RATTLE_BOOTSTRAP_SPLIT_ELAB as an opt-in driver setting. All 22 scheduling and 15 graph tests passed.
+
+## F80 and F81 · 2026-12-27 UTC
+
+[Matcher diagnostics](../audits/F80.md) now identify missing repetition operators at the closing group or separator for direct rules and report the new heading as v1 parse. All 42 native cases, 48 Linux integration tests and seven selected compiler actions passed. Three optimized builds agreed. No statement or proof obligation was removed.

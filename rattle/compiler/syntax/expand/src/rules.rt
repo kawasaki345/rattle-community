@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Rattle Community for expr_2021, adapted from Open Rattle #1572.
-// Modified by Rattle Community to retain fragment and duplicate binding locations.
+// Modified by Rattle Community to locate fragment, binding and repetition errors.
 
 //! Reads a macro's rules, and compiles each matcher to a [`Program`].
 
@@ -340,7 +340,7 @@ impl Rule {
                 self.program.push(Step::Token(index));
                 index += 1;
             } else if tokens.is(index + 1, OpenParen) {
-                let repetition = Repetition::read(tokens, index + 1)?;
+                let repetition = Repetition::read_matcher(tokens, index + 1)?;
                 open.push(Opened {
                     repetition,
                     entry: self.program.open(repetition.group),
@@ -392,6 +392,29 @@ struct Opened<'a> {
 }
 
 impl<'a> Repetition<'a> {
+    /// A matcher can point to the last token before a closing delimiter.
+    /// The transcriber shares read but uses the invocation's location.
+    fn read_matcher(tokens: &'a Tokens, open: usize) -> Result<Self, Error> {
+        match Self::read(tokens, open) {
+            Err(Error::MalformedRules) => {}
+            result => return result,
+        }
+        let opener = tokens.at(open);
+        let next = tokens.at(opener.after);
+        let (last, end) = if next.kind == Kind::Plain(TokenKind::Comma) {
+            (next, tokens.at(next.after))
+        } else {
+            (tokens.at(opener.group().close), next)
+        };
+        if matches!(
+            end.kind,
+            Kind::Plain(TokenKind::CloseParen | TokenKind::CloseBracket | TokenKind::CloseBrace)
+        ) {
+            return Err(Error::MissingRepetitionOperator(span_at(last.start, 1)?));
+        }
+        Err(Error::MalformedRules)
+    }
+
     /// `open` is the index of its parenthesis.
     pub(crate) fn read(tokens: &'a Tokens, open: usize) -> Result<Self, Error> {
         let group = tokens.at(open).group();

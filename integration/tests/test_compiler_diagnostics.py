@@ -258,6 +258,29 @@ class CompilerDiagnosticTests(unittest.TestCase):
         expected = [diagnostic("parse", 3, 18), diagnostic("other", 8, 5)]
         self.assert_atomic_projection(text, expected, report(duplicate, conflict.replace("^", "")))
 
+    def test_missing_macro_repetition_operator(self):
+        heading = "expected `*`, `+` or `?` after a macro repetition"
+        direct = block(heading, 1, 31)
+        local = block(heading, 1, 33)
+        generated = block(heading, 1, 47) + (
+            "note: in the macro call at hidden/module.rt:2:1\n"
+            "  |\n2 | make!($);\n  | ^^^^^^^^^\n"
+        )
+        text = report(direct, local, generated)
+        expected = [diagnostic("parse", 1, column) for column in (31, 33, 47)]
+        self.assert_atomic_projection(text, expected, text.replace(":2:1", ":2:0"))
+
+    def test_macro_repetition_near_misses(self):
+        headings = (
+            "expected `*`, `+` or `?` after a macro",
+            "expected `*`, `+` or `?` after a macro repetition here",
+            "expected `*`, `+` or ? after a macro repetition",
+            "expected `*`, `+` or `?` after a macro transcription",
+            "the macro's variables don't repeat as its body needs",
+            "these rules are malformed, or have an unsupported fragment",
+        )
+        self.assert_projection(report(*(block(h) for h in headings)), [diagnostic("other", 7, 3)] * len(headings))
+
     def test_unknown_and_near_miss_headings(self):
         headings = [
             "expected a macro fragment specifier after `:`",

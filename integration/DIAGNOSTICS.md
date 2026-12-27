@@ -77,7 +77,7 @@ Categories depend on exact heading patterns. The placeholders `T`, `U` and
 | Category | Recognized headings |
 | --- | --- |
 | `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing, calls on non-callable values and unsatisfied trait requirements described below |
-| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers, duplicate macro variable bindings and the exact errors expecting a colon, closing brace or end of body |
+| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers, duplicate macro variable bindings, missing matcher repetition operators and the exact errors expecting a colon, closing brace or end of body |
 | `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
 | `limit` | A complete message reporting a definite configurable budget overrun, including any advice |
 | `other` | Every other heading in a valid report |
@@ -104,6 +104,11 @@ points to the unknown identifier or to the colon missing its specifier.
 Local definitions, generated definitions and earlier compilers can still
 point to the macro name. The same location policy applies to a duplicate
 identifier in one matcher, with the second binding as the primary location.
+For a [missing repetition operator](../tests/native_repetition.sh) before a
+closing delimiter, the compiler marks the repeated group's closing parenthesis
+or its trailing comma. The adapter keeps the reported position, including the
+macro name fallback. A malformed repetition in the expansion body still
+uses the generic error.
 An ambiguous call stays `other`. The matcher can encounter multiple choices
 before any of them has matched the full input. A generic malformed rule or a call with no matching
 arm still maps to `other`. Use [the position tests](../tests/native_fragment_spans.sh)

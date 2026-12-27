@@ -64,6 +64,8 @@ pub enum Error {
     UnknownFragment(base::Span),
     /// The second binding of a name in one matcher, relative to the rules.
     DuplicateBinding(base::Span),
+    /// The closing parenthesis or trailing comma in an incomplete matcher repetition.
+    MissingRepetitionOperator(base::Span),
     UnbalancedBrackets,
     /// Going on could misread the tokens.
     UnsupportedInput,
@@ -103,7 +105,8 @@ impl Error {
     /// Saved tokens and expansions have no such correspondence.
     pub fn in_rules(self, rules: syntax::BodyText<'_>) -> Option<base::Span> {
         let span = match self {
-            Error::MissingFragment(span) | Error::UnknownFragment(span) | Error::DuplicateBinding(span) => span,
+            Error::MissingFragment(span) | Error::UnknownFragment(span)
+            | Error::DuplicateBinding(span) | Error::MissingRepetitionOperator(span) => span,
             _ => return None,
         };
         let input = rules.input();
@@ -125,6 +128,8 @@ impl Error {
                 "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
             Error::UnknownFragment(_) => "unknown macro fragment specifier after `:`",
             Error::DuplicateBinding(_) => "this macro variable is already bound in this rule",
+            Error::MissingRepetitionOperator(_) =>
+                "expected `*`, `+` or `?` after a macro repetition",
             Error::UnbalancedBrackets => "a macro's brackets have to match",
             Error::UnsupportedInput => "a macro can't handle these tokens yet",
             Error::NoRuleMatches => "no rule of the macro matches these arguments",

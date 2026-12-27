@@ -290,3 +290,7 @@ Base 3ccf0e81b, upstream 3237c1496. Both preceding workflows passed. Run `python
 ## F57, F76 and F90 handoff · 2026-12-27 UTC
 
 Base 7e1c7392f, upstream 3237c1496. Both F88 workflows passed. Run `python3 -B tests/bootstrap_jobs.py` on Linux and follow the [image guide](REGRESSION_TESTS.md#splitting-code-generation-for-the-stage-2-elaborator). Rebuild contracts and theorems for a changed build ID. No proof exchange change. Keep the separate source run on f2fa3e0ec without this override. Finish the matcher proof checks, then inspect the isolated source run before starting either queued Bazel verdict.
+
+## F80 and F81 handoff · 2026-12-27 UTC
+
+Base e31a40392, upstream 3237c1496. Both preceding workflows passed. The local compiler and its four interfaces match the [F80 installation](../audits/F80.md#local-installation). Run `bash tests/native_repetition.sh` and `python3 -B -W error -m unittest discover -s integration/tests`. The v1 schema and proof exchange are unchanged. The clean f2fa3e0ec source run is separate. Check its stage log, exit status and memory samples before starting competing workloads.
