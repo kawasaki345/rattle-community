@@ -254,3 +254,7 @@ On d69d0decc plus these changes, run `bash tests/native_fragment_spans.sh`, `bas
 ## F63 handoff · 2026-12-27 UTC
 
 Base 4264443ac, upstream 3237c1496. Start at [compiler priorities](COMPILER_ROADMAP.md) and repeat the Bazel commands in [F63](../audits/F63.md). This documentation change leaves the compiler and Proof Lab protocol unchanged. The recovered F14 run reached Stage 3 with no final comparison yet. Continue with the existing run and check the actual exit code and both Stage 1 restarts. The serial piece experiment and new macro checks are separate.
+
+## F75 handoff · 2026-12-27 UTC
+
+Base 507abfa10, upstream 3237c1496. Both community workflows passed for F63. Set ANTT_BIN_DIR to a matching tool pair, then run `python3 -B -m unittest discover -s tests -p native_antt.py -v` and `python3 -B -m app.check_workload --antt "$ANTT_BIN_DIR/antt"`. The proof exchange stays unchanged. F14 is in the third stage. Check the final stage comparison after the recovered driver exits. Separate memory and diagnostic experiments are still under review.

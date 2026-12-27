@@ -18,7 +18,7 @@ On Linux, run `python3 -B tests/bootstrap_graph.py -v` for two real crate graphs
 
 For a first Bazel build, check `bazel_default_compiler` in the doctor output. The [default compiler target](rattle/BUILD.bazel) copies `rattle/build/rattle` from this checkout. A compiler on `PATH` alone can satisfy the inventory check while Bazel still reports a missing input. [Bootstrap from source](rattle/README.md#building-from-source) or supply a trusted, matching binary at that path in the Rattle module used by the build. The first checked build can spend time proving the libraries. Subsequent builds can reuse unchanged results.
 
-After a complete Linux bootstrap, run [the main compiler tests](docs/REGRESSION_TESTS.md#main-compiler-diagnostics) against 286 upstream fixtures. The [memory guide](docs/REGRESSION_TESTS.md#choosing-bootstrap-parallelism) covers the worker ceiling and an optional way to plan MIR batches with fewer crates in memory.
+After a complete Linux bootstrap, run [the main compiler tests](docs/REGRESSION_TESTS.md#main-compiler-diagnostics) against 286 upstream fixtures. The [memory guide](docs/REGRESSION_TESTS.md#choosing-bootstrap-parallelism) covers the worker ceiling and an optional way to plan MIR batches with fewer crates in memory. See the [community changes](CHANGELOG.md) and [research guide](docs/RESEARCH.md) for the evidence behind these choices.
 
 ---
 

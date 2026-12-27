@@ -215,3 +215,7 @@ The main compiler locates unknown fragment names and missing specifiers in direc
 ## F63 · 2026-12-27 UTC
 
 Added source-linked semantics and language notes, maintenance priorities, measurement gaps and interview exercises. The two documented native targets passed on the retained F12 checkout with cached dependencies. See [F63](../audits/F63.md) for the limits. The prior F62/F67 push passed both community workflows and the native AnTT workflow.
+
+## F75 · 2026-12-27 UTC
+
+Updated the unreleased changelog and linked three [public experiments](RESEARCH.md) from the README. Both standalone checker pairs passed the native suite and workload comparison in WSL. See [F75](../audits/F75.md).
