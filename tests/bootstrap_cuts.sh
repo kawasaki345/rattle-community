@@ -15,7 +15,8 @@ source "$root/reference/stage0/group-ends.sh"
 mkdir -p reference/{mounts,stage0} bootstrap/mounts core
 cp "$root"/reference/stage0/{stage0.sh,group-ends.sh} reference/stage0/
 cp "$root"/bootstrap/{modules.sh,assembly-limits.sh} bootstrap/
-touch reference/{antt-project.json,stage0/imports} core/lib.rt
+touch reference/antt-project.json core/lib.rt
+printf 'use Rattle.body.specs.Types\n' > reference/stage0/imports
 ln -s /bin/true reference/mounts/generate.sh
 ln -s /bin/true bootstrap/mounts/generate.sh
 printf 'core core/lib.rt\n' > crates
@@ -45,7 +46,11 @@ case ${*: -2:1} in
       echo partial
       exit 17
     fi
-    echo '[]' ;;
+    if [[ $step = src/StepMir1.antt && $MIR_TEST_MODE = normal ]]; then
+      printf 'record {id = 17;\n skipped = []} {s = 42}\n'
+    else
+      echo '[]'
+    fi ;;
   src/StepMain.antt) echo 1 ;;
   *) echo '[]' ;;
 esac
@@ -65,6 +70,10 @@ check_resume() {
   cp "$step" saved-step
   cp "$src/Mir1.antt" saved-module
   cp "$run/Mir1" saved-raw
+  # step strips source annotations and define joins lines without a separator.
+  [[ $(< saved-raw) = $'record {id = 17;\n skipped = []} {s = 42}' ]]
+  printf '%s\n' 'use Rattle.body.specs.Types' 'abbrev pub value : Translated' \
+    'value = record {id = 17; skipped = []}' | cmp - saved-module
 
   # An interrupted step may leave the raw evaluation without its module.
   rm "$src/Mir1.antt"
@@ -77,7 +86,8 @@ check_resume() {
   # Leave the first job uncached to detect dispatch before checking the second.
   cp "$run/Mir0" saved-first
   cp "$src/Mir0.antt" saved-first-module
-  for bad in range crate missing-step deceptive orphan-module empty-raw empty-module extra-module; do
+  for bad in range crate missing-step deceptive orphan-module empty-raw empty-module \
+      altered-module truncated-module altered-raw extra-module; do
     expected=Mir1
     : > "$run/translations"
     rm -f "$run/Mir0" "$src/Mir0.antt"
@@ -92,6 +102,9 @@ check_resume() {
       orphan-module) rm "$run/Mir1" ;;
       empty-raw) : > "$run/Mir1" ;;
       empty-module) : > "$src/Mir1.antt" ;;
+      altered-module) sed -i 's/id = 17/id = 18/' "$src/Mir1.antt" ;;
+      truncated-module) head -c -3 saved-module > "$src/Mir1.antt" ;;
+      altered-raw) sed -i 's/id = 17/id = 18/' "$run/Mir1" ;;
       extra-module) cp saved-module "$src/Mir9.antt"; expected=Mir9 ;;
     esac
     run_driver 2> stale.log

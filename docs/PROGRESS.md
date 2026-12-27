@@ -159,3 +159,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F45 · 2026-12-26 UTC
 
 [Backend batch validation](../audits/F45.md) prevents non-progressing layout loops and preserves outputs on invalid input. Six controlled layout comparisons matched the old results.
+
+## F46 · 2026-12-27 UTC
+
+[MIR resume validation](../audits/F46.md) now compares completed modules to the rendered raw results before dispatch. Both planners rejected all six new corruption cases.

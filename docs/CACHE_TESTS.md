@@ -43,3 +43,18 @@ accompany a refusal, so always inspect the verdict separately.
 This case exercises one direct import, whole-module cache reuse and a
 body change. It does not cover partial declaration reuse, concurrent writers,
 untrusted cache contents, speed or Rattle bootstrap.
+
+## Reference bootstrap work files
+
+Run `bash tests/bootstrap_cuts.sh` on Linux. The harness uses a stand-in
+for AnTT and runs the two batch planners through the driver. A translated
+batch can survive as a raw evaluation before its module is written. If
+both exist, the driver checks the exact bytes that the saved evaluation
+would produce, including the imports, removal of source locations and
+line joining. A mismatch stops the plan before translation workers start.
+
+This comparison detects inconsistent copies. It cannot establish that a
+raw evaluation is genuine, that matching files are current or that a
+proof was checked. Reuse WORK only with unchanged trusted inputs. Use
+fresh WORK and ANTT_CACHE_DIR directories when the inputs have changed
+or files may be damaged.

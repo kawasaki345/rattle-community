@@ -38,7 +38,8 @@ read_batch_cuts() {
 
 # Check the whole plan before each can start a job. A raw evaluation may
 # still need its module, but step would silently reuse an orphan module.
-# This checks the invocation only. WORK still requires unchanged inputs.
+# Compare completed modules against their saved evaluations as well.
+# WORK still requires unchanged inputs and a trusted cache.
 plan_translations() {
   local i start end crate= raw module step header actual expected
   local -A planned=()
@@ -62,6 +63,16 @@ plan_translations() {
             ( -e $module && ( ! -f $module || ! -s $module ) ) ]] ||
          IFS= read -r -d '' actual < "$step" || [[ $actual != "$expected" ]]; then
         echo "error: cached $raw has a different range, crate or incomplete files. Use a fresh WORK directory." >&2
+        return 1
+      fi
+      # Mirror step and define for Translated. Stream large normal forms
+      # through cmp instead of keeping a second module in shell variables.
+      if [[ -e $module ]] && ! {
+        printf '%sabbrev pub value : Translated\nvalue = ' "$header" &&
+          sed 's/ {s = [^{}]*}//g' "$raw" | tr -d '\n' &&
+          printf '\n'
+      } | cmp -s - "$module"; then
+        echo "error: cached $raw disagrees with $module or could not be read. Use a fresh WORK directory." >&2
         return 1
       fi
     fi

@@ -482,3 +482,11 @@ F43-B · bench owns tests/bootstrap_jobs.py. Exercise both standalone profiles, 
 | F45-B · bench | Own tests/bootstrap_jobs.py, tests/bootstrap_graph.py and tests/bootstrap_cuts.sh. Cover early rejection, old outputs, standalone assembly with valid limits and ignored settings on the given-compiler path. Use a bounded stand-in. |
 | F45-M · metrics | Reproduced non-progress with a capped trace of the original layout algorithm. |
 | F45-A · risk and acceptance | Independent reviews. |
+
+## F46 · Reject inconsistent materialized MIR on resume
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F46-L · lead | Own rattle/reference/stage0/group-ends.sh and docs/CACHE_TESTS.md. Detect a nonempty cached module that disagrees with the saved normal form before any dispatch. Keep raw-only recovery and compare with the saved F14 modules. |
+| F46-B · bench | Own tests/bootstrap_cuts.sh. Reproduce nonempty mismatches for both planners. Test the actual module rendering with stripped source locations. Preserve existing cases. |
+| F46-A · risk and acceptance | Independent review before publication. |
