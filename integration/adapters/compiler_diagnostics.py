@@ -19,6 +19,26 @@ _SYNTAX = {
     # compiler/syntax/expand/src/lib.rt reports these in macro definitions.
     "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
     "unknown macro fragment specifier after `:`",
+    "this macro variable is already bound in this rule",
+}
+# Only definite, configurable budget errors from compiler/limits/src/effort.rt.
+# Some messages also allow a cycle as the cause. Keep those in "other".
+_LIMIT = {
+    "macros here nest more deeply, or take more rounds to expand, than `--max-macro-depth` allows",
+    "expanding this item's macros takes more steps than `--max-macro-steps` allows",
+    "this crate's macros write more than `--max-expanded-bytes` allows",
+    "this implies more bounds than `--max-implied-bounds` allows, counting each way to reach one",
+    "telling impls apart by their bounds goes deeper here than `--max-nested-screenings` allows",
+    "this pattern has a guard, and more alternatives than `--max-guarded-alternatives` allows",
+    "the values that cross to C here contain more types than `--max-foreign-types` allows",
+    "this value copies more of its variables than `--max-copied-static-bytes` allows"
+    "; `[value; length]` stores the value once",
+    "computing this takes more steps than `--max-constant-steps` allows",
+    "interpreting this takes more steps than `--max-interpreted-steps` allows",
+    "interpreting this nests calls more deeply than `--max-interpreted-call-depth` allows",
+    "interpreting this asks for a larger block of memory than `--max-interpreted-block-bytes` allows",
+    "interpreting this needs more room for the parts of one value than `--max-interpreted-elements` allows",
+    "interpreting this needs a type that is made from more types than `--max-type-depth` allows",
 }
 # compiler/resolve/src/error.rt uses these complete messages for named errors.
 _SCOPE = re.compile(
@@ -48,6 +68,8 @@ def _category(heading):
     message = heading.removeprefix("error: ")
     if message in _SYNTAX:
         return "parse"
+    if message in _LIMIT:
+        return "limit"
     if _SCOPE.fullmatch(message) or compiler.is_import_heading(heading):
         return "scope"
     if _TYPE.fullmatch(message):

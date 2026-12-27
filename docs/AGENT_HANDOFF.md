@@ -262,3 +262,7 @@ Base 507abfa10, upstream 3237c1496. Both community workflows passed for F63. Set
 ## F14 handoff · 2026-12-27 UTC
 
 Base 7143d441b, upstream 3237c1496. Both F75 workflows passed. In the F12 export follow [F14](../audits/F14.md). For this retained log run `python3 -B -m app.bootstrap_evidence "$LOG" "$RATTLE_ROOT/build" --stage1-restarts 2 --exit-code 0` from the community root. Expect `resumed_equal`. Keep the separate installed compiler. Continue checking grouped piece outputs and the alternate image build. No proof exchange change.
+
+## F70 and F79 handoff · 2026-12-27 UTC
+
+Base 9f37f5134, upstream 3237c1496. Both F14 workflows passed. Run `bash tests/native_macro_bindings.sh` and `python3 -B -W error -m unittest discover -s integration/tests` from the checkout root. WSL passed 34 and 46 cases respectively. The local compiler and four interfaces match F70. Keep the separate image and reference trials isolated. No proof exchange or schema change.

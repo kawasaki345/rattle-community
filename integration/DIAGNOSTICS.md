@@ -77,9 +77,18 @@ Categories depend on exact heading patterns. The placeholders `T`, `U` and
 | Category | Recognized headings |
 | --- | --- |
 | `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing, calls on non-callable values and unsatisfied trait requirements described below |
-| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers and the exact errors expecting a colon, closing brace or end of body |
+| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers, duplicate macro variable bindings and the exact errors expecting a colon, closing brace or end of body |
 | `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
+| `limit` | A complete message reporting a definite configurable budget overrun, including any advice |
 | `other` | Every other heading in a valid report |
+
+The compiler adapter recognizes 14 exact [budget messages](../rattle/compiler/limits/src/effort.rt).
+For example, [computed_array](../rattle/tests/errors/limits/computed_array.stderr)
+exceeds the interpreted element limit and
+[copied_static](../rattle/tests/errors/limits/copied_static.stderr) exceeds the static copy budget.
+The headings for search depth and nested solvers can also indicate a cycle.
+Those and the fixed level offset restriction stay `other`. A `limit` record
+alone does not establish that raising a limit would fix the program.
 
 A missing trait implementation counts as `type` for the direct
 `` `T` doesn't implement `U` `` heading, optionally followed by one
@@ -93,7 +102,10 @@ The two [fragment errors](../audits/F54.md) identify invalid matcher syntax.
 For directly written module rules in a single source piece, the main compiler
 points to the unknown identifier or to the colon missing its specifier.
 Local definitions, generated definitions and earlier compilers can still
-point to the macro name. A generic malformed rule or a call with no matching
+point to the macro name. The same location policy applies to a duplicate
+identifier in one matcher, with the second binding as the primary location.
+An ambiguous call stays `other`. The matcher can encounter multiple choices
+before any of them has matched the full input. A generic malformed rule or a call with no matching
 arm still maps to `other`. Use [the position tests](../tests/native_fragment_spans.sh)
 to compare primary locations with the original report, including expansion notes.
 

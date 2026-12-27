@@ -223,3 +223,7 @@ Updated the unreleased changelog and linked three [public experiments](RESEARCH.
 ## F14 · 2026-12-27 UTC
 
 The [recovered F12 source bootstrap](../audits/F14.md) exited 0 after two Stage 1 continuations. All 837 files agreed across stages 4 and 5. The cgroup recorded zero OOM kills. The final frontend regression passed. Risk and acceptance requested clearer replay counts, build mode and test provenance, then approved evidence tree 5fcb05881. This run used trusted caches and predates the later driver changes.
+
+## F70 and F79 · 2026-12-27 UTC
+
+The [main compiler](../audits/F70.md) now locates a repeated matcher binding and distinguishes a local choice from multiple complete matches. Expansion and resolution passed the seven recorded checks. Optimized rebuilds matched across 839 files. The [v1 adapter](../audits/F79.md) recognizes 14 definite resource overruns, changing two of 999 upstream projections without moving any position.

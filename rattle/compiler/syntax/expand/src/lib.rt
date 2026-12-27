@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Rattle Community to distinguish and locate fragment specifier errors.
+// Modified by Rattle Community to locate matcher errors and clarify ambiguity.
 
 //! Expands `macro_rules!` and `cfg`. This crate is proved safe. It has no spec but
 //! `SavedToken`'s format, and is tested on programs.
@@ -62,6 +62,8 @@ pub enum Error {
     MissingFragment(base::Span),
     /// The unrecognized name, relative to the input of the rules.
     UnknownFragment(base::Span),
+    /// The second binding of a name in one matcher, relative to the rules.
+    DuplicateBinding(base::Span),
     UnbalancedBrackets,
     /// Going on could misread the tokens.
     UnsupportedInput,
@@ -101,7 +103,7 @@ impl Error {
     /// Saved tokens and expansions have no such correspondence.
     pub fn in_rules(self, rules: syntax::BodyText<'_>) -> Option<base::Span> {
         let span = match self {
-            Error::MissingFragment(span) | Error::UnknownFragment(span) => span,
+            Error::MissingFragment(span) | Error::UnknownFragment(span) | Error::DuplicateBinding(span) => span,
             _ => return None,
         };
         let input = rules.input();
@@ -122,10 +124,11 @@ impl Error {
             Error::MissingFragment(_) =>
                 "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
             Error::UnknownFragment(_) => "unknown macro fragment specifier after `:`",
+            Error::DuplicateBinding(_) => "this macro variable is already bound in this rule",
             Error::UnbalancedBrackets => "a macro's brackets have to match",
             Error::UnsupportedInput => "a macro can't handle these tokens yet",
             Error::NoRuleMatches => "no rule of the macro matches these arguments",
-            Error::AmbiguousMatch => "a rule of the macro matches in more than one way",
+            Error::AmbiguousMatch => "the macro matcher has more than one choice in this rule",
             Error::MismatchedRepetition => "the macro's variables don't repeat as its body needs",
             Error::Syntax(_) => "this macro's arguments or its expansion have a syntax error",
             Error::WritesContract =>

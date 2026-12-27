@@ -153,6 +153,58 @@ class CompilerDiagnosticTests(unittest.TestCase):
         expected = [diagnostic("type", 3, 10), diagnostic("type", 7, 3)]
         self.assert_atomic_projection(text, expected, report(first, last.replace(":7:3", ":7:0")))
 
+    def test_limit_fixtures(self):
+        for fixture, line in (("computed_array.stderr", 15), ("copied_static.stderr", 4)):
+            with self.subTest(fixture=fixture):
+                text = (ERRORS / "limits" / fixture).read_text(encoding="utf-8")
+                self.assert_projection(text, [diagnostic("limit", line, 1)])
+
+    def test_limit_headings(self):
+        # The other twelve unambiguous budgets in compiler/limits/src/effort.rt.
+        for heading in (
+            "macros here nest more deeply, or take more rounds to expand, than `--max-macro-depth` allows",
+            "expanding this item's macros takes more steps than `--max-macro-steps` allows",
+            "this crate's macros write more than `--max-expanded-bytes` allows",
+            "this implies more bounds than `--max-implied-bounds` allows, counting each way to reach one",
+            "telling impls apart by their bounds goes deeper here than `--max-nested-screenings` allows",
+            "this pattern has a guard, and more alternatives than `--max-guarded-alternatives` allows",
+            "the values that cross to C here contain more types than `--max-foreign-types` allows",
+            "computing this takes more steps than `--max-constant-steps` allows",
+            "interpreting this takes more steps than `--max-interpreted-steps` allows",
+            "interpreting this nests calls more deeply than `--max-interpreted-call-depth` allows",
+            "interpreting this asks for a larger block of memory than `--max-interpreted-block-bytes` allows",
+            "interpreting this needs a type that is made from more types than `--max-type-depth` allows",
+        ):
+            with self.subTest(heading=heading):
+                text = report(block(heading), block(heading + " extra"), block(heading[:-1]))
+                self.assert_projection(text, [
+                    diagnostic("limit", 7, 3), diagnostic("other", 7, 3), diagnostic("other", 7, 3),
+                ])
+
+    def test_limit_exclusions_and_cli(self):
+        copied = "this value copies more of its variables than `--max-copied-static-bytes` allows"
+        advice = "; `[value; length]` stores the value once"
+        first = block(copied + advice, 4, 1)
+        last = block(copied, 6, 2)
+        expected = [diagnostic("limit", 4, 1), diagnostic("other", 6, 2)]
+        self.assert_atomic_projection(report(first, last), expected, report(first, last.replace("^", "")))
+
+    def test_limit_near_misses(self):
+        headings = (
+            "a level here has too much added to it",
+            "a type or a bound here is circular, or too large or deep for `--search-depth`",
+            "impls here need each other's supertraits in a circle, or in a longer chain "
+            "than `--max-nested-solvers` allows",
+            "this uses a type that is too large, nests too deeply or holds too many others",
+            "this implies more bounds than `--max-implied-bounds` allows",
+            "interpreting this takes more steps than `--max-constant-steps` allows",
+            "computing this takes more steps than `--max-constant-steps` allows; raise the limit",
+            "interpreting this needs more room for the parts of one value than `--max-interpreted-elements`",
+            "this value copies more of its variables than `--max-copied-static-bytes` allows; "
+            "`[value; length]` stores the value once here",
+        )
+        self.assert_projection(report(*(block(h) for h in headings)), [diagnostic("other", 7, 3)] * len(headings))
+
     def test_contract_advice_including_option_spellings(self):
         for name, module in (
             ("map", "std.List"), ("get_elem?", "native.List"), ("replicate", "native.List"),
@@ -199,6 +251,13 @@ class CompilerDiagnosticTests(unittest.TestCase):
         expected = [diagnostic("parse", 4, 14), diagnostic("parse", 12, 9)]
         self.assert_atomic_projection(text, expected, report(missing, unknown.replace("^", "")))
 
+    def test_duplicate_macro_binding_and_matching_ambiguity(self):
+        duplicate = block("this macro variable is already bound in this rule", 3, 18)
+        conflict = block("the macro matcher has more than one choice in this rule", 8, 5)
+        text = report(duplicate, conflict)
+        expected = [diagnostic("parse", 3, 18), diagnostic("other", 8, 5)]
+        self.assert_atomic_projection(text, expected, report(duplicate, conflict.replace("^", "")))
+
     def test_unknown_and_near_miss_headings(self):
         headings = [
             "expected a macro fragment specifier after `:`",
@@ -206,6 +265,8 @@ class CompilerDiagnosticTests(unittest.TestCase):
             "unknown macro fragment specifier after :",
             "unknown macro fragment specifier after `:`: hiddenName",
             "these rules are malformed, or have an unsupported fragment",
+            "this macro variable is already bound in this rule here",
+            "this macro variable is already bound",
             "unrecognized diagnostic",
             "expected a type",
             "expected the end of the body here",
