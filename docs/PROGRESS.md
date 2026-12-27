@@ -171,3 +171,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F40 and F48 · 2026-12-27 UTC
 
 [F40](../audits/F40.md) matched all 839 files after rebuilding with the revised static image. The ignored local compiler and four interfaces were replaced after backup. [F48](../audits/F48.md) requires an exact cross-build rejection and two same-build controls.
+
+## F43 · 2026-12-27 UTC
+
+The standalone checker now resolves the allocator under a common workspace. Two clean light builds from different paths matched byte for byte, including their separate resolver locks. See [the experiment and limits](../audits/F43.md).

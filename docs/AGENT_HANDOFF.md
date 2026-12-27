@@ -210,3 +210,7 @@ Based on 53962fbc9, upstream 3237c1496. Both F46 workflows passed. Run `python3 
 ## F40 and F48 handoff · 2026-12-27 UTC
 
 Based on 7ef79d9c9, upstream 3237c1496. Both F47 workflows passed. Run `bash tests/native_bindings.sh` with installed F40 and see docs/CACHE_TESTS.md for tests/native_contracts.sh. Use fresh contract files with this compiler. Continue the F14 surveys, F43 clean checker comparison and F49 isolated measurements. Exchange remains local at F24 and F33.
+
+## F43 handoff · 2026-12-27 UTC
+
+On top of 595a9a265, run `python3 -B tests/bootstrap_jobs.py` and follow [F43](../audits/F43.md) for two fresh builds. Keep F14 on its original driver. Use the stable checkout layout for the F49 memory comparison. Proof Lab exchange is unchanged.

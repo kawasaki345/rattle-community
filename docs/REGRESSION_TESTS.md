@@ -72,6 +72,8 @@ A zero or negative limit could leave an item pending while the layout loop wrote
 
 ### Building the standalone checker with less compiler memory
 
+Stage 0 links the original AnTT workspace inputs and the local allocator under `build/cargo/standalone`. Cargo can then name the allocator relative to the workspace. The resolver writes its patched lock separately in `build/cargo/antt`. Cargo still runs from the AnTT checkout to select its toolchain. When comparing two clean builds, compare `build/cargo/release/antt` and the resolver lock. Intermediate Rust metadata can contain absolute paths. Use fresh checker caches after a binary change.
+
 In a fresh disposable checkout with no prebuilt compiler, use
 
 ```sh

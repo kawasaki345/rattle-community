@@ -110,10 +110,19 @@ require_same_crates() {
 # build_antt OPTION... Cargo runs in antt's folder, which chooses the toolchain.
 # Its copy of antt's lock file changes only in the allocator.
 build_antt() {
+  # Give Cargo a workspace-relative path for the allocator. An external
+  # patch path puts the checkout directory in the standalone executable.
+  local standalone=build/cargo/standalone input
+  mkdir -p "$standalone"
+  for input in Cargo.toml Cargo.lock crates kernels tools; do
+    ln -sfnT "../../../../antt/$input" "$standalone/$input"
+  done
+  ln -sfnT ../../../bootstrap/image "$standalone/allocator"
   install -D -m 644 ../antt/Cargo.lock build/cargo/antt/Cargo.lock
   env -C ../antt cargo build "${cargo_jobs[@]}" --release --package antt --target $musl "$@" \
+    --manifest-path "$PWD/$standalone/Cargo.toml" \
     --config "resolver.lockfile-path='$PWD/build/cargo/antt/Cargo.lock'" \
-    --config "patch.crates-io.mimalloc.path='$PWD/bootstrap/image/for-antt'"
+    --config "patch.crates-io.mimalloc.path='$PWD/$standalone/allocator/for-antt'"
   require_same_crates build/cargo/antt/Cargo.lock
   install -D build/cargo/$musl/release/antt build/cargo/release/antt
 }

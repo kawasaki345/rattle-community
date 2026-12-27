@@ -180,13 +180,24 @@ grouped_ends 123 """
     def cargo_fixture(self):
         antt = self.root.parent / "antt"
         antt.mkdir()
-        (antt / "Cargo.lock").touch()
+        for member in ("crates", "kernels", "tools"):
+            (antt / member).mkdir()
+        (antt / "Cargo.toml").write_text('[workspace]\nresolver = "3"\n')
+        (antt / "Cargo.lock").write_text("version = 4\n")
+        patch = Path("bootstrap/image/for-antt")
+        shutil.copytree(RATTLE / patch, self.root / patch)
         for name, body in {
             "build/cargo/release/cargo": """printf 'cargo'
 printf ' %q' "$@"
 echo
 if [[ $1 = build ]]; then
   echo "allocator ${MALLOC_CONF-unset}"
+  # Simulate a resolver update. Each invocation must start from a fresh copy.
+  [[ $PWD -ef $CARGO_TARGET_DIR/../../../antt ]]
+  resolver=$CARGO_TARGET_DIR/antt/Cargo.lock
+  [[ ! Cargo.lock -ef $resolver ]]
+  cmp Cargo.lock "$resolver"
+  echo '# local resolution' >> "$resolver"
   out=$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release
   mkdir -p "$out"
   touch "$out/antt"
@@ -300,6 +311,38 @@ echo result
                                 if index else ["check", *limits, "proof.antt"])
                     self.assertEqual(args, expected)
 
+    def test_standalone_workspace(self):
+        self.cargo_fixture()
+        antt = self.root.parent / "antt"
+        cargo = self.root / "build/cargo"
+        standalone = cargo / "standalone"
+        image = self.root / "bootstrap/image"
+        links = {name: antt / name for name in ("crates", "kernels", "tools", "Cargo.toml", "Cargo.lock")}
+        links["allocator"] = image
+
+        def sources():
+            return {path: path.read_bytes() for root in (antt, image)
+                    for path in root.rglob("*") if path.is_file()}
+
+        originals = sources()
+        for attempt in ("fresh", "reuse"):
+            with self.subTest(attempt=attempt):
+                if attempt == "reuse":
+                    # Recreate a stale link left by a copied build directory.
+                    standalone.mkdir(parents=True, exist_ok=True)
+                    (standalone / "crates").unlink(missing_ok=True)
+                    (standalone / "crates").symlink_to(antt / "tools")
+                result = self.shell("build_antt")
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for name, source in links.items():
+                    link = standalone / name
+                    self.assertTrue(link.is_symlink(), name)
+                    self.assertTrue(link.samefile(source), name)
+                resolver = cargo / "antt/Cargo.lock"
+                self.assertFalse(resolver.samefile(standalone / "Cargo.lock"))
+                self.assertEqual(resolver.read_bytes(), b"version = 4\n# local resolution\n")
+                self.assertEqual(sources(), originals)
+
     def test_light_antt_driver(self):
         # Keep the driver's real build_antt and build_image functions.
         self.cargo_fixture()
@@ -347,8 +390,9 @@ optimize() { :; }
                 self.assertEqual(lines, [
                     ["cargo", "build", *jobs, "--release", "--package", "antt", "--target", target,
                      *(flags if prebuilt or light else []),
+                     "--manifest-path", str(cargo / "standalone/Cargo.toml"),
                      "--config", f"resolver.lockfile-path='{cargo}/antt/Cargo.lock'",
-                     "--config", f"patch.crates-io.mimalloc.path='{self.root}/bootstrap/image/for-antt'"],
+                     "--config", f"patch.crates-io.mimalloc.path='{cargo}/standalone/allocator/for-antt'"],
                     ["given", str(given), "build/stage1", "compiler/cli/bootstrap"] if prebuilt
                     else ["reference", "build/stage1/bootstrap"],
                     ["cargo", "rustc", *jobs, *(allocator if trim else []),
