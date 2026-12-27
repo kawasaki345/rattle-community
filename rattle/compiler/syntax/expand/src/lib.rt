@@ -1,6 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
-// Modified by Rattle Community to distinguish fragment specifier errors.
+// Modified by Rattle Community to distinguish and locate fragment specifier errors.
 
 //! Expands `macro_rules!` and `cfg`. This crate is proved safe. It has no spec but
 //! `SavedToken`'s format, and is tested on programs.
@@ -58,8 +58,10 @@ pub use writers::{Writers, taken_out};
 pub enum Error {
     UnknownMacro,
     MalformedRules,
-    MissingFragment,
-    UnknownFragment,
+    /// The colon, relative to the input of the rules.
+    MissingFragment(base::Span),
+    /// The unrecognized name, relative to the input of the rules.
+    UnknownFragment(base::Span),
     UnbalancedBrackets,
     /// Going on could misread the tokens.
     UnsupportedInput,
@@ -95,13 +97,31 @@ pub enum Error {
 }
 
 impl Error {
+    /// For an error from Macro::new, given the same rules as written in source.
+    /// Saved tokens and expansions have no such correspondence.
+    pub fn in_rules(self, rules: syntax::BodyText<'_>) -> Option<base::Span> {
+        let span = match self {
+            Error::MissingFragment(span) | Error::UnknownFragment(span) => span,
+            _ => return None,
+        };
+        let input = rules.input();
+        let mut pieces = input.pieces();
+        if !matches!(pieces.next(), Some((_, false))) || pieces.next().is_some() {
+            return None;
+        }
+        input.part(span)?;
+        let start = rules.span().start().checked_add(span.start())?;
+        start.checked_add(span.len())?;
+        Some(base::Span::new(start, span.len()))
+    }
+
     pub fn message(self) -> &'static str {
         match self {
             Error::UnknownMacro => "no macro with this name is in scope",
             Error::MalformedRules => "these rules are malformed, or have an unsupported fragment",
-            Error::MissingFragment =>
+            Error::MissingFragment(_) =>
                 "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
-            Error::UnknownFragment => "unknown macro fragment specifier after `:`",
+            Error::UnknownFragment(_) => "unknown macro fragment specifier after `:`",
             Error::UnbalancedBrackets => "a macro's brackets have to match",
             Error::UnsupportedInput => "a macro can't handle these tokens yet",
             Error::NoRuleMatches => "no rule of the macro matches these arguments",

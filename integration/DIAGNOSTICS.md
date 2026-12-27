@@ -76,14 +76,26 @@ Categories depend on exact heading patterns. The placeholders `T`, `U` and
 
 | Category | Recognized headings |
 | --- | --- |
-| `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing and calls on non-callable values |
+| `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing, calls on non-callable values and unsatisfied trait requirements described below |
 | `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers and the exact errors expecting a colon, closing brace or end of body |
 | `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
 | `other` | Every other heading in a valid report |
 
+A missing trait implementation counts as `type` for the direct
+`` `T` doesn't implement `U` `` heading, optionally followed by one
+`, since ` clause of the same form. The adapter also recognizes field
+requirements (including the complete advice for `Drop`), supertrait or
+associated type bounds, and the resolver's exact `no bound in scope and
+no impl shows what this type needs` heading. A missing method or a
+different kind of cause stays `other`.
+
 The two [fragment errors](../audits/F54.md) identify invalid matcher syntax.
-The primary position can point to the macro name. A generic malformed rule
-or a call with no matching arm still maps to `other`.
+For directly written module rules in a single source piece, the main compiler
+points to the unknown identifier or to the colon missing its specifier.
+Local definitions, generated definitions and earlier compilers can still
+point to the macro name. A generic malformed rule or a call with no matching
+arm still maps to `other`. Use [the position tests](../tests/native_fragment_spans.sh)
+to compare primary locations with the original report, including expansion notes.
 
 Use a trusted regular UTF-8 file up to 8 MiB. The adapter uses the same
 [report validator](../app/rattle_diagnostics.py) as `app.rattle_diagnostics`.

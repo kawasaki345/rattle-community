@@ -204,6 +204,23 @@ The converter accepts one trusted, complete main frontend stderr file in UTF-8, 
 
 The native test requires the Linux build/rattle and matching core and std interface pairs from build/stage5. Set RATTLE_ROOT to the trusted rattle/ tree when it is outside this checkout. The test compiles the linked low fixture and checks each of the 286 frontend refusals against upstream stderr, including two unlocated module errors. A Windows checkout under WSL may contain five Git link placeholders. For those exact relative links the test reads the corresponding tracked files in third_party/rust. This accommodation applies only to the fixture run. Full builds require actual symlinks.
 
+### Check macro fragment diagnostics
+
+From the repository root, use a trusted Linux build and its matching interfaces.
+
+```sh
+bash tests/native_fragments.sh
+bash tests/native_fragment_spans.sh
+```
+
+The first script checks arm selection and refusals in both dialects. The second
+checks complete errors, expansion notes and the [v1 location](../integration/DIAGNOSTICS.md)
+on multiline and repeated matchers, comments with multibyte characters and
+definitions outside the direct source case. Both scripts use RATTLE_ROOT,
+RATTLE and RATTLE_STAGE for an alternative source tree, compiler and interface
+directory. A compiler used to build its successor writes interfaces for its
+own version. Generate the next set with the successor before testing it.
+
 ### Check contract patterns and import diagnostics
 
 On Linux, use a trusted compiler with the F23 facade and matching Bazel logic. From the rattle directory run `bazel build --jobs=1 --output_groups=hashes //bazel:logic` to generate the hashes. From the repository root run

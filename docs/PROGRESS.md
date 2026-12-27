@@ -207,3 +207,7 @@ The v1 adapter recognizes the two [F54 fragment errors](../audits/F59.md) as par
 ## F66 · 2026-12-27 UTC
 
 The static image build honors a standalone CARGO_BUILD_JOBS setting while retaining its clean environment. In a [native probe](../audits/F66.md), one requested job now gives one instead of six. Both reviewers also passed the isolated candidate 51d0c04c5. Its Linux export passed 19 scheduling, 15 graph and 8 recheck tests plus MIR cuts and replay. This is a scheduling correction. We did not measure a new whole-build peak.
+
+## F62 and F67 · 2026-12-27 UTC
+
+The main compiler locates unknown fragment names and missing specifiers in directly written module rules. All 68 focused cases passed. Expansion and resolution each passed contracts, theorem and typing checks. See [F62](../audits/F62.md) for the build, proof scope and installation. The [v1 adapter](../audits/F67.md) now identifies 92 more unsatisfied trait requirements in the corpus, preserving all 999 primary positions.

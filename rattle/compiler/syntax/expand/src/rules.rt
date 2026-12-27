@@ -1,10 +1,11 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Rattle Community for expr_2021, adapted from Open Rattle #1572.
+// Modified by Rattle Community to retain fragment error locations.
 
 //! Reads a macro's rules, and compiles each matcher to a [`Program`].
 
-use crate::antt_text::{AnttText, read_around_antt};
+use crate::antt_text::{AnttText, read_around_antt, span_at};
 use crate::built_in::BuiltIn;
 use crate::contracts::is_source;
 use crate::program::{Program, Step};
@@ -347,10 +348,19 @@ impl Rule {
                 });
                 (group, index) = (repetition.group, repetition.group.open + 1);
             } else if tokens.is(index + 2, Colon) && self.variable(tokens, index + 1).is_none() {
-                let specifier = tokens.get(index + 3).ok_or(Error::MissingFragment)?;
+                let Some(specifier) = tokens.get(index + 3) else {
+                    return Err(Error::MissingFragment(span_at(tokens.at(index + 2).start, 1)?));
+                };
+                let Some(fragment) = fragment_named(specifier) else {
+                    if specifier.kind() == Kind::Plain(Identifier) {
+                        let span = span_at(tokens.at(index + 3).start, specifier.spelling().len())?;
+                        return Err(Error::UnknownFragment(span));
+                    }
+                    return Err(Error::MissingFragment(span_at(tokens.at(index + 2).start, 1)?));
+                };
                 let variable = Variable {
                     name: index + 1,
-                    fragment: fragment_named(specifier)?,
+                    fragment,
                     is_expr_2021: specifier.spelling() == "expr_2021",
                 };
                 self.program.push(Step::Variable(variable));

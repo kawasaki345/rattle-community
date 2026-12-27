@@ -1,6 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Rattle Community for expr_2021, adapted from Open Rattle #1572.
+// Modified by Rattle Community to report fragment locations in the matcher.
 
 //! Token trees, as one flat list.
 
@@ -446,8 +447,8 @@ pub(crate) fn starts_word(byte: u8) -> bool {
     byte.is_ascii_alphabetic() || byte == b'_'
 }
 
-pub(crate) fn fragment_named(specifier: &Token) -> Result<Fragment, Error> {
-    Ok(match specifier.spelling() {
+pub(crate) fn fragment_named(specifier: &Token) -> Option<Fragment> {
+    Some(match specifier.spelling() {
         "block" => Fragment::Block,
         "expr" | "expr_2021" => Fragment::Expr,
         "ident" => Fragment::Ident,
@@ -462,8 +463,6 @@ pub(crate) fn fragment_named(specifier: &Token) -> Result<Fragment, Error> {
         "tt" => Fragment::Tt,
         "ty" => Fragment::Ty,
         "vis" => Fragment::Vis,
-        _ if specifier.kind() == Kind::Plain(TokenKind::Identifier) =>
-            return Err(Error::UnknownFragment),
-        _ => return Err(Error::MissingFragment),
+        _ => return None,
     })
 }

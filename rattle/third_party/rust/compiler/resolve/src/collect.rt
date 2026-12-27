@@ -1,4 +1,5 @@
 // Modified by Anthropic, 2026-12-14
+// Modified by Rattle Community to locate errors in written macro matchers.
 
 //! Finding a crate's items and giving them their names.
 
@@ -357,7 +358,7 @@ impl<'a, 's> Collector<'a, 's> {
                 return Ok(());
             }
             ItemKind::MacroRules { name, rules } => {
-                return self.define_macro(module, item, name, rules.input());
+                return self.define_macro(module, item, name, rules);
             }
             ItemKind::ExternCrate { name, alias } => {
                 return self.collect_crate(
@@ -514,7 +515,7 @@ impl<'a, 's> Collector<'a, 's> {
         module: &FullName,
         item: Item<'s>,
         name: Ident<'s>,
-        written: syntax::Input<'_>,
+        definition: syntax::BodyText<'_>,
     ) -> Outcome<()> {
         let attributes = item.attributes();
         for index in 0..attributes.len() {
@@ -529,10 +530,15 @@ impl<'a, 's> Collector<'a, 's> {
         if is_rooted && self.names.is_block(module.id()) {
             return Err((name.span(), Error::MisplacedAttribute));
         }
-        let mut rules = at(
-            name.span(),
-            Macro::new(self.names.root(), written, is_rooted).map_err(Error::Macro),
-        )?;
+        let written = definition.input();
+        let mut rules = Macro::new(self.names.root(), written, is_rooted).map_err(|error| {
+            let span = if self.is_expansion {
+                name.span()
+            } else {
+                error.in_rules(definition).unwrap_or(name.span())
+            };
+            (span, Error::Macro(error))
+        })?;
         rules.set_home(MacroHome::new(self.source, name.as_str(), written));
         crate::macros::helpers::declare(item, &mut rules)?;
 

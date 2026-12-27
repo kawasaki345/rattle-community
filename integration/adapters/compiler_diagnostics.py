@@ -25,7 +25,8 @@ _SCOPE = re.compile(
     r"(?:nothing|no macro) named `[^`]+` is in scope"
     r"|(?:this name|`[^`]+`) could mean more than one thing"
 )
-# compiler/typeck/src/message.rt formats the types between backticks.
+# compiler/typeck/src/message.rt can add a single cause to an unmet requirement.
+_UNSATISFIED = r"`[^`]+` doesn't implement `[^`]+`"
 _TYPE = re.compile(
     r"expected `[^`]+`, found `[^`]+`"
     r"|this needs a type annotation"
@@ -33,6 +34,13 @@ _TYPE = re.compile(
     r"|this number doesn't fit in `[^`]+`"
     r"|this operator doesn't apply to `[^`]+`"
     r"|`[^`]+` can't be (?:cast to `[^`]+`|dereferenced|indexed|called)"
+    rf"|{_UNSATISFIED}(?:, since {_UNSATISFIED})?"
+    # compiler/cli/src/messages/compile.rt always adds advice for a field lacking Drop.
+    r"|the field `[^`]+` of `[^`]+` doesn't implement "
+    r"(?:`(?!Drop`)[^`]+`|`Drop`; give its type that by a derive or a bound, even if it derives `Copy`)"
+    r"|a supertrait, or the bound of an associated type, needs an impl of `[^`]+`"
+    # compiler/resolve/src/error.rt reports UnmetBound during resolution.
+    r"|no bound in scope and no impl shows what this type needs"
 )
 
 

@@ -246,3 +246,7 @@ Run `bash tests/native_fragments.sh` and `python3 -B -m unittest discover -s int
 ## F66 handoff · 2026-12-27 UTC
 
 Base 9ebdfc689, upstream 3237c1496. Run `python3 -B tests/bootstrap_jobs.py -v` to check the changes in bootstrap/steps.sh and tests/bootstrap_jobs.py. See [Cargo-only scheduling](REGRESSION_TESTS.md#choosing-bootstrap-parallelism). The F14 continuation retains the old driver. Verify its final log with `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 2` and supply the actual exit status when available. F61, F62 and the separate measurements in TASKS are independent work. No exchange protocol or proof changes.
+
+## F62 and F67 handoff · 2026-12-27 UTC
+
+On d69d0decc plus these changes, run `bash tests/native_fragment_spans.sh`, `bash tests/native_fragments.sh` and `python3 -B -m unittest discover -s integration/tests`. The installed compiler and interfaces match the F62 optimized rebuild. See [F62](../audits/F62.md) for the expansion and resolver edits and [F67](../audits/F67.md) for the adapter and tests. The v1 shape is unchanged. Both F66 workflows passed. Continue the older F14 image build and F61 replay, preserving the two Stage 1 restart markers. No private task or result was exchanged.

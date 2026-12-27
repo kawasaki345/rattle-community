@@ -58,6 +58,20 @@ class CompilerDiagnosticTests(unittest.TestCase):
         self.assertFalse(result.stdout, "unexpected partial output")
         self.assertTrue(result.stderr == REJECTED, "expected only the fixed error")
 
+    def assert_atomic_projection(self, text, expected, damaged):
+        self.assert_projection(text, expected)
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "hidden.stderr"
+            path.write_bytes(text.encode("utf-8"))
+            result = cli(path)
+            self.assertEqual(result.returncode, 0)
+            self.assertFalse(result.stderr)
+            self.assertEqual(json.loads(result.stdout), expected)
+            with self.assertRaises(ValueError):
+                compiler_diagnostics.normalize(damaged)
+            path.write_bytes(damaged.encode("utf-8"))
+            self.assert_rejected(path)
+
     def test_bodies_primary_errors_in_order_without_notes(self):
         expected = [
             diagnostic("parse", 7, 11), diagnostic("type", 11, 5),
@@ -87,6 +101,57 @@ class CompilerDiagnosticTests(unittest.TestCase):
         ):
             with self.subTest(fixture=fixture):
                 self.assert_projection((ERRORS / fixture).read_text(encoding="utf-8"), expected)
+
+    def test_trait_requirement_fixtures(self):
+        for fixture, expected in (
+            ("dialect/causes.stderr", [
+                diagnostic("type", 13, 12), diagnostic("type", 20, 14),
+                diagnostic("type", 28, 5), diagnostic("type", 35, 5),
+                diagnostic("type", 39, 5), diagnostic("other", 43, 8),
+                diagnostic("type", 63, 19), diagnostic("other", 77, 5),
+                diagnostic("other", 82, 5), diagnostic("other", 86, 34),
+                diagnostic("other", 92, 39),
+            ]),
+            ("derives/drop_over_copy.stderr", [diagnostic("other", 7, 1), diagnostic("type", 9, 16)]),
+            ("markers/marker_rules.stderr", [
+                diagnostic("type", 37, 5), diagnostic("other", 41, 5), diagnostic("other", 60, 1),
+                diagnostic("type", 93, 5), diagnostic("type", 94, 5),
+            ]),
+            ("bindings/projected.stderr", [
+                diagnostic("type", 36, 35), diagnostic("type", 38, 44), diagnostic("type", 40, 22),
+            ]),
+            ("messages/unmet_arguments.stderr", [diagnostic("type", 12, 1), diagnostic("type", 14, 1)]),
+        ):
+            with self.subTest(fixture=fixture):
+                self.assert_projection((ERRORS / fixture).read_text(encoding="utf-8"), expected)
+
+    def test_trait_requirement_near_misses(self):
+        plain = "`Box<T>` doesn't implement `Send`"
+        cause = ", since `T` doesn't implement `Sync`"
+        field = "the field `inner` of `Outer` doesn't implement "
+        advice = "; give its type that by a derive or a bound, even if it derives `Copy`"
+        bound = "a supertrait, or the bound of an associated type, needs an impl of "
+        for heading in (
+            plain + " here", plain[:-1], plain + cause + cause, plain + cause + " here",
+            plain + ", since `T` could have two ids", plain + ", since `T` doesn't implement ``",
+            "`` doesn't implement `Send`", "`T` doesn't implement ``",
+            field + "`Drop`", field + "`Drop`" + advice[:-1], field + "`Drop`" + advice + " here",
+            field + "`Clone`" + advice, field + "``", field + "`Clone`" + cause,
+            "the field `` of `Outer` doesn't implement `Clone`",
+            "the field `x` of `` doesn't implement `Drop`" + advice,
+            bound + "``", bound + "Clone", bound + "`Clone` here",
+            "no bound in scope has an associated type `Item`",
+            "no bound in scope and no impl shows what this type needs here",
+        ):
+            with self.subTest(heading=heading):
+                self.assert_projection(report(block(heading)), [diagnostic("other", 7, 3)])
+
+    def test_trait_requirement_cli_privacy_and_atomicity(self):
+        first = block("`HiddenType` doesn't implement `Drop`", 3, 10)
+        last = block("`HiddenType` doesn't implement `Send`, since `*mut u8` doesn't implement `Send`")
+        text = report(first, last)
+        expected = [diagnostic("type", 3, 10), diagnostic("type", 7, 3)]
+        self.assert_atomic_projection(text, expected, report(first, last.replace(":7:3", ":7:0")))
 
     def test_contract_advice_including_option_spellings(self):
         for name, module in (
@@ -132,20 +197,7 @@ class CompilerDiagnosticTests(unittest.TestCase):
         unknown = block("unknown macro fragment specifier after `:`", 12, 9)
         text = report(missing, unknown)
         expected = [diagnostic("parse", 4, 14), diagnostic("parse", 12, 9)]
-        self.assert_projection(text, expected)
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "hidden.stderr"
-            path.write_bytes(text.encode("utf-8"))
-            result = cli(path)
-            self.assertEqual(result.returncode, 0)
-            self.assertFalse(result.stderr)
-            self.assertEqual(json.loads(result.stdout), expected)
-
-            damaged = report(missing, unknown.replace("^", ""))
-            with self.assertRaises(ValueError):
-                compiler_diagnostics.normalize(damaged)
-            path.write_bytes(damaged.encode("utf-8"))
-            self.assert_rejected(path)
+        self.assert_atomic_projection(text, expected, report(missing, unknown.replace("^", "")))
 
     def test_unknown_and_near_miss_headings(self):
         headings = [

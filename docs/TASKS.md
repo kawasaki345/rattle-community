@@ -650,3 +650,9 @@ F65-L · lead owns a local measurement on isolated copies of the retained F14 in
 ## F66 · Preserve an explicit Cargo job budget for the image
 
 F66-L · lead owns rattle/bootstrap/steps.sh and related guidance. Reproduce the image losing a Cargo-only job constraint under env -i. Keep environment isolation, the standalone command, global cap precedence and defaults intact. Use the pinned Cargo for local checks of supported values. F66-H · host owns tests/bootstrap_jobs.py only. F66-M · metrics inspects reproducible Cargo behavior and scope read-only. F66-A · risk and acceptance independently review before publication.
+
+## F67 · Measure the remaining compiler diagnostic categories
+
+F67-L · lead owns local measurement of the v1 projection across the upstream error corpus. F67-X · exchange and F67-D · diagnostics independently inspect the existing fixtures and formatter definitions read-only. Find common, unambiguous gaps first. Keep unlocated refusals, diagnostic text, filenames and verdicts outside the exchange. No schema or compiler change is implied.
+
+F67 scope. The lead owns integration/adapters/compiler_diagnostics.py and integration/DIAGNOSTICS.md. Project explicit unsatisfied trait requirements into type. This includes a plain requirement with at most one matching cause, a field requirement including the exact Drop advice, and the two unmet-bound headings. Leave method lookup, lifetime errors and similarly worded messages alone. Exchange owns integration/tests/test_compiler_diagnostics.py. Diagnostics owns an independent read-only corpus comparison. Risk and acceptance review the candidate.
