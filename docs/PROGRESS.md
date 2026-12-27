@@ -219,3 +219,7 @@ Added source-linked semantics and language notes, maintenance priorities, measur
 ## F75 · 2026-12-27 UTC
 
 Updated the unreleased changelog and linked three [public experiments](RESEARCH.md) from the README. Both standalone checker pairs passed the native suite and workload comparison in WSL. See [F75](../audits/F75.md).
+
+## F14 · 2026-12-27 UTC
+
+The [recovered F12 source bootstrap](../audits/F14.md) exited 0 after two Stage 1 continuations. All 837 files agreed across stages 4 and 5. The cgroup recorded zero OOM kills. The final frontend regression passed. Risk and acceptance requested clearer replay counts, build mode and test provenance, then approved evidence tree 5fcb05881. This run used trusted caches and predates the later driver changes.

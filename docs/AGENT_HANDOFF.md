@@ -258,3 +258,7 @@ Base 4264443ac, upstream 3237c1496. Start at [compiler priorities](COMPILER_ROAD
 ## F75 handoff · 2026-12-27 UTC
 
 Base 507abfa10, upstream 3237c1496. Both community workflows passed for F63. Set ANTT_BIN_DIR to a matching tool pair, then run `python3 -B -m unittest discover -s tests -p native_antt.py -v` and `python3 -B -m app.check_workload --antt "$ANTT_BIN_DIR/antt"`. The proof exchange stays unchanged. F14 is in the third stage. Check the final stage comparison after the recovered driver exits. Separate memory and diagnostic experiments are still under review.
+
+## F14 handoff · 2026-12-27 UTC
+
+Base 7143d441b, upstream 3237c1496. Both F75 workflows passed. In the F12 export follow [F14](../audits/F14.md). For this retained log run `python3 -B -m app.bootstrap_evidence "$LOG" "$RATTLE_ROOT/build" --stage1-restarts 2 --exit-code 0` from the community root. Expect `resumed_equal`. Keep the separate installed compiler. Continue checking grouped piece outputs and the alternate image build. No proof exchange change.
