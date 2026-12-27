@@ -34,14 +34,14 @@ if [[ $1 = check ]]; then exit 0; fi
 [[ $1 = nf ]]
 case ${*: -2:1} in
   src/StepCrate_core.antt) echo 'record {failures = []; count = 0;}' ;;
-  src/StepEnds.antt) echo '(2 ∷ [])' ;;
+  src/StepEnds.antt) echo '(20 ∷ [])' ;;
   src/StepMir0.antt)
     if [[ $ROWS = yes ]]; then
       echo 'record {skipped = (0, 65 ∷ [], "blocked") ∷ (1, 65 ∷ [], "blocked") ∷ [];}'
     else
       echo '[]'
     fi ;;
-  src/StepMain.antt) echo 1 ;;
+  src/StepMain.antt) echo 17 ;;
   src/StepUncompiled.antt)
     # Return only paths for the stub IDs actually passed to paths_of.
     touch evaluated
@@ -56,7 +56,22 @@ esac
 SH
 
 # A failed process can still produce a complete stream, a prefix or no data.
-export REAL_SED REAL_SORT
+export REAL_CAT REAL_SED REAL_SORT
+REAL_CAT=$(command -v cat)
+cat > tools/cat <<'SH'
+#!/bin/bash
+set -eu
+if [[ $FAULT = Main && $# = 1 && $1 = Main ]]; then
+  touch injected
+  case $EMIT in
+    data) "$REAL_CAT" Main ;;
+    prefix) head -c 1 Main ;;
+    empty) ;;
+  esac
+  exit 17
+fi
+exec "$REAL_CAT" "$@"
+SH
 REAL_SED=$(command -v sed)
 REAL_SORT=$(command -v sort)
 cat > tools/sed <<'SH'
@@ -82,7 +97,7 @@ if (( $# )); then
 fi
 exec "$REAL_SORT" "$@"
 SH
-chmod +x tools/{sed,sort} antt bootstrap/assemble.sh
+chmod +x tools/{cat,sed,sort} antt bootstrap/assemble.sh
 
 failures=0
 run() {
@@ -109,7 +124,9 @@ run() {
   if [[ $expect = pass ]]; then
     [[ $status = 0 && -f app && $(< app) = program && ! -e $dir/made ]] ||
       { cat "$dir/log" >&2; exit 1; }
-  elif [[ $status = 0 || -e app || -L app || ( $fault = stubs && -e $dir/evaluated ) ]]; then
+  elif [[ $status = 0 || -e app || -L app || ( $fault = stubs && -e $dir/evaluated ) ||
+          ( $fault = Main && ( -e $dir/src/Whole.antt || -e $dir/statics || -e $dir/made ||
+                                -e $dir/stubs || -e $dir/evaluated || -e $dir/skipped.paths ) ) ]]; then
     local published=no evaluated=no
     if [[ -f app && $(< app) = program ]]; then published=yes; fi
     if [[ -e $dir/evaluated ]]; then evaluated=yes; fi
@@ -121,6 +138,10 @@ run() {
 run complete pass
 printf 'A: blocked\nA: blocked\n' | cmp - complete/skipped.paths
 printf 'B\nC\n' | cmp - complete/uncompiled
+grep -Fq ' BuiltIn Definers 17 (λ id. Mir0)' complete/src/Whole.antt
+for emit in data prefix empty; do
+  run "entry-$emit" refuse Main "$emit"
+done
 run duplicate refuse
 grep -Fxq 'error: allowed.skips lacks A: blocked' duplicate/log
 run missing refuse

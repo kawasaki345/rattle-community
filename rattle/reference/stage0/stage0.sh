@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for input and omission checks, name splitting, grouped planning and MIR recovery.
+# Modified by Rattle Community for input and omission checks, name splitting, grouped planning and module recovery.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -80,16 +80,15 @@ with_strings() {
 step() {
   evaluate "$@"
   if [[ -e src/$1.antt ]]; then return 0; fi
-  if [[ $2 = Translated ]]; then
-    # A failed producer can still feed a prefix to define. Finish stripping
-    # locations before publishing a module that the next retry would reuse.
-    sed 's/ {s = [^{}]*}//g' "$1" > "$1.stripped"
-    define "$1" "$2" < "$1.stripped"
-    rm -f "$1.stripped"
+  # A failed producer can still feed a prefix to define. Finish rendering
+  # before publishing a module that the next retry would reuse.
+  if [[ $2 =~ ^(Parsed|Part|Named)$ ]]; then
+    sed 's/ {s = [^{}]*}//g' "$1" | with_strings
   else
-    sed 's/ {s = [^{}]*}//g' "$1" |
-      if [[ $2 =~ ^(Parsed|Part|Named)$ ]]; then with_strings; else cat; fi | define "$1" "$2"
-  fi
+    sed 's/ {s = [^{}]*}//g' "$1"
+  fi > "$1.rendered"
+  define "$1" "$2" < "$1.rendered"
+  rm -f "$1.rendered"
 }
 
 bytes() {
@@ -272,7 +271,9 @@ search() {
 echo "built_in_traits Every" | step BuiltIn 'List (List ℕ × ℕ)' Every
 echo "definers Every" | step Definers 'List (ℕ × ℕ)' Every
 echo "main_id Every" | evaluate Main ℕ Every
-echo "program_of $limits BuiltIn Definers $(cat Main) (λ id. $(search 0 $((${#cuts[@]} - 1))))" |
+# A read error can leave a prefix that is itself a valid entry id.
+main=$(cat Main)
+echo "program_of $limits BuiltIn Definers $main (λ id. $(search 0 $((${#cuts[@]} - 1))))" |
   define Whole Source BuiltIn Definers $(printf 'Mir%s ' "${cuts[@]:0:${#cuts[@]}-1}")
 
 # The program has every static, even one that only uncompiled code names. The backend wants their ids out of order.

@@ -823,3 +823,13 @@ F98-H follow-up · host owns tests/bootstrap_jobs.py, tests/bootstrap_mir_groups
 ## F99 · Avoid caching truncated stage 0 modules
 
 F99-L · lead owns stage0.sh and the affected docs after F98, plus local fault injection. The Translated path already stages stripped data before define. Test a prefix followed by producer failure on the other paths and a same-WORK retry. Preserve successful module bytes and the raw normal form. F99-H · host owns a new tests/bootstrap_render.sh for the actual step with stand-ins. F99-B · bench independently inspects the relevant callers, interruption points and file costs read-only. Keep F98 frozen during its native comparison. No broad cache redesign.
+
+F99 follow-up · lead takes over tests/bootstrap_render.sh and community CI after the failing host reproduction, adding the List path and checking native retained output.
+
+## F100 · Stop on a failed read of the program entry
+
+F100-L · lead owns the final program_of call in stage0.sh and audits. Read the entry id before constructing the program. A failed cat can produce a shorter valid decimal, which an enclosing echo can silently accept. F100-H · host owns tests/bootstrap_omissions.sh for a failed read with full, partial and empty output and a control using a multi-digit id. Require refusal before Whole or assembly. F100-B · bench checks entry ID and downstream consumers read-only. Keep the valid 0 sentinel, original search tree and checks. Verify alongside F99.
+
+## F101 · Validate split naming beyond the initial crate
+
+F101-L · lead owns the isolated Linux comparison of a later crate with an empty root list, mixed ordinary and split modules and a 3072 MiB process limit. Compare all project boundaries with the trusted F14 prefix and check raw input and output equality. Keep separate inputs and caches from F82 and F92. F101-M · metrics reviews the endpoint and evidence checks read-only. Preserve refusals and avoid generalizing the result to a full build.

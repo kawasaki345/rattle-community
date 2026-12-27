@@ -306,3 +306,7 @@ Base 30bb4e1be, upstream 3237c1496. Both preceding workflows passed. Run `bash t
 ## F95–F98 handoff · 2026-12-27 UTC
 
 Base 862bd02a1. Use `bash tests/bootstrap_names.sh`, `bash tests/bootstrap_replay.sh` and `python3 -B tests/bootstrap_jobs.py` from the repository root. See [F98](../audits/F98.md) for the Linux check and controlled stop. The join proof is in rattle/reference/stage0/src/Split.antt. Keep the same inputs and mode on restart. The isolated core replay does not establish a machine memory floor. The independent F82 bootstrap and F92 reference suite do not include these changes. F89 awaits the full bootstrap. Next reproduce the original rendering failure before a same-directory retry. Proof Lab exchange is unchanged.
+
+## F99 and F100 handoff · 2026-12-27 UTC
+
+Base 436ce2046. Run `bash tests/bootstrap_render.sh` and `bash tests/bootstrap_omissions.sh` on Linux. Stage 0 and community CI cover renderer failures, cached raw retries and the entry read. Previously damaged modules need a fresh WORK. No change to Proof Lab exchange. The isolated F82 build and F92 suite remain on their original inputs. Next check a later split table with no root items and mixed earlier crates before extending the 3072 MiB claim.

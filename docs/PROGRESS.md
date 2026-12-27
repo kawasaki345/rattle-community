@@ -267,3 +267,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F95–F98 · 2026-12-27 UTC
 
 The [large name table experiment](../audits/F98.md) reproduced a 3072 MiB refusal in the core import. Splitting its trie reduced the higher of the two normalization peaks by 31.58% in a paired 4608 MiB run, at a 41.57% CPU increase for those calls. The opt-in driver kept each of 74 native calls below 3072 MiB, including the first MIR batch. The separate empty-scope shortcut had no measured benefit. No change to the default schedule.
+
+## F99 and F100 · 2026-12-27 UTC
+
+[Rendering and entry reads](../audits/F99.md) now stop before publishing a module on producer failure. WSL passed seven rendering fault cases, a Translated control, three failed reads of Main and the normal entry case. Linux replay reproduced 11 original modules and the 2679-range Whole module byte for byte. The rendering path needs temporary disk space.
