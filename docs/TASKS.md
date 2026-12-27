@@ -490,3 +490,11 @@ F43-B · bench owns tests/bootstrap_jobs.py. Exercise both standalone profiles, 
 | F46-L · lead | Own rattle/reference/stage0/group-ends.sh and docs/CACHE_TESTS.md. Detect a nonempty cached module that disagrees with the saved normal form before any dispatch. Keep raw-only recovery and compare with the saved F14 modules. |
 | F46-B · bench | Own tests/bootstrap_cuts.sh. Reproduce nonempty mismatches for both planners. Test the actual module rendering with stripped source locations. Preserve existing cases. |
 | F46-A · risk and acceptance | Independent review before publication. |
+
+## F47 · Distinguish evidence after Stage 1 interruptions
+
+| Owner | Scope and acceptance |
+| --- | --- |
+| F47-L · lead | Own app/bootstrap_evidence.py and docs/REGRESSION_TESTS.md. Keep strict default behavior. Add explicit Stage 1 restart count for the F14 log, compare syntax, ordered crate names and MIR batch counts across attempts, keep the final tree comparison and label resumed evidence separately. |
+| F47-H · host | Own tests/test_bootstrap_evidence.py. Exercise repeated Stage 1 controls and mismatch cases, CLI privacy, status and artifact gates. Preserve default schema and rejection of duplicates. |
+| F47-A · risk and acceptance | Independent reviews. |

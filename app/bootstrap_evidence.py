@@ -4,6 +4,7 @@ A matching build is not a proof. Do not run the comparison on a changing tree.
 """
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -17,7 +18,35 @@ _EQUAL = b"Stages 4 and 5 are equal. The compiler is build/rattle, and no theore
 _LINE_LIMIT = 1 << 20
 
 
-def inspect_build(log: Path, build: Path, exit_code: int | None = None) -> dict:
+def _workload_line(line, result, names):
+    """Count progress. For resumed builds, return a fingerprint at the MIR marker."""
+    if line.startswith(b"names: "):
+        if names is not None:
+            if not result["syntax_batches"] or result["mir_batches"] or not line[7:].strip():
+                raise ValueError("unexpected crate name")
+            names.update(line + b"\n")
+        result["named_crates"] += 1
+        return None
+
+    batches = re.fullmatch(rb"(syntax|MIR): ([0-9]{1,12}) batches", line)
+    if not batches:
+        if names is not None and line.startswith((b"syntax:", b"names:", b"MIR:")):
+            raise ValueError("invalid workload marker")
+        return None
+    key = "syntax_batches" if batches[1] == b"syntax" else "mir_batches"
+    count = int(batches[2])
+    if names is not None and (not count or result[key] is not None):
+        raise ValueError("invalid or repeated batch count")
+    result[key] = count
+    if names is not None and key == "mir_batches":
+        if not result["named_crates"]:
+            raise ValueError("missing named crates")
+        return result["syntax_batches"], names.digest(), count
+    return None
+
+
+def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
+                  stage1_restarts: int | None = None) -> dict:
     if exit_code is not None and (type(exit_code) is not int or not 0 <= exit_code <= 255):
         raise ValueError("invalid driver status")
     if not stat.S_ISREG(log.lstat().st_mode):
@@ -27,6 +56,14 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None) -> dict:
         "syntax_batches": None, "named_crates": 0, "mir_batches": None,
         "matched_files": None, "compiler_sha256": None,
     }
+    resumed = stage1_restarts is not None
+    if resumed:
+        if type(stage1_restarts) is not int or stage1_restarts < 1:
+            raise ValueError("invalid restart count")
+        result.update(schema=2, stage1_restarts=stage1_restarts)
+    repeats = 0
+    workload = None
+    names = hashlib.sha256() if resumed else None
     expected = 0
     announced = False
     digest = None
@@ -49,17 +86,29 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None) -> dict:
                     raise ValueError("premature comparison")
                 announced = True
             elif stage := re.fullmatch(rb"Stage ([0-9]+)", line):
+                if resumed and result["stage"] == 1:
+                    if result["mir_batches"] is None:
+                        raise ValueError("restart or transition before the MIR plan")
+                    if stage[1] == b"1":
+                        repeats += 1
+                        if repeats > stage1_restarts:
+                            raise ValueError("unexpected restart")
+                        result.update(syntax_batches=None, named_crates=0, mir_batches=None)
+                        names = hashlib.sha256()
+                        continue
                 if expected >= 6 or stage[1] != str(expected).encode():
                     raise ValueError("unexpected stage")
                 result["stage"] = expected
                 expected += 1
             elif result["stage"] == 1:
-                if line.startswith(b"names: "):
-                    result["named_crates"] += 1
-                elif batches := re.fullmatch(rb"(syntax|MIR): ([0-9]{1,12}) batches", line):
-                    key = "syntax_batches" if batches[1] == b"syntax" else "mir_batches"
-                    result[key] = int(batches[2])
+                current = _workload_line(line, result, names)
+                if current is not None:
+                    if workload is not None and workload != current:
+                        raise ValueError("different Stage 1 workload")
+                    workload = current
 
+    if resumed and repeats != stage1_restarts:
+        raise ValueError("restart count mismatch")
     if exit_code is None:
         return result
     if exit_code:
@@ -68,7 +117,8 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None) -> dict:
     if digest is None:
         raise ValueError("missing final comparison or digest")
     files = compare(build, digest)
-    result.update(status="equal", matched_files=files, compiler_sha256=digest)
+    result.update(status="resumed_equal" if resumed else "equal",
+                  matched_files=files, compiler_sha256=digest)
     return result
 
 
@@ -77,16 +127,22 @@ def main():
     parser.add_argument("log", type=Path)
     parser.add_argument("build", type=Path)
     parser.add_argument("--exit-code", type=int, action="append",
-                        help="actual bootstrap.sh status, specify once or omit if unknown")
+                        help="actual final driver status, specify once or omit if unknown")
+    parser.add_argument("--stage1-restarts", type=int, action="append",
+                        help="exact number of Stage 1 restarts after MIR planning")
     args = parser.parse_args()
     if args.exit_code and len(args.exit_code) != 1:
         parser.error("--exit-code may only be specified once")
+    if args.stage1_restarts and len(args.stage1_restarts) != 1:
+        parser.error("--stage1-restarts may only be specified once")
+    restarts = args.stage1_restarts[0] if args.stage1_restarts else None
     try:
-        result = inspect_build(args.log, args.build, args.exit_code[0] if args.exit_code else None)
+        result = inspect_build(args.log, args.build, args.exit_code[0] if args.exit_code else None,
+                               stage1_restarts=restarts)
     except (OSError, ValueError, RecursionError):
-        result = {"schema": 1, "status": "invalid"}
+        result = {"schema": 2 if restarts is not None else 1, "status": "invalid"}
     print(json.dumps(result))
-    return {"equal": 0, "failed": 1}.get(result["status"], 2)
+    return {"equal": 0, "resumed_equal": 0, "failed": 1}.get(result["status"], 2)
 
 
 if __name__ == "__main__":

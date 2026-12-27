@@ -202,3 +202,7 @@ Based on 51fc68960, upstream 3237c1496. Run `python3 -B tests/bootstrap_jobs.py 
 ## F46 handoff · 2026-12-27 UTC
 
 Based on 7eca77d8d, upstream 3237c1496. Both F45 workflows passed. Run `bash tests/bootstrap_cuts.sh`. The new check in group-ends.sh was replayed on a private F14 snapshot. F14 itself is unchanged and uses a resumed Stage 1 driver. Its repeated Stage 1 markers must stay visible in the log. F40 and F43 use independent build trees. Proof Lab exchange remains at F24 and F33.
+
+## F47 handoff · 2026-12-27 UTC
+
+Based on 53962fbc9, upstream 3237c1496. Both F46 workflows passed. Run `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 2` on the F14 continuation. Only add the actual final exit code once available. All 2,679 saved MIR modules and calls matched the F46 replay. Continue F40 image and compiler checks and F43 path comparisons. Exchange stays at F24 and F33.

@@ -13,18 +13,21 @@ from app.bootstrap_evidence import inspect_build
 
 BINARY = b"synthetic fixture"
 DIGEST = sha256(BINARY).hexdigest()
-STAGES = b"""Stage 0
+START = b"""Stage 0
     Compiling antt
-Stage 1
+"""
+ATTEMPT = b"""Stage 1
 syntax: 2 batches
 names: private_module
 names: app
 MIR: 12 batches
-Stage 2
+"""
+FINISH = b"""Stage 2
 Stage 3
 Stage 4
 Stage 5
 """
+STAGES = START + ATTEMPT + FINISH
 EQUAL = b"Stages 4 and 5 are equal. The compiler is build/rattle, and no theorem covers it.\n"
 SUM = DIGEST.encode() + b"  build/rattle\n"
 
@@ -96,18 +99,155 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(log=log), self.assertRaises(ValueError):
                 inspect_build(self.log, self.build, 0)
 
-    def test_cli_is_read_only_and_omits_private_text(self):
-        def invoke(*args):
-            return subprocess.run(
-                [sys.executable, "-B", "-m", "app.bootstrap_evidence", self.log, self.build, *args],
-                cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=15,
-            )
+    def test_matching_restarts_require_explicit_count(self):
+        for restarts in (1, 2):
+            with self.subTest(restarts=restarts):
+                attempt = ATTEMPT + b"MIR progress: 1/12 private_module 1s\n"
+                data = START + attempt * restarts + ATTEMPT + FINISH + EQUAL + SUM
+                self.log.write_bytes(data.replace(b"\n", b"\r\n"))
+                with self.assertRaises(ValueError):
+                    inspect_build(self.log, self.build, 0)
+                result = inspect_build(self.log, self.build, 0, stage1_restarts=restarts)
+                self.assertEqual(result, {
+                    "schema": 2, "status": "resumed_equal", "driver_exit": 0, "stage": 5,
+                    "stage1_restarts": restarts, "syntax_batches": 2, "named_crates": 2,
+                    "mir_batches": 12, "matched_files": 2, "compiler_sha256": DIGEST,
+                })
 
+    def test_restart_count_is_positive_and_exact(self):
+        with self.assertRaises(ValueError):
+            inspect_build(self.log, self.build, 0, stage1_restarts=1)
+        self.log.write_bytes(START + ATTEMPT * 2 + FINISH + EQUAL + SUM)
+        for n in (-1, 0, True, "1", 1.0, 2):
+            with self.subTest(count=n), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, 0, stage1_restarts=n)
+        self.log.write_bytes(START + ATTEMPT * 3)
+        for code in (None, 137):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, code, stage1_restarts=1)
+
+    def test_partial_restart_uses_only_last_attempt(self):
+        for partial, syntax, names in (
+            (b"Stage 1\n", None, 0),
+            (b"Stage 1\nsyntax: 2 batches\nnames: private_module\nnames: ap", 2, 1),
+        ):
+            self.log.write_bytes(START + ATTEMPT + partial)
+            for code, status in ((None, "incomplete"), (255, "failed")):
+                with self.subTest(partial=partial, code=code):
+                    result = inspect_build(self.log, self.root / "absent", code, stage1_restarts=1)
+                    self.assertEqual(result, {
+                        "schema": 2, "status": status, "driver_exit": code, "stage": 1,
+                        "stage1_restarts": 1, "syntax_batches": syntax, "named_crates": names,
+                        "mir_batches": None, "matched_files": None, "compiler_sha256": None,
+                    })
+            with self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, 0, stage1_restarts=1)
+
+    def test_restart_must_match_every_completed_plan(self):
+        for changed in (
+            ATTEMPT.replace(b"syntax: 2", b"syntax: 3"),
+            ATTEMPT.replace(b"MIR: 12", b"MIR: 13"),
+            ATTEMPT.replace(b"names: app\n", b""),
+            ATTEMPT.replace(b"private_module", b"different_module"),
+            ATTEMPT.replace(b"private_module\nnames: app", b"app\nnames: private_module"),
+        ):
+            # A matching last plan must not hide a different intermediate one.
+            self.log.write_bytes(START + ATTEMPT + changed + ATTEMPT + FINISH + EQUAL + SUM)
+            for code in (None, 1, 0):
+                with self.subTest(changed=changed, code=code), self.assertRaises(ValueError):
+                    inspect_build(self.log, self.build, code, stage1_restarts=2)
+
+    def test_restart_requires_ordered_workload_markers(self):
+        syntax = b"syntax: 2 batches\n"
+        names = b"names: private_module\nnames: app\n"
+        mir = b"MIR: 12 batches\n"
+        single = b"Stage 1\n" + syntax + b"names: app\n" + mir
+        self.log.write_bytes(START + single * 2 + FINISH + EQUAL + SUM)
+        self.assertEqual(inspect_build(self.log, self.build, 0, stage1_restarts=1)["named_crates"], 1)
+        for plan in (
+            names + mir, syntax + mir, syntax + names, names + syntax + mir,
+            syntax * 2 + names + mir, syntax + names + mir * 2, syntax + names + mir + names,
+            b"syntax: 0 batches\n" + names + mir, syntax + names + b"MIR: 0 batches\n",
+            syntax + b"names: \n" + mir, syntax + names + b"MIR: unknown batches\n" + mir,
+        ):
+            self.log.write_bytes(START + (b"Stage 1\n" + plan) * 2 + FINISH + EQUAL + SUM)
+            with self.subTest(plan=plan), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, 0, stage1_restarts=1)
+
+    def test_restart_boundaries_and_trailer(self):
+        partial = ATTEMPT.split(b"MIR:")[0]
+        resumed = START + ATTEMPT * 2
+        for data in (
+            START + partial + ATTEMPT + FINISH,
+            START + ATTEMPT + partial + FINISH,
+            START + ATTEMPT + b"Stage 2\n" + ATTEMPT + FINISH.removeprefix(b"Stage 2\n"),
+            resumed + b"Stage 0\n" + FINISH, resumed + b"Stage 2\n" + FINISH,
+            resumed + b"Stage 01\n" + FINISH, resumed + FINISH + ATTEMPT,
+        ):
+            self.log.write_bytes(data + EQUAL + SUM)
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, stage1_restarts=1)
+        for trailer in (b"", EQUAL, EQUAL + SUM[:-1], EQUAL + b"0" * 64 + b"  build/rattle\n"):
+            self.log.write_bytes(resumed + FINISH + trailer)
+            with self.subTest(trailer=trailer), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, 0, stage1_restarts=1)
+
+    def invoke(self, *args):
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "app.bootstrap_evidence", self.log, self.build, *args],
+            cwd=Path(__file__).resolve().parents[1], capture_output=True, timeout=15,
+        )
+        for private in (b"private_module", b"different_module", b"core.interface", b"driver.log"):
+            self.assertNotIn(private, result.stdout + result.stderr)
+        return result
+
+    def test_restart_cli_and_artifact_gates(self):
+        resumed = START + ATTEMPT * 2 + FINISH + EQUAL + SUM
+        self.log.write_bytes(resumed)
+        option = "--stage1-restarts"
+        for args, code, status in (
+            ((), 2, "incomplete"), (("--exit-code=255",), 1, "failed"),
+            (("--exit-code=0",), 0, "resumed_equal"),
+        ):
+            with self.subTest(args=args):
+                result = self.invoke(option, "1", *args)
+                self.assertEqual(result.returncode, code)
+                record = json.loads(result.stdout)
+                self.assertEqual(record["status"], status)
+                self.assertEqual(record["stage1_restarts"], 1)
+                self.assertEqual(record["compiler_sha256"], DIGEST if code == 0 else None)
+                self.assertEqual(record["matched_files"], 2 if code == 0 else None)
+        for args in (
+            (), (option, "0"), (option, "-1"), (option, "2"), (option,),
+            (option, "1", "--exit-code=0"), ("--stage1=1",),
+            (option, "1", option + "=1"), (option + "=2", option, "1"),
+        ):
+            with self.subTest(args=args):
+                result = self.invoke("--exit-code=0", *args)
+                self.assertEqual(result.returncode, 2)
+                self.assertNotIn(b"equal", result.stdout)
+
+        def invalid():
+            result = self.invoke(option + "=1", "--exit-code=0")
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(json.loads(result.stdout)["status"], "invalid")
+            self.assertNotIn(DIGEST.encode(), result.stdout + result.stderr)
+
+        self.log.write_bytes(resumed.replace(b"private_module", b"different_module", 1))
+        invalid()
+        self.log.write_bytes(resumed)
+        artifact = self.build / "stage5/core.interface"
+        artifact.write_bytes(b"other")
+        invalid()
+        artifact.unlink()
+        invalid()
+
+    def test_cli_is_read_only_and_omits_private_text(self):
         for args, code, status in (
             ((), 2, "incomplete"), (("--exit-code", "0"), 0, "equal"),
             (("--exit-code", "1"), 1, "failed"),
         ):
-            result = invoke(*args)
+            result = self.invoke(*args)
             self.assertEqual(result.returncode, code)
             self.assertEqual(json.loads(result.stdout)["status"], status)
             self.assertNotIn(b"private_module", result.stdout + result.stderr)
@@ -118,11 +258,11 @@ class EvidenceTests(unittest.TestCase):
             ("--exit=0",),
         ):
             with self.subTest(args=args):
-                result = invoke(*args)
+                result = self.invoke(*args)
                 self.assertEqual(result.returncode, 2)
                 self.assertNotIn(b"equal", result.stdout)
         (self.build / "stage5/core.interface").write_bytes(b"other")
-        result = invoke("--exit-code", "0")
+        result = self.invoke("--exit-code", "0")
         self.assertEqual(result.returncode, 2)
         self.assertEqual(json.loads(result.stdout)["status"], "invalid")
         self.assertNotIn(b"core.interface", result.stdout + result.stderr)

@@ -126,6 +126,20 @@ During the build omit `--exit-code` to read the last complete stage marker and r
 
 The reader accepts one trusted driver log with lines up to 1 MiB. It ignores unrelated diagnostics. A nonzero driver status produces failed and exit 1 for a readable, consistent log. A zero status requires the six ordered stage markers, the final equality message and the installed binary's digest. The tool compares stages 4 and 5 recursively, including empty directories, then checks the installed compiler. It never runs the binaries. Only matching artifacts and a matching log yield equal and exit 0. Invalid evidence yields exit 2. Use stable, trusted local paths and no links in the compared trees. The result does not identify the source revision, validate the log's provenance or certify any theorem.
 
+#### Inspecting a resumed Stage 1 log
+
+The default reader rejects repeated stage markers. For a trusted append-only log of the same source build interrupted after MIR planning, count the extra `Stage 1` markers. For example, after two restarts use
+
+```sh
+python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 2
+```
+
+This reads evidence only. It does not resume the driver. Running bootstrap.sh again removes previous stage directories. Keep the original logs and verify the inputs and workspace separately.
+
+The count must be positive and exact. Only Stage 1 can repeat. Each completed attempt must report the same positive syntax batch count, the same nonempty sequence of crate names and the same positive MIR batch count. The last attempt may still be running. Schema 2 reports the restart count and the latest workload counters. Crate names stay private.
+
+Pass `--exit-code` only with the actual final continuation status. The same ordered stages, trailer, installed compiler and recursive comparisons still apply. Success reports `resumed_equal`, distinct from an uninterrupted `equal` record. Matching workload markers cannot certify unchanged source bytes, cached evaluations, driver provenance or proof validity.
+
 ### Planning MIR batches in smaller groups
 
 The batch test exercises both stage 0 paths with a stand-in evaluator through generation of the lookup tree. A small SOURCE_BYTES budget can put zero at the head of the planner's list. Both paths use zero only once, as the first start, and reject missing or non-increasing endpoints.

@@ -163,3 +163,7 @@ The reference build now reports worker selection and completed translations, inc
 ## F46 · 2026-12-27 UTC
 
 [MIR resume validation](../audits/F46.md) now compares completed modules to the rendered raw results before dispatch. Both planners rejected all six new corruption cases.
+
+## F47 · 2026-12-27 UTC
+
+[Resumed bootstrap evidence](../audits/F47.md) uses explicit restart counts and a separate success status. Default duplicate-stage rejection remains intact. The real F14 log is incomplete.
