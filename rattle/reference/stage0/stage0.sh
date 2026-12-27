@@ -21,6 +21,7 @@ shift
 
 here=$(dirname "$(realpath "$0")") manifest=$(realpath "$1") output=$(realpath "$2")
 source "$here/group-ends.sh"
+check_mir_group "$here"
 source "$here/../../bootstrap/assembly-limits.sh"
 rm -f "$output"
 for list in ${SKIPPED:-} ${UNCOMPILED:-}; do [ -f "$list" ] || { echo "error: there is no file $list" >&2; exit 2; }; done
@@ -64,8 +65,17 @@ with_strings() {
 # step NAME TYPE [MODULE...]: evaluates a term once, for later steps to use.
 step() {
   evaluate "$@"
-  [ -e "src/$1.antt" ] || sed 's/ {s = [^{}]*}//g' "$1" |
-    if [[ $2 =~ ^(Parsed|Part|Named)$ ]]; then with_strings; else cat; fi | define "$1" "$2"
+  if [[ -e src/$1.antt ]]; then return 0; fi
+  if [[ $2 = Translated ]]; then
+    # A failed producer can still feed a prefix to define. Finish stripping
+    # locations before publishing a module that the next retry would reuse.
+    sed 's/ {s = [^{}]*}//g' "$1" > "$1.stripped"
+    define "$1" "$2" < "$1.stripped"
+    rm -f "$1.stripped"
+  else
+    sed 's/ {s = [^{}]*}//g' "$1" |
+      if [[ $2 =~ ^(Parsed|Part|Named)$ ]]; then with_strings; else cat; fi | define "$1" "$2"
+  fi
 }
 
 bytes() {
@@ -211,7 +221,13 @@ done < "$manifest"
 plan_translations
 # Keep progress on fd 3 separate from each's retry list. Only announce
 # completion after the entire pipeline succeeds, including the last retry.
-progress=$(printf '%s\n' "${translations[@]}" | each translate 3>&1 >&2 | report_mir)
+if [[ ${RATTLE_BOOTSTRAP_MIR_GROUP-1} == 1 ]]; then
+  progress=$(printf '%s\n' "${translations[@]}" | each translate 3>&1 >&2 | report_mir)
+else
+  source "$here/translate-groups.sh"
+  export translated=$here/translated.py
+  progress=$(translation_groups "$RATTLE_BOOTSTRAP_MIR_GROUP" | each translate_group 3>&1 >&2 | report_mir)
+fi
 read -r completed last elapsed <<< "$progress"
 if ((completed != ${#translations[@]})); then
   echo "error: incomplete MIR translation progress" >&2

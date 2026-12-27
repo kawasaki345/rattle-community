@@ -243,3 +243,7 @@ The [serial groups](../audits/F61.md) trial reproduced 418 piece results and the
 ## F69 · 2026-12-27 UTC
 
 [Proof terms](../audits/F69.md) passed the full Bazel target on the retained F12 compiler and its inputs with one thread per proof action. The theorem and typing actions ran in the sandbox. The theorem matched the prior direct replay. No cgroup OOM event was recorded. The compiler verdict remains separate.
+
+## F87 and F88 · 2026-12-27 UTC
+
+[Grouped MIR translations](../audits/F87.md) preserved the native prints in four pilot groups and the 8,037 files in a separate recorded replay. Grouping raised the observed peak per process. The default remains one range. WSL passed 136 host and 48 integration tests with pending diagnostics. Windows ran the same suites with 11 and one skipped respectively.

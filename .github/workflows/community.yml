@@ -23,6 +23,7 @@ jobs:
       - run: python -B tests/bootstrap_piece_replay.py -v
       - run: python -B tests/bootstrap_survey.py -v
       - run: bash tests/bootstrap_cuts.sh
+      - run: python -B tests/bootstrap_mir_groups.py -v
       - run: bash tests/bootstrap_evaluate.sh
       - run: bash tests/bootstrap_sources.sh
       - run: bash tests/bootstrap_names.sh

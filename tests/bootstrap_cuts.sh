@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Exercise the MIR boundary reader and its consumers without building AnTT.
 set -euo pipefail
+unset RATTLE_BOOTSTRAP_MIR_GROUP
 export LC_ALL=C
 root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
 work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")

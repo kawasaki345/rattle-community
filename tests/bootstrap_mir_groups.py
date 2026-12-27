@@ -1,0 +1,188 @@
+"""Exercise Stage 0 MIR scheduling with a stand-in for AnTT on Linux."""
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+
+RATTLE = Path(__file__).resolve().parents[1] / "rattle"
+RECORD = "record {failures = []; skipped = []; definitions = []}"
+ANTT = r"""#!/bin/bash
+set -eu
+if [[ $1 = check ]]; then exit 0; fi
+[[ $1 = nf && ${!#} = value ]]
+module=${@: -2:1}
+name=${module#src/Step}
+name=${name%.antt}
+case $name in
+  Crate_core) echo 'record {failures = []; count = 0;}' ;;
+  Crate_app) echo 'record {failures = []; count = 5;}' ;;
+  Ends|GroupEnds0) echo "$CUTS" ;;
+  Main) echo 1 ;;
+  Mir*|Together*)
+    echo "$name ${room:-serial}" >> trace
+    if [[ $name = Mir* ]]; then echo "$RECORD"; exit 0; fi
+    tail -n 1 "$module" >> "$name.terms"
+    n=$(grep -o 'translate_batch Seen_' "$module" | wc -l)
+    for ((i=0; i<n; i++)); do
+      if [[ $MODE = failure && $i = 1 ]]; then
+        printf 'record {failures = (1 ∷ []); skipped = []; definitions = []} ∷ '
+      elif [[ $MODE = missing && $i = 1 ]]; then
+        printf 'record {failures = []; skipped =  ∷ []; definitions = []} ∷ '
+      else
+        printf '%s ∷ ' "$RECORD"
+      fi
+    done
+    if [[ $MODE = truncated ]]; then exit 0; fi
+    echo '[]'
+    if [[ $MODE = failed || ( $MODE = retry && -n ${room:-} ) ]]; then exit 17; fi ;;
+  *) echo '[]' ;;
+esac
+"""
+
+
+class MirGroups(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = root = Path(tmp.name)
+        for folder in ("reference", "bootstrap"):
+            mounts = root / folder / "mounts"
+            mounts.mkdir(parents=True)
+            (mounts / "generate.sh").symlink_to("/bin/true")
+        stage = root / "reference/stage0"
+        stage.mkdir()
+        for pattern in ("*.sh", "*.py", "imports"):
+            for path in (RATTLE / "reference/stage0").glob(pattern):
+                shutil.copy(path, stage)
+        for name in ("modules.sh", "assembly-limits.sh"):
+            shutil.copy(RATTLE / "bootstrap" / name, root / "bootstrap")
+        (root / "reference/antt-project.json").touch()
+        for crate in ("core", "app"):
+            (root / crate).mkdir()
+            (root / crate / "lib.rt").touch()
+        for name, text in (("antt", ANTT), ("bootstrap/assemble.sh", "#!/bin/bash\nexit 42\n")):
+            path = root / name
+            path.write_text(text, encoding="utf-8")
+            path.chmod(0o755)
+
+    def drive(self, name, width, *, split=0, count=8, jobs=1, mode="normal"):
+        self.work = work = self.root / name
+        work.mkdir(exist_ok=True)
+        (work / "trace").write_text("")
+        crates = "core core/lib.rt\n" + ("app app/lib.rt core\n" if count > 5 else "")
+        (self.root / "crates").write_text(crates)
+        # Nonuniform ranges keep a cut ID distinct from its ordinal.
+        cuts = list(range(count + 1)) if count <= 5 else [0, 1, 2, 3, 4, 5, 8, 11, 15]
+        self.ranges = list(zip(cuts, cuts[1:]))
+        env = dict(PATH=os.environ["PATH"], ANTT=str(self.root / "antt"), WORK=str(work),
+                   JOBS=str(jobs), RATTLE_BOOTSTRAP_SPLIT_MIR=str(split), MODE=mode,
+                   CUTS=" ∷ ".join(map(str, cuts)) + " ∷ []", RECORD=RECORD)
+        if (self.root / "sed").is_file():
+            env["PATH"] = f"{self.root}:{env['PATH']}"
+        if width is not None:
+            env["RATTLE_BOOTSTRAP_MIR_GROUP"] = str(width)
+        result = subprocess.run(
+            ["bash", "reference/stage0/stage0.sh", "--unproved", "crates", "program"],
+            cwd=self.root, env=env, capture_output=True, text=True, timeout=20,
+        )
+        self.calls = (work / "trace").read_text().splitlines()
+        progress = re.findall(r"^MIR progress: (\d+/\d+) ", result.stderr, re.MULTILINE)
+        self.assertFalse((self.root / "program").exists())
+        if mode in ("failed", "truncated", "failure", "missing"):
+            self.assertGreater(result.returncode, 0)
+            self.assertNotEqual(result.returncode, 42)
+            self.assertEqual(progress, [])
+            self.assertFalse(list(work.glob("Mir[0-9]*")))
+            self.assertFalse(list((work / "src").glob("Mir*.antt")))
+            return
+        # The substitute assembler is the only command that exits 42.
+        self.assertEqual(result.returncode, 42, result.stderr)
+        self.assertEqual(progress, [f"1/{count}", f"{count}/{count}"])
+        self.assertEqual((work / "GroupEnds0").exists(), bool(split))
+        for i, end in self.ranges:
+            crate = "core" if i < 5 else "app"
+            term = f"translate_batch Seen_{crate} {i} {end}"
+            self.assertEqual((work / f"Mir{i}").read_bytes(), (RECORD + "\n").encode())
+            for prefix, value in (("StepMir", term), ("Mir", RECORD)):
+                module = work / f"src/{prefix}{i}.antt"
+                self.assertEqual(module.read_text().splitlines()[-1], f"value = {value}")
+
+    def assert_group(self, start, stop, crate="core", attempts=1):
+        terms = [f"translate_batch Seen_{crate} {i} {end}" for i, end in self.ranges[start:stop]]
+        expected = "value = " + " ∷ ".join(terms + ["[]"])
+        path = self.work / f"Together{start}.terms"
+        self.assertEqual(path.read_text().splitlines(), [expected] * attempts)
+
+    def test_planners_and_crate_boundaries(self):
+        for width, split in ((None, 0), (1, 1), (2, 0), (4, 1)):
+            with self.subTest(width=width, split=split):
+                self.drive(f"run{width}", width, split=split)
+                if width in (None, 1):
+                    names = [f"Mir{i}" for i, _ in self.ranges]
+                elif width == 2:
+                    names = ["Together0", "Together2", "Mir4", "Together5", "Mir11"]
+                else:
+                    names = ["Together0", "Mir4", "Together5"]
+                self.assertEqual(self.calls, [name + " serial" for name in names])
+                if width in (2, 4):
+                    self.assert_group(0, width)
+                    self.assert_group(5, min(8, 5 + width), "app")
+                    if width == 2:
+                        self.assert_group(2, 4)
+
+    def test_preserve_cached_middle_and_resume(self):
+        self.drive("resume", 1, count=5)
+        for i in (0, 1, 3, 4):
+            (self.work / f"Mir{i}").unlink()
+            (self.work / f"src/Mir{i}.antt").unlink()
+        # The middle raw result can supply its missing module without an nf call.
+        (self.work / "src/Mir2.antt").unlink()
+        self.drive("resume", 4, count=5)
+        self.assertEqual(self.calls, ["Together0 serial", "Together3 serial"])
+        self.assert_group(0, 2)
+        self.assert_group(3, 5)
+        self.drive("resume", 2, count=5)
+        self.assertEqual(self.calls, [])
+
+    def test_invalid_group_never_publishes_a_member(self):
+        for mode in ("failed", "truncated", "failure", "missing"):
+            with self.subTest(mode=mode):
+                self.drive(mode, 2, count=2, mode=mode)
+                self.assertEqual(self.calls, ["Together0 serial"])
+
+    def test_retry_after_failed_module_render(self):
+        self.drive("clean", 2, count=2)
+        clean = self.work
+        sed = self.root / "sed"
+        sed.write_text(r"""#!/bin/bash
+set -eu
+if [[ $1 = 's/ {s = [^{}]*}//g' && $2 = Mir1 ]]; then
+    echo "${room:-serial}" >> strips
+    if [[ ! -e injected ]]; then
+        touch injected
+        echo bogus
+        exit 17
+    fi
+fi
+exec /usr/bin/sed "$@"
+""")
+        sed.chmod(0o755)
+        self.drive("strip", 2, count=2, jobs=2)
+        self.assertEqual(self.calls, ["Together0 4GiB"])
+        self.assertEqual((self.work / "strips").read_text().splitlines(), ["4GiB", "serial"])
+        for i in (0, 1):
+            for name in (f"Mir{i}", f"src/StepMir{i}.antt", f"src/Mir{i}.antt"):
+                self.assertEqual((self.work / name).read_bytes(), (clean / name).read_bytes())
+
+    def test_retry_whole_group(self):
+        self.drive("retry", 2, count=2, jobs=2, mode="retry")
+        self.assertEqual(self.calls, ["Together0 4GiB", "Together0 serial"])
+        self.assert_group(0, 2, attempts=2)
+
+
+if __name__ == "__main__":
+    unittest.main()

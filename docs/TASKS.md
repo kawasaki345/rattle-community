@@ -751,3 +751,13 @@ F86-L · lead owns rattle/bootstrap/steps.sh, app/bootstrap_resources.py and doc
 ## F87 · Measure the cost of repeated reference MIR imports
 
 F87-L · lead owns a local replay on retained F14 translations. Compare normalizing consecutive ranges separately and in one AnTT call with the same Seen module. Include skipped entries and large outputs. Preserve the original results and cache, count processes and record time and peak RSS. F87-B · bench assesses comparison methods and sample selection read-only. F87-H · host checks existing SOURCE_BYTES behavior, import and cache restrictions read-only. No production changes, no concurrent high-memory replay and no claim about the full source build from a pilot.
+
+## F88 · Optional groups of reference MIR translations
+
+F88-L · lead owns rattle/reference/stage0/{group-ends.sh,stage0.sh,translate-groups.sh,translated.py}, rattle/bootstrap.sh, docs/REGRESSION_TESTS.md and CI wiring. The F87 four-range pilot motivates a bounded opt-in schedule retaining the original cuts and per-range WORK files. RATTLE_BOOTSTRAP_MIR_GROUP is unset or 1 for the unchanged path, 2 or 4 for groups. Use one Seen module, keep cached work and short tails separate as needed, reject malformed or failed results before caching any member and retain per-range progress and reference retries. Use Python 3.10+ only for the grouped option. Keep individual process, theorem and compiler settings unchanged.
+
+F88-X · exchange owns tests/bootstrap_mir_groups.py for Linux stage0 stand-in runs including both planners, ranges, retries, progress, cache reuse, failure and cross-crate boundaries. F88-M · metrics owns tests/test_translated.py for parser controls. F88-H · host owns tests/bootstrap_jobs.py for preflight before cleanup. F88-B · bench examines scheduling and cache invariants read-only. Lead compares with retained F14 raw results, generated modules and actual AnTT output. Requires separate risk and acceptance review. No default switch.
+
+F88 review follow-up · lead takes over tests/test_translated.py and tests/bootstrap_mir_groups.py after the fixture authors finished. Add missing list element controls and isolate tests/bootstrap_{cuts,sources,names,omissions}.sh from an inherited grouping option. Keep checks on the default path and a valid grouped run.
+
+F88 graph isolation · lead owns tests/bootstrap_graph.py. The broader inherited-option check also reached a graph-only fixture without stage0 files. Run the two bootstrap driver calls in that fixture with PATH only.

@@ -29,6 +29,7 @@ python3 -B tests/bootstrap_jobs.py -v
 python3 -B antt/tools/par-tests/par_tests.py --cases
 python3 -B tests/bootstrap_recheck.py -v
 bash tests/bootstrap_cuts.sh
+python3 -B tests/bootstrap_mir_groups.py
 bash tests/bootstrap_replay.sh
 ```
 
@@ -81,6 +82,37 @@ different limits. Direct calls to `stage0.sh` bypass automatic selection.
 With no readable finite limit the helper prints nothing. Missing Python, an absent helper or a failed probe leaves the original CPU and memory estimate in effect. This adjustment does not control Cargo jobs, later compiler stages or AnTT proof limits.
 
 The MIR translation log reports the first completed batch, every hundredth and the final total. For example, `MIR progress: 1000/2679 mir 9s` means 1,000 distinct calls returned successfully in that dispatch, including cached results. The last one to report belonged to the mir crate. The seconds count starts at dispatch and can include scheduling delays. Parallel results can arrive out of order. Retries count only once. The final line requires a successful pipeline. Assembly and subsequent stages still have to run.
+
+### Grouping consecutive MIR translations
+
+The experimental `RATTLE_BOOTSTRAP_MIR_GROUP` accepts 1 (default), 2 or 4.
+For example, in a disposable Linux checkout with room for the larger
+processes, run from rattle
+
+```sh
+RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_SPLIT_MIR=1 RATTLE_BOOTSTRAP_MIR_GROUP=2 ./bootstrap.sh
+```
+
+Widths 2 and 4 require Python 3.10+ on PATH as python3. They apply to
+the reference front end, independently of the MIR planner. A supplied
+compiler bypasses translation. Direct stage0.sh calls also accept this
+option. One AnTT process evaluates up to that many original ranges as
+a list. All use the same Seen module. A cached result ends the current
+group. A lone range uses the ordinary call.
+
+This can reduce repeated imports and **increase peak memory per process**.
+The group shares one normalization budget. The initial parallel process
+budget, retry policy and final serial retry still apply. The progress
+counter measures original ranges. The optional reader checks each record
+for empty failures and preserves skipped items. It assumes trusted AnTT
+output in the current single-line format. It does not check semantics.
+The original StepMir, raw Mir and generated module files remain the
+units of reuse. Follow the same cache restrictions on any restart.
+
+Use `python3 -B tests/bootstrap_mir_groups.py` for scheduling and retry
+tests with a substitute and `python3 -B -m unittest discover -s tests -p test_translated.py`
+for the reader. The [native sample](../audits/F87.md) does not establish
+full bootstrap equality for this option.
 
 ### Choosing a Stage 1 AnTT process limit
 

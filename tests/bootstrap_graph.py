@@ -1,5 +1,6 @@
 """Exercise the real bootstrap scripts in a disposable Linux workspace."""
 import hashlib
+import os
 import shutil
 import subprocess
 import tempfile
@@ -49,6 +50,7 @@ class BootstrapTests(unittest.TestCase):
             marker.parent.mkdir(parents=True, exist_ok=True)
             marker.write_text("old")
         run = subprocess.run(["bash", "bootstrap.sh", *args], cwd=self.root,
+                             env={"PATH": os.environ["PATH"]},
                              capture_output=True, text=True, timeout=15)
         self.assertNotEqual(run.returncode, 0)
         self.assertIn(diagnostic, run.stderr)
@@ -291,6 +293,7 @@ dependencies() {
                 with self.subTest(kind=kind, args=args):
                     self.write("build/rattle", "old")
                     run = subprocess.run(["bash", "bootstrap.sh", *args], cwd=self.root,
+                                         env={"PATH": os.environ["PATH"]},
                                          capture_output=True, text=True, timeout=15)
                     self.assertEqual(run.returncode, 17, run.stderr)
                     self.assertIn("Stage 0", run.stdout)

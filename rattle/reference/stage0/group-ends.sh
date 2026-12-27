@@ -5,6 +5,21 @@ case ${RATTLE_BOOTSTRAP_SPLIT_MIR-0} in
   *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_MIR must be 0 or 1' >&2; return 2 ;;
 esac
 
+check_mir_group() {
+  case ${RATTLE_BOOTSTRAP_MIR_GROUP-1} in
+    1) return 0 ;;
+    2|4)
+      if [[ -f $1/translate-groups.sh && -s $1/translate-groups.sh && -r $1/translate-groups.sh &&
+            -f $1/translated.py && -s $1/translated.py && -r $1/translated.py ]] &&
+         python3 -I -B -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+        return 0
+      fi
+      echo 'error: RATTLE_BOOTSTRAP_MIR_GROUP needs both grouping helpers and Python 3.10+' >&2 ;;
+    *) echo 'error: RATTLE_BOOTSTRAP_MIR_GROUP must be 1, 2, 4 or unset' >&2 ;;
+  esac
+  return 2
+}
+
 # Both planners can emit 0 when the first item fills the budget. The
 # translator caches by start id, so [0,0) would collide with the first job.
 # Consume one optional leading zero and require increasing positive ends.

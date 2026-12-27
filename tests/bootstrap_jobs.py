@@ -44,6 +44,7 @@ class BootstrapJobs(unittest.TestCase):
                         self.root / "bootstrap/image/memory.rs")
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
+                    "RATTLE_BOOTSTRAP_MIR_GROUP",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
                     "RATTLE_BOOTSTRAP_TRIM_IMAGE", "RATTLE_BOOTSTRAP_PIECE_GROUP",
                     "RATTLE_BOOTSTRAP_SURVEY_BATCH", "MALLOC_CONF", "room", "JOB_MEMORY", "BATCH", "BATCH_BYTES"):
@@ -163,6 +164,72 @@ exit 42
                 self.assertEqual(result.returncode, 42, result.stderr)
                 self.assertEqual((self.root / "Layout").read_text(),
                                  f"-v batch={batch or 300} -v bytes={size or 300000}\n")
+
+    def test_mir_group_before_cleanup(self):
+        key = "RATTLE_BOOTSTRAP_MIR_GROUP"
+        marker = self.root / "build/stage1/old"
+        marker.parent.mkdir(parents=True)
+        output = self.root / "build/rattle"
+        (self.root / "crates").touch()
+        (self.root / "cache").mkdir()
+        # Stop at the first build action even if the preflight disappears.
+        with (self.root / "bootstrap/steps.sh").open("a") as steps:
+            steps.write("\ncrates() { :; }\nbuild_antt() { return 17; }\n")
+        with (self.root / "bootstrap/modules.sh").open("a") as modules:
+            modules.write("\nexit 17\n")
+        for tree in ("reference", "bootstrap"):
+            generate = self.root / tree / "mounts/generate.sh"
+            generate.parent.mkdir()
+            generate.write_text("#!/bin/bash\nexit 17\n")
+            generate.chmod(0o755)
+
+        # Run the actual version predicate on either side of the minimum.
+        python = self.root / "python3"
+        python.write_text("""#!/bin/bash
+[[ $1 == -I && $2 == -B && $3 == -c ]] || exit 17
+exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
+""")
+        python.chmod(0o755)
+        env = {**self.env, "REAL_PYTHON": shutil.which("python3"), "PATH": f"{self.root}:{self.env['PATH']}",
+               "SKIPPED": "", "UNCOMPILED": "", "ANTT_CORE": "/bin/false", "MIR": ""}
+        entries = (["bootstrap.sh"], ["reference/stage0/stage0.sh", "--unproved", "crates", output])
+
+        def check(args, value, expected, minor=10, **settings):
+            with self.subTest(entry=args[0], value=value, minor=minor, settings=settings):
+                marker.write_text("stage")
+                output.write_text("installed")
+                if value is not None:
+                    settings[key] = value
+                result = subprocess.run(["bash", *args], cwd=self.root, env={**env, "MINOR": str(minor), **settings},
+                                        capture_output=True, text=True, timeout=5)
+                self.assertEqual(result.returncode, expected, result.stderr)
+                if expected == 2:
+                    self.assertIn(key, result.stderr)
+                    self.assertEqual(marker.read_text(), "stage")
+                    self.assertEqual(output.read_text(), "installed")
+
+        for args, value in product(entries, (None, "1")):
+            check(args, value, 17, minor=9)
+        # A supplied compiler and paths starting after translation ignore this setting.
+        for args in (["bootstrap.sh", output], ["bootstrap/assemble.sh", output],
+                     ["bootstrap/recheck/recheck.sh", "probe", output, "cache"]):
+            check(args, "3", 17, RATTLE_BOOTSTRAP_SPLIT_MIR="1")
+
+        helpers = [self.root / "reference/stage0" / name for name in ("translated.py", "translate-groups.sh")]
+        for helper in helpers:
+            helper.write_text("# present\n")
+        for args, value in product(entries, ("", "0", "3", "5", "-2", "+2", "02", " 2", "2 ", "2\n", "2+2")):
+            check(args, value, 2)
+        for args, value in product(entries, ("2", "4")):
+            check(args, value, 17)
+            check(args, value, 2, minor=9)
+            for helper in helpers:
+                with self.subTest(helper=helper.name):
+                    helper.unlink()
+                    check(args, value, 2)
+                    helper.touch()
+                    check(args, value, 2)
+                    helper.write_text("# present\n")
 
     def test_split_option_before_cleanup(self):
         marker = self.root / "build/rattle"

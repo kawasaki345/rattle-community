@@ -282,3 +282,7 @@ Base 61479c0ea, upstream 3237c1496. Both F84 workflows passed. Run `python3 -B t
 ## F69 handoff · 2026-12-27 UTC
 
 Base 222b5e6aa, upstream 3237c1496. Both preceding workflows passed. Reproduce with the exact inputs and [Bazel commands](../audits/F69.md#inputs-and-commands), including `--define rattle_proof_threads=1` and `--jobs=1`. The result covers the tested target. Continue the independent reference MIR pilot, then the fresh image and downstream proof controls. Proof exchange is unchanged.
+
+## F87 and F88 handoff · 2026-12-27 UTC
+
+Base 3ccf0e81b, upstream 3237c1496. Both preceding workflows passed. Run `python3 -B tests/bootstrap_mir_groups.py` and the [reader and scheduling checks](../audits/F87.md#scheduler-and-reader). Keep the queued source control on its pinned inputs without MIR grouping. Compare new groups separately using clean work directories and matched caches. Finish the image reproduction and downstream compiler checks. Proof exchange is unchanged.
