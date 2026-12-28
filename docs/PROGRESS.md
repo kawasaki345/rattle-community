@@ -395,3 +395,7 @@ Added opt-in process swap sampling and same-scan RSS plus swap maxima. Six regre
 ## F149 and F152 · 2026-12-28 UTC
 
 In automatic mode the Stage 0 driver now retries a whole-module check refused by AnTT's process memory monitor with checked projections. At 2,944 MiB the original core finish normalized successfully but its check failed. The revised retry split the finish, checked both halves and the join, reproduced core and os byte for byte and rechecked on restart. See [the cache comparison](../audits/F149.md) and [the recovery run](../audits/F152.md).
+
+## F89 · 2026-12-28 UTC
+
+The one-worker Linux Bazel whole_file verdict test passed and the names.proved build completed with its declared antt axiom. Both verdict actions executed with the queried arguments and produced byte-identical published files. The full compiler verdict was queried only. See [F89](../audits/F89.md) for inputs, memory observations and limits.

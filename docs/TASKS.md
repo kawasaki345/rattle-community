@@ -1053,3 +1053,15 @@ F151-L · lead owns app/bootstrap_proc.py, app/bootstrap_watch.py, CLI integrati
 ## F152 · Recover when the generated module exceeds the checker budget
 
 F152-L · lead owns an isolated reproduction of a successful whole normalization followed by a process-memory refusal while checking its rendered Named module. Check core at an intermediate budget, compare outputs, keep every mandatory check and distinguish a genuine refusal from other failures. Evaluate recovery and restart before changing automatic naming. F152-N · native reviews restart and validation boundaries read only. F152-H · host designs a private regression in work/native/check152.sh based on tests/bootstrap_auto_names.sh. F152-M · metrics inspects the constraints on transferring this result to later dependencies read only. Do not alter pending limit trials or relax proof settings.
+
+## F153 · Preserve raw-name diagnostics across input pieces
+
+F153-L · lead owns an isolated correction to the F145 diagnostic candidate and new native comparisons. The pinned dialect/raw_names.rs fixture reports an incorrect heading on r#ghost. Reproduce this without changing the expected text, test both file types and preserve genuine token gaps. Rerun the full error inventory before proof actions. F153-D · diagnostics examines how the dialect token stream represents this case and reviews possible fixes read only. F153-N · native reviews the lexer API, grammar and proof boundaries read only. Keep the first trial and the original regression unchanged.
+
+## F154 · Check the import round API with small AnTT examples
+
+F154-L · lead owns the isolated reference test runner, real AnTT executions and integration. F154-N · native owns a candidate AnTT fixture in work/native/round154.antt. Exercise empty and multi-step imports, fuel, a mismatched number of entries and a request past the last round where feasible. F154-D · diagnostics reviews the failure propagation and the distinction between replaying a trusted result and validating arbitrary bindings. Keep all trial source changes outside the public tree until the comparison is checked. Do not change the grammar, proof obligations or checker options.
+
+## F155 · Combine checked recovery and import rounds at 2,944 MiB
+
+F155-L · lead owns the private, bounded seven-crate replay using the integrated naming scripts, compared syntax and Part inputs and an initially empty decision directory. Verify whether automatic splitting after normalization and after a whole module check occur in the same run. Retain raw outputs, ordered checker records, original process refusal messages and the source registry. Check restart, the full range plan, two MIR translations and reconstructed results against earlier runs. No new default or full bootstrap claim.

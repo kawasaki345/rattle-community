@@ -434,3 +434,7 @@ Use `python3 -B -m app.bootstrap_watch --pid "$(cat build.pid)" --samples 30 --i
 ## F149 and F152 handoff · 2026-12-28 UTC
 
 Run `bash tests/bootstrap_auto_names.sh` for the fresh, saved and interrupted cases. WSL passed the naming, planning and worker regressions and 160 host plus 49 integration tests. Windows skipped 24 and 1 respectively. The default remains unchanged. This result covers a core finish and a dependent step. Keep new work separate from earlier runs and use `bash tests/bootstrap_quarters.sh` before testing the lower budget on additional crates. The full lower-budget bootstrap remains open. Proof Lab remains independent.
+
+## F89 handoff · 2026-12-28 UTC
+
+Use the pinned F80 inputs and [Bazel commands](../audits/F89.md#reproduction). Run the whole_file verdict test before building names.proved. Neither verdict runs the program. The compiler query reserves 21,500 MB, above the current container's 12 GiB. Keep the reservation and assumptions intact. Continue the lower-memory frontend work with `bash tests/bootstrap_auto_names.sh` and compare the integrated import rounds independently. Proof Lab remains separate.
