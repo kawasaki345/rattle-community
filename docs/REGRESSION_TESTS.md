@@ -130,11 +130,12 @@ checkout under rattle/ with the prerequisites above, run
 RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_ANTT_MIB=3072 RATTLE_BOOTSTRAP_SPLIT_NAMES=auto RATTLE_BOOTSTRAP_SPLIT_MIR=1 ./bootstrap.sh
 ```
 
-The import and finish make independent decisions. Only a normalization
-exiting 3 with the AnTT process memory diagnostic selects the mode 4
-route for that step. The retry keeps the same process budget. The driver
-checks a full module too. A failed check, invalid output, other limit or
-killed worker stops the step. Automatic splitting by itself sets no limit.
+The import and finish make independent decisions. A whole normalization
+or a check of the rendered whole module can select mode 4 for that step.
+Both require exit 3 and the AnTT process memory diagnostic from that call.
+The retry keeps the same process budget. An invalid result, another limit,
+a killed worker or a failed projection or join check still stops the step.
+Automatic splitting by itself sets no limit.
 For a direct Stage 0 run use a checker that supplies the intended cap.
 The [measurements](../audits/F125.md) include the cost of a refused
 attempt. If most steps need splitting, selecting mode 4 directly can
@@ -142,7 +143,12 @@ avoid those attempts.
 
 In automatic mode keep both `split-names-auto/` and
 `src/.split-names-auto/` in WORK. The former contains a directory for
-each step that must stay split. Keep the whole project, including hidden
+each step that must stay split. When a whole module check triggers the
+split, its directory also holds the retired raw result in `whole` and
+the refusal in `check.log`. The driver recalculates the projections from
+the original expression. See the [recovery test](../audits/F152.md)
+and the [dependency cache comparison](../audits/F149.md).
+Keep the whole project, including hidden
 directories. A retry checks saved results and regenerates their modules.
 As with other modes the cache must be trusted and belong to the same inputs.
 

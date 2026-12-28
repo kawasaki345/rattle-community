@@ -2,18 +2,26 @@
 # Every projection normalizes the same expression. Preserve failures
 # in each projection and reconstruct in AnTT.
 
-check_named_module() {
+run_named_check() {
   "$ANTT" check --step-limit 400000000000 --memory-limit 256GiB ${room:+--process-memory "$room"} \
-    "src/$1.antt" > "$1.check.log" 2>&1 || { cat "$1.check.log" >&2; return 1; }
+    "src/$1.antt" > "$1.check.log" 2>&1
+}
+
+check_named_module() {
+  run_named_check "$1" || { cat "$1.check.log" >&2; return 1; }
 }
 
 # Materialize a whole record or a checked projection from its raw value.
-publish_named() {
+render_named() {
   local name=$1
   sed 's/ {s = [^{}]*}//g' "$name" | with_strings > "$name.rendered"
   define "$name" Named < "$name.rendered"
   rm -f "$name.rendered"
-  check_named_module "$name"
+}
+
+publish_named() {
+  render_named "$@"
+  check_named_module "$1"
 }
 
 # The later planner reads this count as the first id of the crate.
@@ -43,24 +51,41 @@ auto_named() {
       [[ -f $name && ! -L $name ]] || incompatible_names
       check_evaluation "$name"
       named_count "$name" > /dev/null
-      publish_named "$name"
-      return
+    else
+      printf '%s\n' "$term" | define "Step$name" Named "$@"
+      run_nf "$name" || status=$?
+      if ((status == 0)); then
+        check_evaluation "$name.out"
+        named_count "$name.out" > /dev/null
+        mv "$name.out" "$name"
+      fi
     fi
-    printf '%s\n' "$term" | define "Step$name" Named "$@"
-    run_nf "$name" || status=$?
     if ((status == 0)); then
-      check_evaluation "$name.out"
-      named_count "$name.out" > /dev/null
-      mv "$name.out" "$name"
-      publish_named "$name"
-      return
+      # Checking a large rendered record can cost more than normalization.
+      # Keep rendering and registration outside the conditional checker call.
+      render_named "$name"
+      run_named_check "$name" || status=$?
+      if ((status == 0)); then return 0; fi
+      if ! process_memory_refusal "$status" "$name.check.log"; then
+        cat "$name.check.log" >&2
+        return 1
+      fi
+      # Retire the whole result before publishing the decision. An interruption
+      # before the final rename can only retry the whole path. No projection
+      # reads the unchecked record or overwrites its diagnostic.
+      local saved
+      saved=$(mktemp -d "$name.refused.XXXXXXXX")
+      mv -T "$name" "$saved/whole"
+      mv -T "$name.check.log" "$saved/check.log"
+      mv -T "$saved" "$decision"
+    else
+      if ! process_memory_refusal "$status" "$name.log"; then
+        cat "$name.log" >&2
+        exit 255
+      fi
+      rm -f "$name.out"
+      mkdir "$decision"
     fi
-    if ! process_memory_refusal "$status" "$name.log"; then
-      cat "$name.log" >&2
-      exit 255
-    fi
-    rm -f "$name.out"
-    mkdir "$decision"
     echo "splitting $name after reaching the process memory limit" >&2
   fi
   split_names=4 split_named "$name" "$@" <<< "$term"

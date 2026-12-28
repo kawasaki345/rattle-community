@@ -391,3 +391,7 @@ Added the native parser test runner and four host protocol regressions. On Linux
 ## F151 · 2026-12-28 UTC
 
 Added opt-in process swap sampling and same-scan RSS plus swap maxima. Six regression tests and two Linux sessions cover zero and nonzero swap. Default and gap-only formats remain unchanged. See [F151](../audits/F151.md).
+
+## F149 and F152 · 2026-12-28 UTC
+
+In automatic mode the Stage 0 driver now retries a whole-module check refused by AnTT's process memory monitor with checked projections. At 2,944 MiB the original core finish normalized successfully but its check failed. The revised retry split the finish, checked both halves and the join, reproduced core and os byte for byte and rechecked on restart. See [the cache comparison](../audits/F149.md) and [the recovery run](../audits/F152.md).

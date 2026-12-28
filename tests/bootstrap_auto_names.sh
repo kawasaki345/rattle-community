@@ -19,6 +19,14 @@ printf '%-400000s\n' '// std' > std/lib.rt
 echo '// app' > small/lib.rt
 printf '%s\n' 'core core/lib.rt' 'std std/lib.rt core' 'app small/lib.rt core std' > crates
 
+cat > bin/mv <<'SH'
+#!/bin/bash
+if [[ $FAULT = interrupted && ${!#} = split-names-auto/Imported_core ]]; then
+  touch interrupted
+  exit 17
+fi
+exec /usr/bin/mv "$@"
+SH
 cat > bin/head <<'SH'
 #!/bin/bash
 if [[ $FAULT = read && ${!#} = Imported_core ]]; then
@@ -48,7 +56,14 @@ if [[ $1 = check && ( ${!#} = */Theorem.antt || ${!#} = src/Syntax* ) ]]; then e
 if [[ $1 = check ]]; then
   [[ -s ${!#} ]]
   echo "${!#}" >> checks
-  if [[ $FAULT = "check-${!#}" ]]; then touch injected; refusal 3; fi
+  case $FAULT in
+    interrupted) touch injected; refusal 3 ;;
+    "whole-${!#}")
+      if grep -Fq 'value = record {' "${!#}"; then touch injected; refusal 3; fi ;;
+    "check-${!#}") touch injected; refusal 3 ;;
+    "status-${!#}") touch injected; refusal 17 ;;
+    "text-${!#}") touch injected; echo 'memory limit exceeded' >&2; exit 3 ;;
+  esac
   exit 0
 fi
 [[ $1 = nf ]]
@@ -77,7 +92,7 @@ case $FAULT in
 esac
 echo "record {failures = []; count = $count; own = λ x. empty; indexes = λ x. no_items}"
 SH
-chmod +x antt bin/head bin/grep
+chmod +x antt bin/mv bin/head bin/grep
 
 drive() {
   local dir=$1 expected=$2 limit=${3:-} fault=${4:-} mode=${5:-auto} status=0 actual
@@ -114,6 +129,39 @@ whole='Imported_core Crate_core Imported_std Crate_std'
 tail='Crate_app Ends Mir0 Mir7 Mir12 BuiltIn'
 parts='FirstImported_std SecondImported_std ThirdImported_std FourthImported_std'
 marker=split-names-auto
+
+check_order() {
+  printf 'src/%s.antt\n' "$@" | diff -u - recovered/checks
+}
+
+# The full normalization succeeds. Only checking the rendered record runs out of room.
+drive recovered "Imported_core LeftImported_core RightImported_core Crate_core Imported_std Crate_std $tail" \
+  '' whole-src/Imported_core.antt
+[[ -d recovered/$marker/Imported_core && ! -e recovered/Imported_core && -s recovered/Imported_std ]]
+[[ -s recovered/$marker/Imported_core/whole ]]
+grep -Fq 'antt: out of room: this process holds' recovered/$marker/Imported_core/check.log
+check_order Imported_core LeftImported_core RightImported_core $whole
+grep -Fxq 'value = join_table LeftImported_core RightImported_core' recovered/src/Imported_core.antt
+
+# Before the decision rename a restart must normalize again, never use the retired value.
+drive stopped Imported_core '' interrupted
+[[ -f stopped/interrupted && ! -e stopped/Imported_core && ! -e stopped/$marker/Imported_core ]]
+drive stopped "$whole $tail"
+checked stopped $whole
+
+# A previously completed full import can hit the same limit at a later check.
+drive recovered "HeaderImported_std $parts BuiltIn" '' whole-src/Imported_std.antt
+[[ -d recovered/$marker/Imported_std && ! -e recovered/Imported_std ]]
+prior='LeftImported_core RightImported_core Imported_core Crate_core'
+check_order $prior Imported_std HeaderImported_std $parts Imported_std Crate_std
+grep -Fxq "value = join_parts HeaderImported_std $parts" recovered/src/Imported_std.antt
+drive recovered BuiltIn
+check_order $prior HeaderImported_std $parts Imported_std Crate_std
+for name in Imported_core Imported_std; do
+  [[ $(grep -Fxc "pub mod $name" recovered/src/Lib.antt) = 1 ]]
+  [[ -s recovered/$marker/$name/whole ]]
+  grep -Fq 'antt: out of room: this process holds' "recovered/$marker/$name/check.log"
+done
 
 # A malformed first half must not block a clean retry of the same split.
 drive half 'Imported_core LeftImported_core' Imported_core invalid-LeftImported_core
@@ -167,8 +215,8 @@ drive retry "$parts Crate_std $tail"
 checked retry $whole LeftCrate_core RightCrate_core HeaderImported_std $parts
 grep -Fxq "value = join_parts HeaderImported_std $parts" retry/src/Imported_std.antt
 
-# Neither the diagnostic nor the status alone suffices. A failed check is final.
-for fault in wrong-Imported_core invalid-Imported_core failed-Imported_core check-src/Imported_core.antt; do
+# Neither the diagnostic nor the status alone suffices for nf or check.
+for fault in wrong-Imported_core invalid-Imported_core failed-Imported_core status-src/Imported_core.antt; do
   dir=${fault%%-*}
   drive "$dir" Imported_core '' "$fault"
   [[ ! -e $dir/$marker/Imported_core ]]
@@ -176,10 +224,14 @@ done
 # A refusal string left by an earlier run cannot justify a different failure.
 drive wrong Imported_core '' error-Imported_core
 [[ ! -e wrong/$marker/Imported_core ]]
-drive check "Crate_core Imported_std Crate_std $tail"
+drive status '' '' text-src/Imported_core.antt
+[[ ! -e status/$marker/Imported_core ]]
+drive status "Crate_core Imported_std Crate_std $tail"
 drive full '' '' read
-drive full '' '' check-src/Imported_core.antt
+drive full '' '' text-src/Imported_core.antt
+# A refused projection or reconstruction is final.
 drive mixed '' '' check-src/LeftImported_core.antt
+drive mixed '' '' check-src/Imported_core.antt
 
 # Never silently choose between conflicting raw results and split decisions.
 cp full/Imported_core mixed/Imported_core

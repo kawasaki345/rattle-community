@@ -430,3 +430,7 @@ Run `bash tests/native_syntax.sh` from a Linux checkout with a trusted local com
 ## F151 handoff · 2026-12-28 UTC
 
 Use `python3 -B -m app.bootstrap_watch --pid "$(cat build.pid)" --samples 30 --interval-ms 2000 --swap --max-gap-ms 5000` only with a current Linux build session. WSL passed 160 host and 49 integration tests. Windows skipped 24 and 1 respectively. This change affects observation only. Proof Lab remains separate. Next compare the checker and normalization peaks for the same core result under one limit. Run `bash tests/bootstrap_auto_names.sh` before changing recovery.
+
+## F149 and F152 handoff · 2026-12-28 UTC
+
+Run `bash tests/bootstrap_auto_names.sh` for the fresh, saved and interrupted cases. WSL passed the naming, planning and worker regressions and 160 host plus 49 integration tests. Windows skipped 24 and 1 respectively. The default remains unchanged. This result covers a core finish and a dependent step. Keep new work separate from earlier runs and use `bash tests/bootstrap_quarters.sh` before testing the lower budget on additional crates. The full lower-budget bootstrap remains open. Proof Lab remains independent.
