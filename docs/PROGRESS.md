@@ -327,3 +327,7 @@ The reference now rejects a mistyped arrow when visiting a macro rule. The [same
 ## F124 · 2026-12-28 UTC
 
 The strict restart reader rejected the [F117 worker notice](../audits/F124.md) as a second plan marker. The exact message is now recognized only after planning. Failed builds stay failed and mismatched attempts still fail validation.
+
+## F121 · 2026-12-28 UTC
+
+The main expander now marks `->` or `=` between otherwise well-delimited rule groups. The v1 adapter recognizes the exact parse heading. Three optimized builds agreed. Linux passed 62 fragment and 28 span cases and seven expansion and resolve checks. See [F121](../audits/F121.md) for the baseline, further tests and proof scope.

@@ -26,8 +26,8 @@ bash tests/native_bindings.sh
 ```
 
 Both scripts check object compilation in `.rs` and `.rt` files. Expect
-[48 fragment cases](../audits/F59.md) and 32 binding cases, including
-16 and 20 expected refusals respectively. Neither script runs the programs.
+[62 fragment cases](../audits/F121.md) and 32 binding cases, including
+26 and 20 expected refusals respectively. Neither script runs the programs.
 
 ## Reference front end
 

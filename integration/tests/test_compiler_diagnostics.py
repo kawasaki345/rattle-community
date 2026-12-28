@@ -258,6 +258,17 @@ class CompilerDiagnosticTests(unittest.TestCase):
         expected = [diagnostic("parse", 3, 18), diagnostic("other", 8, 5)]
         self.assert_atomic_projection(text, expected, report(duplicate, conflict.replace("^", "")))
 
+    def test_mistyped_macro_rule_arrow(self):
+        heading = "expected `=>` between a macro matcher and its body"
+        equal = block(heading, 1, 31).replace(
+            " " * 30 + "hiddenSource", "macro_rules! pick { ($x:expr) = { 7u8 }; }",
+        )
+        arrow = equal.replace(" = ", " -> ").replace("^", "^^")
+        self.assert_atomic_projection(
+            report(arrow, equal), [diagnostic("parse", 1, 31)] * 2,
+            report(arrow, equal.replace("^", "")),
+        )
+
     def test_missing_macro_repetition_operator(self):
         heading = "expected `*`, `+` or `?` after a macro repetition"
         direct = block(heading, 1, 31)
@@ -285,6 +296,10 @@ class CompilerDiagnosticTests(unittest.TestCase):
         headings = [
             "expected a macro fragment specifier after `:`",
             "expected a macro fragment specifier after `:`, such as `expr` or `ty` here",
+            "expected `=>` between a macro matcher and its",
+            "expected `=>` between a macro matcher and its body here",
+            "expected => between a macro matcher and its body",
+            "expected `->` between a macro matcher and its body",
             "unknown macro fragment specifier after :",
             "unknown macro fragment specifier after `:`: hiddenName",
             "these rules are malformed, or have an unsupported fragment",

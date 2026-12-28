@@ -21,6 +21,7 @@ _SYNTAX = {
     "unknown macro fragment specifier after `:`",
     "this macro variable is already bound in this rule",
     "expected `*`, `+` or `?` after a macro repetition",
+    "expected `=>` between a macro matcher and its body",
 }
 # Only definite, configurable budget errors from compiler/limits/src/effort.rt.
 # Some messages also allow a cycle as the cause. Keep those in "other".

@@ -366,3 +366,7 @@ Base 3e81ec969. Run `bash tests/reference_receivers.sh` with ANTT set and follow
 ## F124 handoff · 2026-12-28 UTC
 
 Base 779b463f4. Run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_evidence.py`. F82 is in backend assembly and its MIR skip list matches F14. The separate F121 and F123 compiler builds use trusted inputs and still require their proof checks. Keep the F120 source run separate. No Proof Lab exchange change.
+
+## F121 handoff · 2026-12-28 UTC
+
+From 698541dc9 the main changes cover expansion rules and errors, the diagnostic adapter and both script and host fixtures. With matching interfaces run `bash tests/native_fragments.sh` and `bash tests/native_fragment_spans.sh`. The trusted rebuild and F12 action replay passed. No exchange schema or Proof Lab data changed. Keep the [F122](../audits/F122.md) reference verdict separate. Complete the inert attribute checks before replacing the local compiler. The F82 and F120 source trials use older trees.

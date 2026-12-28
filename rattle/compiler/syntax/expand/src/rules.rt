@@ -1,7 +1,7 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
 // Modified by Rattle Community for expr_2021, adapted from Open Rattle #1572.
-// Modified by Rattle Community to locate fragment, binding and repetition errors.
+// Modified by Rattle Community to locate fragment, binding, repetition and rule arrow errors.
 
 //! Reads a macro's rules, and compiles each matcher to a [`Program`].
 
@@ -133,10 +133,17 @@ impl Macro {
             index = tokens.at(body).after + 1;
 
             if closer_of(tokens.at(matcher).kind).is_none()
-                || !tokens.is(body - 1, FatArrow)
                 || closer_of(tokens.at(body).kind).is_none()
                 || (index < tokens.len() && !tokens.is(index - 1, Semicolon))
             {
+                return Err(Error::MalformedRules);
+            }
+            let arrow = body - 1;
+            if !tokens.is(arrow, FatArrow) {
+                if tokens.is(arrow, TokenKind::Arrow) || tokens.is(arrow, TokenKind::Eq) {
+                    let span = span_at(tokens.at(arrow).start, tokens.spelling(arrow).len())?;
+                    return Err(Error::ExpectedRuleArrow(span));
+                }
                 return Err(Error::MalformedRules);
             }
 

@@ -58,6 +58,8 @@ pub use writers::{Writers, taken_out};
 pub enum Error {
     UnknownMacro,
     MalformedRules,
+    /// A mistyped arrow between a matcher and its body, relative to the rules.
+    ExpectedRuleArrow(base::Span),
     /// The colon, relative to the input of the rules.
     MissingFragment(base::Span),
     /// The unrecognized name, relative to the input of the rules.
@@ -105,7 +107,7 @@ impl Error {
     /// Saved tokens and expansions have no such correspondence.
     pub fn in_rules(self, rules: syntax::BodyText<'_>) -> Option<base::Span> {
         let span = match self {
-            Error::MissingFragment(span) | Error::UnknownFragment(span)
+            Error::ExpectedRuleArrow(span) | Error::MissingFragment(span) | Error::UnknownFragment(span)
             | Error::DuplicateBinding(span) | Error::MissingRepetitionOperator(span) => span,
             _ => return None,
         };
@@ -124,6 +126,7 @@ impl Error {
         match self {
             Error::UnknownMacro => "no macro with this name is in scope",
             Error::MalformedRules => "these rules are malformed, or have an unsupported fragment",
+            Error::ExpectedRuleArrow(_) => "expected `=>` between a macro matcher and its body",
             Error::MissingFragment(_) =>
                 "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
             Error::UnknownFragment(_) => "unknown macro fragment specifier after `:`",

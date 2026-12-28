@@ -455,7 +455,8 @@ bash tests/native_fragments.sh
 bash tests/native_fragment_spans.sh
 ```
 
-The first script checks arm selection and refusals in both dialects. The second
+The first script checks arm selection and refusals in both dialects,
+including mistyped rule arrows and malformed bodies. The second
 checks complete errors, expansion notes and the [v1 location](../integration/DIAGNOSTICS.md)
 on multiline and repeated matchers, comments with multibyte characters and
 definitions outside the direct source case. Both scripts use RATTLE_ROOT,

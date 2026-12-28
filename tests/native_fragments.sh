@@ -38,7 +38,7 @@ check() {
   local name=$1 source=$2 message=${3:-} span=${4:-} ext file output status before column
   local category=other
   case "$name" in
-    typo|missing|separator|square|nested_missing) category=parse ;;
+    typo|missing|separator|square|nested_missing|broken_rule|thin_arrow|later_arrow) category=parse ;;
   esac
   for ext in rs rt; do
     total=$((total + 1))
@@ -110,8 +110,18 @@ check missing 'macro_rules! pick { ($x:) => { 7u8 }; } fn probe() -> u8 { pick!(
 check separator 'macro_rules! pick { ($x:, $y:expr) => { 7u8 }; } fn probe() -> u8 { pick!(1, 2) }' "$missing" ':'
 check square 'macro_rules! pick { [$x:] => { 7u8 }; } fn probe() -> u8 { pick!(1) }' "$missing" ':'
 check nested_missing 'macro_rules! pick { ($($($x:),+);+) => { 7u8 }; } fn probe() -> u8 { pick!(1) }' "$missing" ':'
-check broken_rule 'macro_rules! pick { ($x:expr) = { 7u8 }; } fn probe() -> u8 { pick!(1) }' \
-  'these rules are malformed, or have an unsupported fragment' pick
+
+# Only a single mistyped arrow between complete groups gets a precise span.
+arrow='expected `=>` between a macro matcher and its body'
+malformed='these rules are malformed, or have an unsupported fragment'
+check broken_rule 'macro_rules! pick { ($x:expr) = { 7u8 }; } fn probe() -> u8 { pick!(1) }' "$arrow" '='
+check thin_arrow 'macro_rules! pick { ($x:expr) -> { 7u8 }; } fn probe() -> u8 { pick!(1) }' "$arrow" '->'
+check later_arrow 'macro_rules! pick { (a) => { 4u8 }; [b] -> (7u8) }' "$arrow" '->'
+check no_body 'macro_rules! pick { () -> ; }' "$malformed" pick
+check bad_separator 'macro_rules! pick { () = { 7u8 }, }' "$malformed" pick
+check other_token 'macro_rules! pick { () : { 7u8 }; }' "$malformed" pick
+check valid_rule 'macro_rules! pick { ($x:expr) => { 7u8 }; } fn probe() -> u8 { pick!(1) }'
+check template_arrow 'macro_rules! pick { () => { fn probe() -> u8 { 7u8 } }; } pick!();'
 
 if ((failed)); then
   echo "$failed of $total fragment cases failed." >&2

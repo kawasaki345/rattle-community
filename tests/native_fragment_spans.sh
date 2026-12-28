@@ -76,6 +76,17 @@ check("missing", """macro_rules! pick {
 check("comment", "/* 雪 🌱 */ macro_rules! pick { ($x: /* bogus */ @bogus@) => { 7u8 }; }", unknown)
 check("separator", "macro_rules! pick { [/* 雪 */ $x@:@, $y:expr] => { 7u8 }; }", missing)
 
+# A function arrow in the matcher and one in a comment precede the mistake.
+arrow = "expected `=>` between a macro matcher and its body"
+check("arrow", """macro_rules! pick {
+    (->) /* 雪 -> */ @->@ { 7u8 };
+}""", arrow)
+check("equal", "macro_rules! pick { (x) => { 0 }; () @=@ { 1 } }", arrow)
+rule = "macro_rules! @pick@ { () -> { 7u8 }; }"
+check("local_arrow", "fn probe() -> u8 { " + rule + " pick!() }", arrow)
+check("generated_arrow", "macro_rules! make { () => { " + rule + " }; }\n"
+      "make!();\nfn probe() -> u8 { pick!() }", arrow, generated=True)
+
 # A non-ASCII identifier fails before fragment matching.
 check("identifier", "/* 雪 */ macro_rules! @pick@ { ($名:片段) => { 7u8 }; }",
       "this macro's arguments or its expansion have a syntax error", category="other")
