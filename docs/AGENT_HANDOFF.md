@@ -454,3 +454,7 @@ Run `bash tests/native_token_boundaries.sh new` and `python3 -B -m unittest disc
 ## F119 handoff · 2026-12-28 UTC
 
 To repeat the F116 suite use the [F114 procedure](../audits/F114.md#full-program-and-verdict-run-at-3072-mib) at bb45ac3cf with `export RATTLE_BOOTSTRAP_MIR_GROUP=4` before `bash reference/tests/run.sh`. Keep this evidence separate from the F120 compiler bootstrap and F157 suite with newer reference sources. Check each process status, skipped items and actual translation ranges before using those results. No Proof Lab data was exchanged.
+
+## F156 handoff · 2026-12-28 UTC
+
+Use `bash tests/reference_receivers.sh` for exact expansions. For the full [reference run](../audits/F156.md), verify the status of case 47 and all 257 expectations independently. The initial F157 scheduler counted clean active cache against the budget and was retired before its first checker launch. The second workspace keeps the same 3,072 MiB process cap and checks memory twice per launch. Keep the F120 bootstrap inputs and Proof Lab exchange separate. The F153 compiler and its matching artifacts passed the installed WSL regressions including all 286 reports.

@@ -1073,3 +1073,7 @@ F156-L · lead owns a private comparison of the missing stmt reader in the refer
 ## F157 · Run the reference suite with import rounds
 
 F157-L · lead owns a fresh full reference suite in isolation, with the F156 statement reader, the F132 import driver and the F152 recovery rules. Use one 3,072 MiB checker at a time. Retain generated cases, compare individual program outputs, check skipped items and confirm all verdict inputs against the original files. Coordinate with the separate compiler bootstrap and keep its inputs unchanged. F157-M · metrics reviews the worker schedule and resource limits read only. No release or change to the default profile.
+
+## F158 · Check the 2,560 MiB naming boundary
+
+F158-L · lead owns a separate bounded replay of the final std import and the larger core projection using the F137 syntax, Part and named inputs. Compare results with the pinned projections and whole values. Record process refusals, retain failed evidence and avoid contending with a compiler link. F158-N · native reviews possible reductions at the final import without editing the public sources. F158-B · bench checks the replay design for cache and comparison errors read only. Keep all checker settings, statement obligations and normal failure handling intact.

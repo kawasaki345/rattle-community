@@ -646,3 +646,7 @@ The first script exercises 48 object cases. It distinguishes the statement and f
 ### Token boundaries in syntax diagnostics
 
 Run `bash tests/native_token_boundaries.sh new` with the matching compiler and stage directory. Use `old` with the [F135 compiler](../audits/F135.md) for comparison. The 78 checks cover Rust and Rattle input, comments and gaps on both sides of the hash, lifetimes, raw names, contract words, dots and macro examples. Each refusal must have the expected full report and leave no object. The [F153 audit](../audits/F153.md) describes the original raw_names.rs regression and the lexer lookahead that fixed it.
+
+### Reference statement fragments
+
+Run `bash tests/reference_receivers.sh` with the native checker, then the [reference suite](../rattle/reference/tests/README.md) in an isolated workspace. The `reference_statements.antt` fixture checks the selected arm or exact expansion for 42 inputs. The `macros/stmt.rt` program expects 115, including the effect of a binding shared across three repeated statements. The [F156 audit](../audits/F156.md) lists known differences between reference matching and the main compiler.

@@ -1,0 +1,101 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Check statement captures and the tokens left for the rest of the matcher.
+
+from Rattle.syntax.specs.Ast use Ast
+from Rattle.syntax.specs.Input use from_source
+from RattleReference.Macros.Expansion use output_of
+from RattleReference.Names.Items use no_item
+from RattleReference.Prelude use
+    Bool, String, [], accepted, false, refused, some, spells, text, ◌&&◌
+
+abbrev writes : String → String → String → Bool
+writes rules input expected =
+    let macro = record no_item { syntax = Ast.macro_rules (text "m") (from_source (text rules)); } in
+    let action = output_of macro (record { input = text input; is_derive = false; locals = some []; }) in
+    elim (action tt) [
+      | refused _ ↦ false
+      | accepted (out, _) ↦ spells expected out
+    ]
+
+abbrev single : String → String → Bool
+single = writes "{ ($s:stmt) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev terminated : String → String → Bool
+terminated = writes "{ ($s:stmt;) => { $s }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev pub selection : Bool
+selection =
+    single "1 + 2" "1 "
+    && single "let n = 1" "1 "
+    && single "let n: u8" "1 "
+    && single "1 2" "2 "
+    && single "let n = 1, let m = 2" "2 "
+
+-- An expression or let leaves the semicolon for the matcher.
+abbrev pub semicolons : Bool
+semicolons =
+    single "n;" "2 "
+    && single "let n = 1;" "2 "
+    && terminated "n;" "n "
+    && terminated "let n: u8 = 1;" "let n: u8 = 1 "
+    && terminated "let n = 1" "2 "
+
+-- An item consumes its own semicolon.
+abbrev pub items : Bool
+items =
+    single "struct Tag;" "1 "
+    && terminated "struct Tag;" "2 "
+    && writes "{ ($s:stmt) => { $s }; }" "const N: u8 = 3;" "const N: u8 = 3; "
+    && single "fn f() {}" "1 "
+
+-- The range patterns are matched and discarded before type checking.
+abbrev pub bindings : Bool
+bindings =
+    single "let ..=1 = 2" "1 "
+    && single "let ..=1: u8 = 2" "1 "
+    && single "let ..=1 = 2 else { return }" "1 "
+    && terminated "let Some(n) = value else { return };" "let Some(n) = value else { return } "
+
+abbrev pub blocks : Bool
+blocks =
+    single "{ read() }?" "1 "
+    && single "{ read() }.next()" "1 "
+    && single "{ read() }?;" "2 "
+    && single "{ read() } + 1" "2 "
+
+abbrev repeated : String
+repeated = "{ ($($s:stmt),+) => { $($s);+ }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev pub repetitions : Bool
+repetitions =
+    writes repeated "let n = 1, let m = 2, n" "let n = 1 ; let m = 2 ; n "
+    && writes repeated "let n = 1, n;" "2 "
+    && writes "{ ($($s:stmt;)+) => {{ $($s;)+ }}; ($($rest:tt)*) => { () }; }"
+        "let factor: u8 = 8; bits += factor; bits *= factor;"
+        "{ let factor: u8 = 8 ;  bits += factor ;  bits *= factor ; } "
+
+abbrev pub extensions : Bool
+extensions =
+    single "m! {}" "1 "
+    && single "m! {}.next()" "1 "
+    && single "m! {} + 1" "2 "
+    && single "const { 1 }" "1 "
+    && single "let -1..=2 = 2" "1 "
+    && single "let r#match = 2" "1 "
+    && single "let ..=MAX = 2" "1 "
+    && single "let ..=-1 = 2" "1 "
+
+abbrev pub malformed : Bool
+malformed =
+    single "let ..= = 1" "2 "
+    && single "let ..=" "2 "
+    && single "let ..=: u8 = 1" "2 "
+    && single "let = 1" "2 "
+    && single "let n = let x = 1" "2 "
+    && single "let n =" "2 "
+    && single "let |x = y" "2 "
+    && single "let x | y = z" "2 "
+    && single "let x: = 1" "2 "
+
+abbrev pub value : Bool
+value = selection && semicolons && items && bindings && blocks && repetitions && extensions && malformed

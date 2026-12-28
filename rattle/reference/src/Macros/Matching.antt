@@ -1,16 +1,17 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Modified by Rattle Community for expr_2021 and ident macro fragments.
+-- Modified by Rattle Community for expr_2021, ident and stmt macro fragments.
 
 -- Matching a call's input against a rule. It backtracks, so it accepts ambiguous input.
 --
 -- A fragment is passed on as its own tokens, in parentheses if it is an expression or a pattern of
 -- several. So it isn't opaque, and another macro may match on its parts.
 
+from Rattle.syntax.specs.Ast use Ast
 use Rattle.syntax.specs.Grammar as Grammar
 from Rattle.syntax.specs.Input use from_source, front
-from Rattle.syntax.specs.Lookahead use at
-from Rattle.syntax.specs.Notation use Rule, token
+from Rattle.syntax.specs.Lookahead use at, starts_braced_call
+from Rattle.syntax.specs.Notation use Rule, fail, is, optional, token, when, ◌<·◌, ◌∣◌
 from Rattle.syntax.specs.Tokens use is_closer, is_word_byte
 from Rattle.syntax.types use token-TokenKind as TokenKind
 from RattleLanguage.Options use ◌>>=◌
@@ -72,6 +73,38 @@ ident = by_rule (token (λ input.
     && not (at TokenKind.Number input || at TokenKind.Underscore input
             || at TokenKind.Quoted input || at TokenKind.Unknown input)))
 
+-- Like a let statement, but its semicolon belongs to the matcher. The top-level
+-- pattern is a single alternative. A leading `..=` needs a bound.
+abbrev let_stmt : Rule Text
+let_stmt =
+    token (at TokenKind.Let)
+    <· (when (at TokenKind.DotDotEq) (token (at TokenKind.DotDotEq) <· Grammar.constant_pat)
+          ∣ is [] <· Grammar.alternative)
+    <· optional ":" Grammar.type
+    <· optional "=" ((when (at TokenKind.Let) fail ∣ Grammar.expr) <· optional "else" Grammar.block)
+
+-- A block ends the statement unless a dot or question mark continues it.
+abbrev block_stmt : Reader → Reader
+block_stmt read source = do
+  found ← read source
+  let rest = from_source found.1
+  if at TokenKind.Dot rest || at TokenKind.Question rest
+    then by_rule Grammar.expr source
+    else some found
+
+-- Keep each statement intact across repetitions. Only items own their semicolons.
+abbrev stmt : Reader
+stmt source =
+    let input = from_source source in
+    if is_empty source || is_closer (first_byte source)
+        || at TokenKind.Pound input || at TokenKind.Semicolon input then none
+    else if at TokenKind.Let input then by_rule let_stmt source
+    else if Grammar.at_item input then by_rule Grammar.item source
+    else if Grammar.at_block_like input then block_stmt (by_rule Grammar.block_like) source
+    else if Grammar.at_plain_path input && starts_braced_call input
+    then block_stmt (by_rule (Grammar.macro_call Ast.macro)) source
+    else by_rule Grammar.expr source
+
 abbrev readers : List (String × Reader)
 readers = [
   ("tt", one_tree),
@@ -87,6 +120,7 @@ readers = [
   ("vis", by_rule Grammar.visibility),
   ("block", by_rule Grammar.block),
   ("item", by_rule Grammar.item),
+  ("stmt", stmt),
   ("meta",
       λ source.
         let count = tree_len (b'[' ∷ source) - 2 in some (take count source, skip count source)),

@@ -18,6 +18,7 @@ on:
       - 'tests/reference_ident.antt'
       - 'tests/reference_rule_arrow.antt'
       - 'tests/reference_rounds.antt'
+      - 'tests/reference_statements.antt'
       - 'tests/reference_receivers.sh'
       - 'rattle/reference/antt-project.json'
       - 'rattle/reference/src/**'

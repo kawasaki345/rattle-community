@@ -415,3 +415,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F119 · 2026-12-28 UTC
 
 [F119](../audits/F116.md#f119--complete-reference-run-with-grouped-translation) passed all 255 reference cases on bb45ac3cf. Independent replay confirmed all 108 program outputs including the keyword fixture. All 147 verdict modules matched the source bytes and ran once. Grouping covered 1,024 contiguous MIR ranges in 261 calls at 3,072 MiB per process.
+
+## F156 · 2026-12-28 UTC
+
+[F156](../audits/F156.md) adds reference statement captures and a 42-input fixture. Six native AnTT fixtures and the reference checks passed. Rust and two main compiler versions returned 115. A separate reference definition check returned valid. The new program's Stage 0 execution is pending. WSL passed 160 host and 49 integration tests. Windows skipped 24 and one.

@@ -1,0 +1,33 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//= returns 115
+
+#![dialect(Rust)]
+
+macro_rules! one {
+    ($s:stmt) => { 1u8 };
+    ($($rest:tt)*) => { 0u8 };
+}
+
+macro_rules! run {
+    ($($s:stmt;)+) => {{ $($s;)+ }};
+    ($($rest:tt)*) => { () };
+}
+
+fn main() -> u8 {
+    // The repeated statements share a binding and produce bit 6 in order.
+    let mut bits = 0u8;
+    run! {
+        let factor: u8 = 8;
+        bits += factor;
+        bits *= factor;
+    }
+
+    // Only the const item includes its trailing semicolon in the fragment.
+    bits + one!(1 + 2)
+        + 2 * one!(let x: u8 = 3)
+        + 4 * one!(1 + 2;)
+        + 8 * one!(let x: u8 = 3;)
+        + 16 * one!({ 4 })
+        + 32 * one!(const N: u8 = 5;)
+}
