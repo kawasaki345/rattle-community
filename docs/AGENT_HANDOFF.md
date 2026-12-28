@@ -426,3 +426,7 @@ From `4f5f65f3b`, the reference Stage 0 script, its README, two Bash tests and t
 ## F148 and F150 handoff · 2026-12-28 UTC
 
 Run `bash tests/native_syntax.sh` from a Linux checkout with a trusted local compiler and working symlinks. Use `bash tests/native_syntax.sh short` for the smaller selection. This harness uses an unproved link. WSL discovery passed 154 host and 49 integration tests. Windows discovery ran the same totals with 24 and 1 skipped respectively. Both workflows parsed. The bootstrap, syntax proofs and isolated Proof Lab work remain separate. Continue with `python3 -B -m unittest discover -s tests -p 'test_bootstrap*.py'` for the memory observer.
+
+## F151 handoff · 2026-12-28 UTC
+
+Use `python3 -B -m app.bootstrap_watch --pid "$(cat build.pid)" --samples 30 --interval-ms 2000 --swap --max-gap-ms 5000` only with a current Linux build session. WSL passed 160 host and 49 integration tests. Windows skipped 24 and 1 respectively. This change affects observation only. Proof Lab remains separate. Next compare the checker and normalization peaks for the same core result under one limit. Run `bash tests/bootstrap_auto_names.sh` before changing recovery.

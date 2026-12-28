@@ -48,6 +48,27 @@ The observer reads procfs only. It checks the leader's session ID and start tick
 
 Exit 0 means all requested scans returned data without reported skips. Exit 2 means partial or unavailable data, or a usage error. A leader change ends observation. Skips include unreadable or malformed entries even when membership is unknown. Hidden processes, disappearing workers and short peaks may be missed. Use [separate evidence](REGRESSION_TESTS.md#checking-saved-bootstrap-evidence) for build success.
 
+### Include swapped pages
+
+```sh
+python3 -B -m app.bootstrap_watch --pid "$(cat build.pid)" --samples 30 --interval-ms 2000 --swap --max-gap-ms 5000
+```
+
+`--swap` selects schema 3. You can omit `--max-gap-ms` to omit the gap fields.
+Without `--swap`, the original schemas and counter requirements are unchanged.
+
+- `max_swap_sum_kib` is the largest sum of process `VmSwap` values in one scan.
+- `max_rss_plus_swap_sum_kib` takes the largest combined total within any one scan. Adding independent maxima can overstate this value.
+
+The [Linux status counters](https://docs.kernel.org/filesystems/proc.html)
+count private anonymous swap in `VmSwap` and exclude swapped shared memory.
+The observer reads all counters for a worker from one status file read.
+Missing or malformed swap data skips the worker for all totals when requested.
+A measured zero is different from `null` when no scan produced data.
+The same sequential sampling and shared-page limitations apply here.
+Use the figures to investigate memory pressure. They cannot establish a
+safe RAM limit for a build. See the [observer tests](../audits/F151.md).
+
 ### Check spacing between samples
 
 For a long build, request a maximum gap in addition to the sleep interval.
@@ -56,7 +77,7 @@ For a long build, request a maximum gap in addition to the sleep interval.
 python3 -B -m app.bootstrap_watch --pid "$(cat build.pid)" --samples 30 --interval-ms 2000 --max-gap-ms 5000
 ```
 
-The optional argument selects schema 2 and must be at least the interval.
+The gap budget must be at least the interval. On its own it selects schema 2.
 Allow time for the scan itself and for scheduling. The observer compares
 the starts of consecutive nonempty scans using both monotonic and wall
 clocks. A gap exceeding `gap_budget_ms` on either clock increments

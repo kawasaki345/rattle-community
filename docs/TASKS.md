@@ -1049,3 +1049,7 @@ F150-H · host owns a small Linux-only regression candidate in work/native/test_
 ## F151 · Measure swapped memory alongside resident memory
 
 F151-L · lead owns app/bootstrap_proc.py, app/bootstrap_watch.py, CLI integration and a live Linux measurement. Add opt-in --swap reporting. Keep the existing reports unchanged without it, handle missing counters conservatively and use a single process snapshot for RSS and swap. F151-B · bench owns work/native/test_swap151.py, a candidate host regression file. F151-M · metrics reviews interpretation, schema compatibility and real-sample boundaries read only. Report peak swap sums and simultaneous RSS plus swap separately. Keep the command read only and exclude personal data and command lines.
+
+## F152 · Recover when the generated module exceeds the checker budget
+
+F152-L · lead owns an isolated reproduction of a successful whole normalization followed by a process-memory refusal while checking its rendered Named module. Check core at an intermediate budget, compare outputs, keep every mandatory check and distinguish a genuine refusal from other failures. Evaluate recovery and restart before changing automatic naming. F152-N · native reviews restart and validation boundaries read only. F152-H · host designs a private regression in work/native/check152.sh based on tests/bootstrap_auto_names.sh. F152-M · metrics inspects the constraints on transferring this result to later dependencies read only. Do not alter pending limit trials or relax proof settings.

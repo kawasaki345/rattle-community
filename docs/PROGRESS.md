@@ -387,3 +387,7 @@ The recovered source build at f2fa3e0ec finished. Stages 4 and 5 matched across 
 ## F148 and F150 · 2026-12-28 UTC
 
 Added the native parser test runner and four host protocol regressions. On Linux and WSL the short selection passed 36 of 48 with 12 explicit exclusions. On WSL the full suite passed 47 of 48 at a 2 GiB per-process address space limit and 48 of 48 at 4 GiB. See [F148](../audits/F148.md) for the large input measurement and reproduction commands.
+
+## F151 · 2026-12-28 UTC
+
+Added opt-in process swap sampling and same-scan RSS plus swap maxima. Six regression tests and two Linux sessions cover zero and nonzero swap. Default and gap-only formats remain unchanged. See [F151](../audits/F151.md).

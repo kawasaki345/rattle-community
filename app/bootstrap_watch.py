@@ -23,7 +23,7 @@ def _record_gap(report, previous, current):
     report["clock_regressions"] += int(backwards)
 
 
-def observe(pid, count, interval_ms, *, max_gap_ms=None):
+def observe(pid, count, interval_ms, *, max_gap_ms=None, include_swap=False):
     proc = Path("/proc")
     report = {
         "schema": 1, "status": "unavailable", "requested": count,
@@ -34,6 +34,8 @@ def observe(pid, count, interval_ms, *, max_gap_ms=None):
     if max_gap_ms is not None:
         report.update(schema=2, gap_budget_ms=max_gap_ms, max_monotonic_gap_ms=None,
                       max_wall_gap_ms=None, gaps_over_budget=0, clock_regressions=0)
+    if include_swap:
+        report.update(schema=3, max_swap_sum_kib=None, max_rss_plus_swap_sum_kib=None)
     began = time.monotonic()
     try:
         start = session(proc, pid)
@@ -42,7 +44,10 @@ def observe(pid, count, interval_ms, *, max_gap_ms=None):
                 time.sleep(interval_ms / 1000)
             if max_gap_ms is not None:
                 started = time.monotonic_ns(), time.time_ns()
-            workers, skipped = sample(proc, pid, start)
+            if include_swap:
+                workers, skipped = sample(proc, pid, start, include_swap=True)
+            else:
+                workers, skipped = sample(proc, pid, start)
             report["skipped"] += skipped
             if not workers:
                 continue
@@ -52,10 +57,16 @@ def observe(pid, count, interval_ms, *, max_gap_ms=None):
                 previous = started
             report["samples"] += 1
             report["max_processes"] = max(report["max_processes"] or 0, len(workers))
-            rss = sum(current for _, current, _ in workers)
+            rss = sum(row[1] for row in workers)
+            if include_swap:
+                swap = sum(row[3] for row in workers)
+                report["max_swap_sum_kib"] = max(report["max_swap_sum_kib"] or 0, swap)
+                # Take the peak of scan totals. RSS and swap can peak at different times.
+                combined = report["max_rss_plus_swap_sum_kib"]
+                report["max_rss_plus_swap_sum_kib"] = max(combined or 0, rss + swap)
             report["max_rss_sum_kib"] = max(report["max_rss_sum_kib"] or 0, rss)
             peaks = report["max_hwm_kib"]
-            for kind, _, hwm in workers:
+            for kind, _, hwm, *_ in workers:
                 peaks[kind] = max(peaks.get(kind, 0), hwm)
     except (OSError, ValueError):
         # Preserve completed observations if the leader exits or changes.
@@ -77,6 +88,8 @@ def main(argv=None):
     parser.add_argument("--interval-ms", type=int, action="append")
     parser.add_argument("--max-gap-ms", type=int, action="append",
                         help="mark partial if consecutive nonempty scan starts are farther apart")
+    parser.add_argument("--swap", action="append_const", const=True,
+                        help="include private anonymous swap and combined RSS plus swap totals")
     args = parser.parse_args(argv)
     if any(values and len(values) > 1 for values in vars(args).values()):
         parser.error("each option can be specified only once")
@@ -92,7 +105,7 @@ def main(argv=None):
     budget = args.max_gap_ms[0] if args.max_gap_ms else None
     if budget is not None and budget < interval:
         parser.error("maximum gap must be at least the interval")
-    report = observe(pid, count, interval, max_gap_ms=budget)
+    report = observe(pid, count, interval, max_gap_ms=budget, include_swap=bool(args.swap))
     print(json.dumps(report, sort_keys=True))
     return 0 if report["status"] == "sampled" else 2
 

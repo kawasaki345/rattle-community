@@ -34,22 +34,25 @@ def session(proc: Path, pid: int) -> int:
     return start
 
 
-def _memory(status: bytes) -> tuple[int, int]:
+def _memory(status: bytes, include_swap: bool) -> tuple[int, ...]:
+    keys = (b"VmRSS", b"VmHWM", b"VmSwap") if include_swap else (b"VmRSS", b"VmHWM")
     counters = {}
     for line in status.splitlines():
         key, _, value = line.partition(b":")
-        if key in (b"VmRSS", b"VmHWM"):
+        if key in keys:
             count, unit = value.split()
             if key in counters or unit != b"kB":
                 raise ValueError("invalid memory counter")
             counters[key] = _number(count)
-    if len(counters) != 2 or counters[b"VmRSS"] > counters[b"VmHWM"]:
+    if len(counters) != len(keys) or counters[b"VmRSS"] > counters[b"VmHWM"]:
         raise ValueError("missing or inconsistent memory counters")
-    return counters[b"VmRSS"], counters[b"VmHWM"]
+    return tuple(counters[key] for key in keys)
 
 
-def sample(proc: Path, pid: int, start: int) -> tuple[list[tuple[str, int, int]], int]:
-    """Return (kind, RSS KiB, peak KiB) rows and the number of unreadable processes."""
+def sample(proc: Path, pid: int, start: int, *, include_swap: bool = False) -> tuple[
+    list[tuple[str, int, int] | tuple[str, int, int, int]], int
+]:
+    """Return (kind, RSS KiB, peak KiB[, swap KiB]) rows and the number of unreadable processes."""
     if type(start) is not int or session(proc, pid) != start:
         raise ValueError("session leader changed")
     rows = []
@@ -71,9 +74,9 @@ def sample(proc: Path, pid: int, start: int) -> tuple[list[tuple[str, int, int]]
             after_sid, after_tick, state, after_comm = _stat(directory)
             if (after_sid, after_tick) != (sid, tick) or state in b"ZXx":
                 continue
-            rss, peak = _memory(status)
+            memory = _memory(status, include_swap)
             kind = _KINDS.get(comm, "other") if comm == after_comm else "other"
-            rows.append((kind, rss, peak))
+            rows.append((kind, *memory))
         except (FileNotFoundError, ProcessLookupError):
             continue
         except (OSError, ValueError):
