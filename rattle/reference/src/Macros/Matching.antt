@@ -1,17 +1,18 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Modified by Rattle Community for expr_2021, ident and stmt macro fragments.
+-- Modified by Rattle Community for expr_2021, ident, statement and pattern fragments.
 
 -- Matching a call's input against a rule. It backtracks, so it accepts ambiguous input.
 --
 -- A fragment is passed on as its own tokens, in parentheses if it is an expression or a pattern of
 -- several. So it isn't opaque, and another macro may match on its parts.
 
+use Rattle.syntax.specs.Ast
 from Rattle.syntax.specs.Ast use Ast
 use Rattle.syntax.specs.Grammar as Grammar
 from Rattle.syntax.specs.Input use from_source, front
 from Rattle.syntax.specs.Lookahead use at, starts_braced_call
-from Rattle.syntax.specs.Notation use Rule, fail, is, optional, token, when, ◌<·◌, ◌∣◌
+from Rattle.syntax.specs.Notation use Rule, fail, optional, token, when, ◌<·◌, ◌∣◌
 from Rattle.syntax.specs.Tokens use is_closer, is_word_byte
 from Rattle.syntax.types use token-TokenKind as TokenKind
 from RattleLanguage.Options use ◌>>=◌
@@ -73,13 +74,38 @@ ident = by_rule (token (λ input.
     && not (at TokenKind.Number input || at TokenKind.Underscore input
             || at TokenKind.Quoted input || at TokenKind.Unknown input)))
 
--- Like a let statement, but its semicolon belongs to the matcher. The top-level
--- pattern is a single alternative. A leading `..=` needs a bound.
+-- An incomplete inclusive range must not disappear when a rule discards
+-- a captured fragment. Inspect patterns, leaving macro arguments opaque.
+abbrev missing_bound : {s : Ast.Sort} → Ast s → Bool
+missing_bound (Ast.range_pattern _ true Ast.none) = true
+missing_bound (Ast.at_pattern outer inner) = missing_bound outer || missing_bound inner
+missing_bound (Ast.cons first rest) = missing_bound first || missing_bound rest
+missing_bound (Ast.reference_pattern _ inner) = missing_bound inner
+missing_bound (Ast.or_pattern inner) = missing_bound inner
+missing_bound (Ast.tuple_pattern inner) = missing_bound inner
+missing_bound (Ast.slice_pattern inner) = missing_bound inner
+missing_bound (Ast.variant_pattern _ inner) = missing_bound inner
+missing_bound (Ast.struct_pattern _ inner _) = missing_bound inner
+missing_bound (Ast.field_pattern _ inner) = missing_bound inner
+missing_bound _ = false
+
+abbrev checked_pattern : Rule (Ast Ast.pat) → Rule (Ast Ast.pat)
+checked_pattern rule inner input = do
+  found ← rule inner input
+  only_if (not (missing_bound found.0)) found
+
+-- Only a direct pattern capture excludes a leading inclusive range token.
+-- A let binding and nested patterns can still start with a bounded `..=`.
+abbrev pattern : Rule (Ast Ast.pat) → Reader
+pattern rule source =
+    if at TokenKind.DotDotEq (from_source source) then none
+    else grouped (by_rule (checked_pattern rule)) source
+
+-- A let statement consumes a single alternative and leaves its semicolon.
 abbrev let_stmt : Rule Text
 let_stmt =
     token (at TokenKind.Let)
-    <· (when (at TokenKind.DotDotEq) (token (at TokenKind.DotDotEq) <· Grammar.constant_pat)
-          ∣ is [] <· Grammar.alternative)
+    <· checked_pattern Grammar.alternative
     <· optional ":" Grammar.type
     <· optional "=" ((when (at TokenKind.Let) fail ∣ Grammar.expr) <· optional "else" Grammar.block)
 
@@ -113,8 +139,8 @@ readers = [
   ("ident", ident),
   ("ty", by_rule Grammar.type),
   ("literal", by_rule Grammar.literal_pat),
-  ("pat", grouped (by_rule Grammar.pat)),
-  ("pat_param", grouped (by_rule Grammar.alternative)),
+  ("pat", pattern Grammar.pat),
+  ("pat_param", pattern Grammar.alternative),
   ("path", by_rule (Grammar.path true)),
   ("lifetime", by_rule (token (at TokenKind.Lifetime))),
   ("vis", by_rule Grammar.visibility),

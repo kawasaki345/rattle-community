@@ -1105,3 +1105,11 @@ F164-L · lead owns an independent compiler experiment for incomplete nested inc
 ## F165 · Check direct pattern fragments and forwarded captures
 
 F165-L · lead owns the private follow-up to F162 on the reference matcher. Test direct pat and pat_param reads, let statements, nested forms and token trees that contain an opaque macro argument. Compare the matcher with Rust and the F164 experiment, including the separate behavior of leading inclusive ranges. Preserve the original grammar, all established tests and the F157 suite inputs.
+
+## F166 · Direct pattern entry and inclusive range tokens
+
+F166-L · lead owns the combined reference patch, comparison commands, regression cases and test notes. Check the leading token only for pat and pat_param. Compare let, nested and forwarded controls with F165, F164, the published main compiler and Rust. F166-N · native checks for false positives in the pattern traversal and direct token guard. F166-H · host reviews the coverage of forwarded fragments and separated tokens. F166-M · metrics checks the current bootstrap and suite schedules for avoidable stalls. These three reviews are read only. Preserve the prior suite inputs and avoid any update to a running driver.
+
+## F167 · Test five checked projections for the first crate
+
+F167-L · lead owns a separate trial at 2,304 MiB using the existing named_header and four parts for core. Preserve the original import and finish terms, compiler inputs, failures, counts and join checks. Compare with F137, including an independent higher-budget normalization only for byte comparison. Keep the public driver unchanged. F167-B · bench reviews the experimental design and F167-D · diagnostics checks restart hazards of any future extension. Both reviews are read only.

@@ -423,3 +423,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F158 · 2026-12-28 UTC
 
 [F137, F158 and F161](../audits/F158.md) compare a bounded seven-crate replay with isolated 2,560 MiB calls. The larger core import projection and both ways of splitting the final std import matched the earlier results. Both std finishes and all four extra output comparisons succeeded. Two projections saved six launches but used more peak memory during splitting. The default is unchanged.
+
+## F166 · 2026-12-28 UTC
+
+[F166](../audits/F166.md) validates inclusive range bounds in reference pattern fragments and let statements. The reader checks the start of each direct capture separately. All 115 statement assertions, six native fixtures and the reference project checks passed. The main compiler and Rust comparison distinguishes fallback selection from a syntax error.

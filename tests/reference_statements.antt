@@ -3,6 +3,7 @@
 
 from Rattle.syntax.specs.Ast use Ast
 from Rattle.syntax.specs.Input use from_source
+from Rattle.syntax.specs.Tokens use skip_trivia
 from RattleReference.Macros.Expansion use output_of
 from RattleReference.Names.Items use no_item
 from RattleReference.Prelude use
@@ -11,7 +12,9 @@ from RattleReference.Prelude use
 abbrev writes : String → String → String → Bool
 writes rules input expected =
     let macro = record no_item { syntax = Ast.macro_rules (text "m") (from_source (text rules)); } in
-    let action = output_of macro (record { input = text input; is_derive = false; locals = some []; }) in
+    -- Pieces.inside skips initial trivia before passing a macro its arguments.
+    let args = skip_trivia false (text input) in
+    let action = output_of macro (record { input = args; is_derive = false; locals = some []; }) in
     elim (action tt) [
       | refused _ ↦ false
       | accepted (out, _) ↦ spells expected out
@@ -97,5 +100,116 @@ malformed =
     && single "let x | y = z" "2 "
     && single "let x: = 1" "2 "
 
+abbrev pub incomplete : Bool
+incomplete =
+    single "let 1..= = 2" "2 "
+    && single "let 1..=" "2 "
+    && single "let 1..==2" "2 "
+    && single "let 1..= /* end */ = 2" "2 "
+    && single "let 0..=: u8 = 2" "2 "
+    && single "let -3..= = 0" "2 "
+    && single "let MIN..= = 0" "2 "
+    && single "let u8::MIN..= = 0" "2 "
+    && single "let n @ 1..= = 2" "2 "
+    && single "let &1..= = x" "2 "
+
+abbrev pub nested : Bool
+nested =
+    single "let (1..=) = 2" "2 "
+    && single "let Some(1..=) = x" "2 "
+    && single "let [1..=] = [2]" "2 "
+    && single "let S { x: 1..= } = v" "2 "
+    && single "let (1..=, _) = t" "2 "
+    && single "let (1..= | 4) = x" "2 "
+    && single "let Some(..=) = x" "2 "
+
+abbrev pub complete : Bool
+complete =
+    single "let 1.. = 2" "1 "
+    && single "let 1.. /* gap */ = 2" "1 "
+    && single "let -3..=-1 = 0" "1 "
+    && single "let MIN..=MAX = 0" "1 "
+    && single "let u8::MIN..=u8::MAX = 0" "1 "
+    && single "let m!(1..=) = x" "1 "
+    && single "let n /* ..= */ = 1" "1 "
+    && single "let n @ 1..=3 = x" "1 "
+    && single "let &(1..=2) = x" "1 "
+    && single "let (1..=3, _) = x" "1 "
+    && single "let (1..=3 | 4) = x" "1 "
+    && single "let Some(..=2) = x" "1 "
+    && single "let [1..=2] = x" "1 "
+    && single "let S { x: 1..=2 } = v" "1 "
+
+abbrev pattern : String → String → Bool
+pattern = writes "{ ($p:pat) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev parameter : String → String → Bool
+parameter = writes "{ ($p:pat_param) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev pub direct : Bool
+direct =
+    pattern "1..=" "2 "
+    && pattern "0 | 1..=" "2 "
+    && pattern "0 | 1..=2" "1 "
+    && parameter "1..= /* end */" "2 "
+    && parameter "1..=2" "1 "
+    && parameter "0 | 1..=2" "2 "
+    && pattern "(-2..=, _)" "2 "
+    && parameter "[..=, ..]" "2 "
+    && parameter "[..=3, ..]" "1 "
+    && pattern "m!([..=, ..])" "1 "
+    && parameter "m!([..=, ..])" "1 "
+    && parameter "Pair(m!(1..=), 0..=)" "2 "
+    && parameter "Pair(m!(1..=), 0..=9)" "1 "
+    && pattern "S { f: n @ (0 | 1..=), g: _, .. }" "2 "
+    && pattern "S { f: n @ (0 | 1..=3), g: _, .. }" "1 "
+
+abbrev pub leading : Bool
+leading =
+    pattern "..=2" "2 "
+    && parameter "..=2" "2 "
+    && pattern "/* before */ ..=MAX" "2 "
+    && parameter "..= -1" "2 "
+    && pattern "..= /* gap */ 2" "2 "
+    && pattern "(..=2)" "1 "
+    && parameter "Some(..=MAX)" "1 "
+    && parameter "n @ ..=9" "1 "
+    && pattern "0 | ..=2" "1 "
+    && pattern ".." "1 "
+    && parameter ".." "1 "
+    && pattern "1.." "1 "
+    && single "let ..=2 = x" "1 "
+    && single "let (..=2) = x" "1 "
+    && single "let m!(..=) = x" "1 "
+
+-- The first token is relative to each capture, even after a separator.
+abbrev split : String → String → Bool
+split = writes "{ ($p:pat_param | $q:pat_param) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev patterns : String → String → Bool
+patterns = writes "{ ($($p:pat),+) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev parameters : String → String → Bool
+parameters = writes "{ ($($p:pat_param),+) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev assignment : String → String → Bool
+assignment = writes "{ ($p:pat = $e:expr) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev pub separated : Bool
+separated =
+    split "0 | ..=2" "2 "
+    && split "0 | (..=2)" "1 "
+    && patterns "0, /* gap */ ..=2" "2 "
+    && patterns "0, (..=2)" "1 "
+    && parameters "0, ..=2" "2 "
+    && parameters "0, (..=2)" "1 "
+    && assignment "..=2" "2 "
+    && assignment ".. = 2" "1 "
+    && writes "{ ($p:pat_param = $e:expr) => { 1 }; ($($rest:tt)*) => { 2 }; }" ".. /* gap */ = 2" "1 "
+    && pattern "| ..=2" "1 "
+    && parameter "| ..=2" "2 "
+    && pattern "/* before */ 0..=MAX" "1 "
+
 abbrev pub value : Bool
 value = selection && semicolons && items && bindings && blocks && repetitions && extensions && malformed
+    && incomplete && nested && complete && direct && leading && separated
