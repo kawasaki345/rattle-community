@@ -443,3 +443,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F171 · 2026-12-28 UTC
 
 [F169 and F171](../audits/F171.md) add `rounds4` for lower-memory import fallback. The seven-crate layout trial at 2,304 MiB reproduced all 938 ranges, both sampled MIR outputs and the restart. F173 and F176 expose prewarm costs and allow smaller planner groups in the replay tool. Loading one crate per process let both planners reproduce the saved result at 2,304 MiB. The production defaults are unchanged.
+
+## F179 · 2026-12-28 UTC
+
+[F175, F177, F178 and F180](../audits/F175.md) retain the failed F157 first verdict. The retry on a copy passed 109 programs and 148 verdicts. Replacing both large finishes with checked halves let the first verdict run at 2,304 MiB. A separate core-only split still hit that limit. [F179](../audits/F179.md) distinguishes direct runner failures from normal return bytes. The revised loop passed all 109 retained program inputs.

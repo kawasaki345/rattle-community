@@ -13,6 +13,10 @@ The programs are unproved, so each runs under that command, such as a sandbox or
 | `programs/` | What they print and return, once stage 0 has built them. They share the modules in `helpers/`, and the default allocator. |
 | `verdicts/` | The reference's verdict and its reason, without its checks of `main` and of sizes. |
 
+## Program exits
+
+Rattle Community added a Python 3 observer with a 60-second deadline. On timeout it terminates the runner process group and waits for the direct child. All byte values, including 124, 127 and 142, can be ordinary exits. A failed launch, timeout or signal reported for the direct child stops the suite. Keep the runner command and its arguments in RUN_UNDER. A wrapper that turns a signal into an ordinary exit hides the distinction from the observer. Use a runner that preserves termination status and enforces the isolation you need.
+
 ## Keeping a run
 
 Rattle Community added an optional directory for inspecting a failed checker call or comparing generated programs. Normally the driver removes its temporary directory on exit. To keep one run, choose a new path outside the checkout. For example, from rattle/ with a trusted runner set in RUN_UNDER, run

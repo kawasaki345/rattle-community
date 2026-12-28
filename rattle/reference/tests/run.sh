@@ -1,13 +1,17 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to propagate failed reads and retain requested test evidence.
+# Modified by Rattle Community to distinguish runner failures, propagate read errors and retain test evidence.
 
 # Checks each case against its "//=" lines. README.md says how to run this.
 
 set -euo pipefail
 : "${RUN_UNDER:?has to be a command that runs an unproved program}"
 export LC_ALL=C ANTT=${ANTT:-antt} here
+if [[ $RUN_UNDER != *[![:space:]]* ]]; then
+  echo 'error: RUN_UNDER must name a command' >&2
+  exit 2
+fi
 here=$(dirname "$(realpath "$0")")
 # Keep temporary files and the cleanup path valid after changing directories.
 if [[ -n ${TMPDIR:-} && $TMPDIR != /* ]]; then export TMPDIR=$PWD/$TMPDIR; fi
@@ -51,6 +55,10 @@ done > crates
 echo "declared $here/helpers/declared/lib.rt std" >> crates
 echo "cases cases/main.rt os std declared" >> crates
 WORK=$PWD/work "$here/../stage0/stage0.sh" --unproved crates program
+if [[ ! -f program || ! -x program ]]; then
+  echo 'error: missing executable program' >&2
+  exit 1
+fi
 
 # compare CASE: prints a line unless the standard input is what the case expects, but for spaces.
 compare() {
@@ -60,10 +68,52 @@ compare() {
   [ "${found//[[:space:]]}" = "${expected//[[:space:]]}" ] || echo "${1#"$here"/}:" $found", not" $expected
 }
 
+# A shell status of 142 can mean either a returned byte or SIGALRM.
+# Observe the runner directly and reserve the comparison for normal exits.
+run_program() {
+  python3 -I -B -c '
+import os
+import signal
+import subprocess
+import sys
+import time
+
+def terminate(signum, frame):
+    sys.exit("program observer interrupted")
+
+signal.signal(signal.SIGTERM, terminate)
+try:
+    runner = subprocess.Popen(sys.argv[1:], start_new_session=True)
+except OSError as error:
+    sys.exit(f"runner failed to start: {error}")
+try:
+    status = runner.wait(timeout=60)
+except subprocess.TimeoutExpired:
+    sys.exit("program timed out")
+finally:
+    if runner.returncode is None:
+        # Keep the leader unreaped until the group has received both signals.
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        try:
+            os.killpg(runner.pid, signal.SIGTERM)
+            time.sleep(0.5)
+            os.killpg(runner.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        runner.wait()
+if status < 0:
+    sys.exit(f"runner terminated by signal {-status}")
+print("returns", status)
+' $RUN_UNDER "$PWD/program" < input || {
+    local status=$?
+    echo "${1#"$here"/}: program runner failed (status $status)" >&2
+    return "$status"
+  }
+}
+
 for i in "${!programs[@]}"; do
   printf "\\x$(printf %02x "$i")" > input
-  { status=0; timeout 60 $RUN_UNDER "$PWD/program" < input || status=$?; echo "returns $status"; } |
-    compare "${programs[i]}"
+  run_program "${programs[i]}" | compare "${programs[i]}"
 done > failures
 
 # Stage 0 skips what it refuses, so a case could pass without the item that it is about.

@@ -1153,3 +1153,19 @@ F176-L · lead owns an isolated variant of the F173 replay tool. Reproduce the i
 ## F177 · Test verdict imports before judging cases
 
 F177-L · lead owns a paired comparison using an independent copy of the F157 cache and exactly the same failed input as F175. Use the verdict limits for checked imports, preserve the failed normalization, and account for every checker call. F177-N · native reviews the cache admission conditions and leaner loading options read only. F177-B · bench reviews the resource accounting and F157 replication script read only. No change to running suite or compiler jobs.
+
+## F178 · Recheck split finishes under the verdict budget
+
+F178-L · lead owns a separate copy of the F157 project. Recompute the two large finishes using existing checked halves and joins. Compare normalized joins with the saved whole results, then measure the original first verdict with and without checked imports on independent cache copies. Record both the setup and verdict budgets. Preserve the F157 program, dependencies, templates and failed run. F178-N · native reviews safe equivalence checks and F178-M · metrics reviews the planned cache controls, both read only. Do not modify F120 or F172.
+
+## F179 · Distinguish signals from program return bytes
+
+F179-L · lead owns reference/tests/run.sh, the Linux runner and documentation. Reproduce collisions between shell statuses and expected program outputs, including 142 for casts. Preserve valid high returns, stdin, command arguments, checker errors and timeout enforcement. F179-H · host owns the additional cases for tests/bootstrap_reference.py in a separate working copy. F179-D · diagnostics reviews timeout and process termination behavior. F179-B · bench checks the mapping of real reference programs to potential false successes and the previous observations. Both reviews are read only. Keep existing runner and dependency policies in effect.
+
+## F180 · Isolate the effect of the std finish
+
+F180-L · lead owns one independent F157 copy with the two verified core finish projections from F178 and the original whole std. Check the retained std entry and final imports with the Stage 0 budget, then run the identical first verdict with the lower step limit. Compare with F178 at 2,304 MiB. Do not mix a verdict cache into setup or modify the running F172 project.
+
+## F181 · Measure a fixed layout for import rounds
+
+F181-L · lead owns a new isolated seven-crate project with the existing import rounds, a header and quarters for large imports and two halves for large finishes from the start. Compare against F169 including both normal forms, every planned interval, restart and all process peaks at 2,304 MiB. F181-N · native evaluates how to avoid a new mode while protecting the lower budget. F181-M · metrics reviews how to handle verdict headroom for F172. Both reviews are read only. Keep automatic fallback behavior and running workspaces unchanged.

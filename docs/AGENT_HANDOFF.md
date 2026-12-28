@@ -482,3 +482,7 @@ Use `python3 -B -m app.bootstrap_evidence build.log rattle/build --memory-events
 ## F171 handoff · 2026-12-28 UTC
 
 Start with `bash tests/bootstrap_rounds.sh` and `bash tests/bootstrap_replay.sh`. For a trusted saved stage use `bash tests/bootstrap_batches.sh --prewarm crate --group-width 4 --process-memory 2304MiB`. [F171](../audits/F171.md) separates the earlier bounded native inputs from the new selectable mode. Track the F172 reference run separately from F175 verdict retries and the F120 bootstrap. Check F164 action logs before main compiler integration. No new Proof Lab exchange or release.
+
+## F179 handoff · 2026-12-28 UTC
+
+Base 0d8e55196. Run `python3 -B -W error tests/bootstrap_reference.py -v` and the [F175 comparison](../audits/F175.md) on trusted inputs. Keep F172 separate from the F157 replay. Check whether its std finish is whole when judging the first case. Compare F181 against F169 before selecting a fixed layout. Keep F120 and the delayed main compiler proofs on their own inputs. No new Proof Lab exchange or release.

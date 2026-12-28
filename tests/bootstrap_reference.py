@@ -12,7 +12,7 @@ HARNESS = Path(__file__).resolve().parents[1] / "rattle/reference/tests/run.sh"
 STAGE = r"""#!/bin/bash
 set -eu
 [[ $* == "--unproved crates program" ]]
-if [[ $MODE == blocked ]]; then echo stage >> "$TRACE"; fi
+if [[ $MODE == blocked || $MODE == blank ]]; then echo stage >> "$TRACE"; fi
 mkdir -p "$WORK/src"
 case $MODE in
   stage) echo 'partial build' > "$WORK/progress"; exit 19 ;;
@@ -23,13 +23,27 @@ case $MODE in
     printf '%s\n' 'skipped 1 core::other: refused' 'skipped 7 cases::case0::unused: refused' > "$WORK/skipped" ;;
   *) : > "$WORK/skipped" ;;
 esac
+if [[ $MODE == absent ]]; then exit 0; fi
 cat > program <<'SH'
 #!/bin/bash
 echo 'program output'
-if [[ $MODE = wrong_status ]]; then exit 3; fi
+case $MODE in
+  alarm) kill -ALRM "$$" ;;
+  timeout|closed)
+    trap '' TERM
+    echo "$$" > "$RUNNER_PID"
+    if [[ $MODE == closed ]]; then exec >/dev/null 2>&1; fi
+    sleep 6
+    echo late >> "$TRACE"
+    exit 124 ;;
+  high)
+    [[ $("$REAL_OD" -An -v -tx1 | tr -d '[:space:]') == 00 ]] || exit 1
+    exit "$RETURN_BYTE" ;;
+  wrong_status) exit 3 ;;
+esac
 exit 7
 SH
-chmod +x program
+if [[ $MODE != noexec ]]; then chmod +x program; fi
 """
 
 CHECKER = r"""#!/usr/bin/env python3
@@ -71,18 +85,19 @@ fi
 
 
 class BootstrapReference(unittest.TestCase):
-    def run_harness(self, mode, *, work=None, relative=False):
+    def run_harness(self, mode, *, work=None, relative=False, expected=7):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             tests = root / "reference/tests"
             tests.mkdir(parents=True)
             shutil.copyfile(HARNESS, tests / "run.sh")
             (tests / "Verdict.antt.in").touch()
+            output = "" if mode in ("launch", "absent", "noexec") else "//= program output\n"
             for path, content in (
                 (root / "reference/stage0/stage0.sh", STAGE),
                 (root / "antt", CHECKER),
                 (root / "od", OD),
-                (tests / "programs/example/return.rt", "//= program output\n//= returns 7\n"),
+                (tests / "programs/example/return.rt", output + f"//= returns {expected}\n"),
                 (tests / "verdicts/example/a.rt", "// serial\n//= valid\n"),
                 (tests / "verdicts/example/b.rt", "// worker\n//= invalid: wrong type\n"),
                 (tests / "verdicts/example/c.rt", "// other\n//= valid\n"),
@@ -98,10 +113,28 @@ class BootstrapReference(unittest.TestCase):
             env = {"PATH": f"{root}:{os.environ['PATH']}", "TMPDIR": scratch.name if relative else str(scratch),
                    "RUN_UNDER": "env", "JOBS": "2",
                    "ANTT": str(root / "antt"), "TRACE": str(trace), "MODE": mode, "REAL_OD": shutil.which("od")}
+            if mode == "launch":
+                env["RUN_UNDER"] = str(root / "absent-runner")
+            elif mode == "blank":
+                env["RUN_UNDER"] = " \t "
+            elif mode in ("timeout", "closed"):
+                # Shorten only the test copy. The runner ignores TERM and would
+                # otherwise outlive its observer or hold the comparison open.
+                script = tests / "run.sh"
+                source = script.read_text()
+                self.assertEqual(source.count("runner.wait(timeout=60)"), 1)
+                script.write_text(source.replace("runner.wait(timeout=60)", "runner.wait(timeout=0.5)"))
+                env["RUNNER_PID"] = str(root / "pid")
+            elif mode == "high":
+                env["RUN_UNDER"] = f"env RETURN_BYTE={expected}"
             if work is not None:
                 env["RATTLE_REFERENCE_WORK"] = os.path.relpath(work, root) if relative else str(work)
             result = subprocess.run(["bash", tests / "run.sh"], cwd=root, env=env,
                                     capture_output=True, text=True, timeout=15)
+            if mode in ("timeout", "closed"):
+                pid = int((root / "pid").read_text())
+                self.assertFalse(Path(f"/proc/{pid}").exists())
+                self.assertIn("program timed out", result.stderr)
             self.assertEqual(list(scratch.iterdir()), [])
             return result, trace.read_text().splitlines()
 
@@ -177,6 +210,33 @@ class BootstrapReference(unittest.TestCase):
                 self.assertEqual(result.stderr, "")
                 self.assertEqual(calls[0], "serial")
                 self.assertCountEqual(calls[1:], ["worker", "other"])
+
+    def test_runner_and_program_preflight(self):
+        for mode, status, message in (("blank", 7, "error: RUN_UNDER must name a command"),
+                                      ("absent", 127, "error: missing executable program"),
+                                      ("noexec", 126, "error: missing executable program")):
+            with self.subTest(mode=mode):
+                result, calls = self.run_harness(mode, expected=status)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn(message, result.stderr)
+                self.assertEqual(calls, [])
+
+    def test_execution_failures_are_not_program_returns(self):
+        for mode, status in (("alarm", 142), ("launch", 127), ("timeout", 124), ("closed", 124)):
+            with self.subTest(mode=mode):
+                result, calls = self.run_harness(mode, expected=status)
+                self.assertNotEqual(result.returncode, 0, result.stdout)
+                self.assertIn("programs/example/return.rt", result.stderr)
+                self.assertEqual(calls, [])
+
+    def test_high_returns_with_runner_arguments_and_input_byte(self):
+        for status in (124, 127, 131, 142, 255):
+            with self.subTest(status=status):
+                result, calls = self.run_harness("high", expected=status)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(result.stdout, "0 of 4 cases fail\n")
+                self.assertEqual(result.stderr, "")
+                self.assertCountEqual(calls, ["serial", "worker", "other"])
 
     def test_serial_diagnostic(self):
         prefix = "verdicts/example/a.rt: "
