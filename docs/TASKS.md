@@ -1185,3 +1185,19 @@ F184-L · lead owns isolated reference transcriber and AST tests. Reproduce sign
 ## F185 · Recover a local MIR inventory after dispatch
 
 F185-L · lead owns a read-only Python command for trusted, stationary Stage 0 workspaces and its documentation. Reproduce the overwritten dispatch file in a completed run. Check the original endpoints, crate boundaries, leaf step arguments, published modules and registrations. Report aggregate counts without names or paths. Report structural evidence only. F185-H · host owns the unit tests in a separate working copy. F185-B · bench reviews corner cases using completed retained runs. F185-D · diagnostics checks privacy and failure behavior. Both reviews are read only. Do not execute generated code or change the driver.
+
+## F186 · Locate memory pressure during the full build
+
+F186-L · lead owns the local F120 sample analysis, structural replay and the F181 restart comparison. Bound each phase by complete log lines, separate sampled session totals from process peaks and cgroup events, and retain missing samples and time gaps. F186-M · metrics checks attribution and sampling independently. F186-B · bench inspects the grouped translation driver and retained F82 and F120 files for measurable repeated work or avoidable memory overlap. Both reviews are read only. Do not change running workspaces or infer a memory ceiling from a trace.
+
+## F187 · Negative literal receivers following an operator
+
+F187-L · lead owns isolated reference grammar checks and transcriber changes if warranted. Compare operator prefixes with nested macro input, repetition, casts and range controls. F187-H · host owns a standalone Rust and Rattle compatibility fixture in a separate working copy. F187-N · native checks which operator contexts can be handled without rewriting macro input or changing fragment matching. F187-D · diagnostics checks the outstanding main compiler diagnostic differences against existing tests. Both reviews are read only. Keep proof inputs, the compiler installation and all active runs separate.
+
+## F188 · Test smaller translations after a grouped refusal
+
+F188-L · lead owns a separate replay using a stationary copy of the F120 input. Compare pairs with four independent calls after reported four-way refusals under the same 3,072 MiB cap. Require exact per-range results, account for failures and compare against nearby successes. F188-B · bench checks safe extraction of dependencies and controls read only. Do not change a running build or publish an adaptive policy without evidence.
+
+## F189 · Keep missing punctuation after a field named union
+
+F189-L · lead owns a local compiler copy, diagnostic change, candidate builds, evidence and affected proof checks. Reproduce the reported unsupported feature on a missing field colon and verify locations and rendering in both file modes. Preserve the existing unsupported item diagnostics. F189-D · diagnostics owns standalone test cases in a separate working copy. F189-H · host checks how to run the upstream golden test independently. Keep the compiler installation unchanged while F164 is pending.

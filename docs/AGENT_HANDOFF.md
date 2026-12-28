@@ -494,3 +494,7 @@ Base 17dc51d1d. Run `bash tests/reference_receivers.sh` with a matching AnTT and
 ## F182 handoff · 2026-12-28 UTC
 
 Base 47e2030f0. Start with `bash tests/bootstrap_rounds.sh` and `python3 -B tests/bootstrap_jobs.py`. Use a fresh WORK with `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-rounds` as in [F182](../audits/F182.md). Check the separate F181 retry and F183 nine-crate run, including the first verdict. F120 and F172 retain their own inputs. Continue the main compiler proof checks when resources allow. No new Proof Lab exchange or release.
+
+## F186 and F187 handoff · 2026-12-28 UTC
+
+Base 5d927addb. Run `bash rattle/reference/check.sh` and `bash tests/reference_receivers.sh` on Linux with a matching native checker. For F120 use `python3 -B -m app.bootstrap_ranges WORK MANIFEST` again after the driver stops, then check Stage 4 and 5 if present. The MIR snapshot passed. Keep F188 recovery timing separate from the original run. Check the F181 restart, F183 fixed projections and F172 verdicts before recommending settings. F189 has passed the syntax actions and awaits compiler comparisons. Proof Lab exchange is unchanged.

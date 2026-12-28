@@ -146,14 +146,23 @@ binds_literal name (repetition _ _ _ rest) = binds_literal name rest
 binds_literal name (variable it kind rest) =
     if same_text it name then spells "literal" kind else binds_literal name rest
 
-abbrev group_receiver : Pieces → Captures → Pieces → Pieces
--- Leading opening brackets preserve the expression position. Stop before
--- any other word, including a macro name that introduces a token tree.
-group_receiver matcher captures (word delimiter rest) =
-    word delimiter (
-      if spells "(" delimiter || spells "[" delimiter || spells "{" delimiter
-      then group_receiver matcher captures rest else rest)
-group_receiver matcher captures (variable name kind (word dot rest)) =
+-- A leading numeric expression can contain a negation, opening brackets
+-- and arithmetic with a literal on the left. Stop at names and captures
+-- so we never descend into the input of a nested macro.
+abbrev arithmetic : Text → Bool
+arithmetic op =
+    spells "+" op || spells "-" op || spells "*" op || spells "/" op || spells "%" op
+
+abbrev group_receiver : Pieces → Captures → (after_literal : Bool) → Pieces → Pieces
+group_receiver matcher captures true (word op rest) =
+    word op (if arithmetic op then group_receiver matcher captures false rest else rest)
+group_receiver matcher captures false (word it rest) =
+    word it (
+      if spells "(" it || spells "[" it || spells "{" it || spells "-" it
+      then group_receiver matcher captures false rest
+      else if Grammar.at_literal (from_source it)
+      then group_receiver matcher captures true rest else rest)
+group_receiver matcher captures false (variable name kind (word dot rest)) =
     let tail = word dot rest in
     let negative : Bool = elim (find (λ it. same_text it.0 name) captures) [
       | some (_, fragment it) ↦ first_byte it == b'-'
@@ -162,7 +171,7 @@ group_receiver matcher captures (variable name kind (word dot rest)) =
     if spells "." dot && negative && binds_literal name matcher
     then word (text "(") (variable name kind (word (text ")") tail))
     else variable name kind tail
-group_receiver _ _ template = template
+group_receiver _ _ _ template = template
 
 abbrev by_rule : (crate : ℕ) → Call → (matcher template : Text) → Option (Result Text)
 by_rule crate call matcher template = elim (match_all (pieces_of true matcher) call.input) [
@@ -171,7 +180,7 @@ by_rule crate call matcher template = elim (match_all (pieces_of true matcher) c
       let pattern = pieces_of true matcher in
       let captures = zip (variables_of pattern) found in
       let pieces = pieces_of false template in
-      let body = if is_some call.locals then group_receiver pattern captures pieces else pieces in
+      let body = if is_some call.locals then group_receiver pattern captures false pieces else pieces in
       let taken = names_within call.input ++ unwrap_or call.locals [] in
       let output =
         transcribe (is_some call.locals) taken (new_mark (taken ++ names_within template))

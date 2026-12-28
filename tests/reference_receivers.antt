@@ -104,5 +104,24 @@ boundaries =
       "[ ( -3i8 . abs ( ) ) , ( 4i8 . abs ( ) ) ] "
     && writes (expand none "{ ($x:literal) => { ($x.abs()) }; }" "-3i8") "( -3i8 . abs ( ) ) "
 
+abbrev pub arithmetic : Bool
+arithmetic =
+    grouped "{ ($x:literal) => { 1i8 + $x.abs() }; }" "1i8 + ( -3i8 ) . abs ( ) "
+    && grouped "{ ($x:literal) => { -$x.abs() }; }" "- ( -3i8 ) . abs ( ) "
+    && grouped "{ ($x:literal) => { (2i8 * ($x.abs())) }; }" "( 2i8 * ( ( -3i8 ) . abs ( ) ) ) "
+    && grouped "{ ($x:literal) => { [{ 5i8 - $x.abs() }] }; }" "[ { 5i8 - ( -3i8 ) . abs ( ) } ] "
+    && grouped "{ ($x:literal) => { -8 / 4 % $x.abs() }; }" "- 8 / 4 % ( -3i8 ) . abs ( ) "
+
+abbrev pub stops : Bool
+stops =
+    writes (in_body "{ ($x:literal) => { 1 + inner!($x.abs()) }; }" "-3i8")
+      "1 + inner ! ( -3i8 . abs ( ) ) "
+    && writes (in_body "{ ($x:literal) => { inner!(1 + $x.abs()) }; }" "-3i8")
+      "inner ! ( 1 + -3i8 . abs ( ) ) "
+    && writes (in_body "{ ($x:literal) => { 1..=$x.abs() }; }" "-3i8") "1 ..= -3i8 . abs ( ) "
+    && writes (in_body "{ ($x:literal) => { 1 as $x.abs() }; }" "-3i8") "1 as -3i8 . abs ( ) "
+    && writes (in_body "{ ($x:literal) => { 1 + $x.abs() }; }" "3i8") "1 + 3i8 . abs ( ) "
+    && writes (in_body "{ ($($x:literal),*) => { 1 + $($x.abs())* }; }" "-3i8") "1 + -3i8 . abs ( ) "
+
 abbrev pub value : Bool
-value = controls && unchanged && leading && later && brackets && boundaries
+value = controls && unchanged && leading && later && brackets && boundaries && arithmetic && stops

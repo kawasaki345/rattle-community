@@ -455,3 +455,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F182 · 2026-12-28 UTC
 
 [F182](../audits/F182.md) adds the opt-in `fixed-rounds` naming mode. The isolated layout trial at 2,304 MiB matched 938 ranges with 175 successful calls before the deliberate stop. The first group peak fell from 2,354,772 to 1,221,876 KiB. The peak across successful children fell to 2,263,284 KiB. No default or proof setting changed.
+
+## F186 and F187 · 2026-12-28 UTC
+
+The [full-size translation](../audits/F186.md) completed 2,679 intervals at 3,072 MiB per checker. Five groups needed individual retries. The frozen inventory and saved dispatch agree. Later bootstrap stages are separate. The [reference arithmetic fix](../audits/F187.md) groups negative literal receivers after literal arithmetic while leaving nested macro input intact. Six fixtures, the reference, bootstrap proof and Stage 0 checks passed. The Rust and main compiler controls returned 127.
