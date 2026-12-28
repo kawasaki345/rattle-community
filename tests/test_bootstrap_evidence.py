@@ -291,3 +291,70 @@ class EvidenceTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["status"], "invalid")
         self.assertNotIn(b"core.interface", result.stdout + result.stderr)
         self.assertEqual((self.build / "stage5/core.interface").read_bytes(), b"other")
+
+    def test_memory_events_are_opt_in_and_scoped_to_the_current_phase(self):
+        empty = inspect_build(self.log, self.build, 0, memory_events=True)
+        self.assertEqual(empty["memory_events"], {"imports": 0, "finishes": 0, "mir_groups": 0})
+        imported = b"splitting Imported_private_module after reaching the process memory limit\n"
+        finished = b"splitting Crate_app after reaching the process memory limit\n"
+        retry = b"MIR: Together0 reached the process memory limit, retrying individual batches\n"
+        attempt = ATTEMPT.replace(b"names: private_module\n", imported + b"names: private_module\n")
+        attempt = attempt.replace(
+            b"names: app\n",
+            imported + b"note: " + imported + imported.replace(b"\n", b" extra\n")
+            + finished + retry + b"names: app\n" + imported + finished,
+        )
+        data = (START + attempt + finished + retry + retry.replace(b"0", b"01")
+                + retry.replace(b"\n", b" extra\n") + FINISH + retry + EQUAL + SUM)
+        self.log.write_bytes(data.replace(b"\n", b"\r\n"))
+        legacy = inspect_build(self.log, self.build, 0)
+        self.assertEqual(legacy["schema"], 1)
+        self.assertNotIn("memory_events", legacy)
+        result = self.invoke("--memory-events", "--exit-code=0")
+        self.assertEqual(result.returncode, 0)
+        self.assertNotIn(b"private_module", result.stdout + result.stderr)
+        record = json.loads(result.stdout)
+        self.assertEqual(record, {
+            **empty, "memory_events": {"imports": 1, "finishes": 1, "mir_groups": 1},
+        })
+        self.assertEqual(record["schema"], 3)
+        duplicate = self.invoke("--memory-events", "--memory-events", "--exit-code=0")
+        self.assertEqual(duplicate.returncode, 2)
+        self.log.write_bytes(b"Stage 4\n")
+        invalid = self.invoke("--memory-events")
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(json.loads(invalid.stdout), {"schema": 3, "status": "invalid"})
+        with self.assertRaises(ValueError):
+            inspect_build(self.log, self.build, memory_events=1)
+
+    def test_memory_events_span_attempts_without_relaxing_restart_checks(self):
+        imported = b"splitting Imported_app after reaching the process memory limit\n"
+        finished = b"splitting Crate_app after reaching the process memory limit\n"
+        retry = b"MIR: Together65175 reached the process memory limit, retrying individual batches\n"
+        first = START + ATTEMPT.replace(b"MIR:", imported + b"MIR:") + retry
+        second = ATTEMPT.replace(b"names: private", imported + b"names: private")
+        second = second.replace(b"MIR:", finished + b"MIR:") + retry.replace(b"65175", b"0")
+        trailer = FINISH + EQUAL + SUM
+        self.log.write_bytes(first + second + trailer)
+        legacy = inspect_build(self.log, self.build, 0, stage1_restarts=1)
+        self.assertEqual(legacy["schema"], 2)
+        self.assertNotIn("memory_events", legacy)
+        options = dict(stage1_restarts=1, memory_events=True)
+        self.assertEqual(inspect_build(self.log, self.build, 0, **options), {
+            **legacy, "schema": 3, "memory_events": {"imports": 1, "finishes": 1, "mir_groups": 2},
+        })
+        with self.assertRaises(ValueError):
+            inspect_build(self.log, self.build, 0, memory_events=True)
+        for rest in (second + trailer[:-1], second.replace(b"app", b"different_module") + trailer,
+                     second.replace(b"MIR: 12", retry + b"MIR: 12") + trailer):
+            self.log.write_bytes(first + rest)
+            with self.subTest(rest=rest), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, 0, **options)
+
+        self.log.write_bytes(first + second.split(b"MIR: 12")[0] + imported[:-1])
+        for code, status in ((None, "incomplete"), (3, "failed")):
+            record = inspect_build(self.log, self.root / "absent", code, **options)
+            self.assertEqual(record["status"], status)
+            self.assertIsNone(record["mir_batches"])
+            self.assertIsNone(record["compiler_sha256"])
+            self.assertEqual(record["memory_events"], {"imports": 1, "finishes": 1, "mir_groups": 1})

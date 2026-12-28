@@ -474,3 +474,7 @@ Run `bash tests/bootstrap_auto_names.sh` and `bash tests/bootstrap_rounds.sh` fr
 ## F163 handoff · 2026-12-28 UTC
 
 Use the [bounded replay](../audits/F163.md) and `bash tests/bootstrap_auto_names.sh` with a trusted cache. Retain F169 as an isolated test of the seven crates at 2,304 MiB. Compare decisions and planner peaks before considering the F171 prototype. F120, F157 and the F164 proof checks are separate jobs. No Proof Lab exchange or release.
+
+## F174 handoff · 2026-12-28 UTC
+
+Use `python3 -B -m app.bootstrap_evidence build.log rattle/build --memory-events` for a trusted running log. Add an exit status only after the driver exits. See [F174](../audits/F174.md) for restart and failure checks. Continue the lower-budget driver and planner trials and compare the separate F157 verdict retry with the retained program. No change to Proof Lab exchange.

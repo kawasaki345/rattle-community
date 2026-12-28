@@ -435,3 +435,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F163 · 2026-12-28 UTC
 
 [F163, F167 and F170](../audits/F163.md) checked a seven-crate replay and restart at 2,560 MiB per process, five projections of each core operation at 2,304 MiB and three planner widths on identical inputs. Both core joins passed and their separate higher-budget dumps matched F14. All three planners produced the same 938 ranges. No change to defaults.
+
+## F174 · 2026-12-28 UTC
+
+[F174](../audits/F174.md) adds opt-in counts of visible Stage 1 memory fallback messages. A bounded seven-crate log yielded two import and one finish message. Its restart selected the same partitions without additional messages. Existing report formats and the compiler comparison are unchanged when the flag is absent.

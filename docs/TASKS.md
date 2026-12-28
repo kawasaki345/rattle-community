@@ -1129,3 +1129,19 @@ F170-L · lead owns a native seven-crate planner comparison from the completed F
 ## F171 · Prototype a distinct rounds4 mode
 
 F171-L · lead owns isolated driver edits for a mode that keeps the round algorithm, selects four table quarters plus a header on any large import fallback and retains halves on finish fallback. Preserve the existing modes, their markers and worker limits. Test original workspaces, refusal paths, interrupted restarts, the outer entry point and the exact layout. F171-H · host owns a separate shell test proposal in work/native/extra171.sh. F171-D · diagnostics reviews the design for layout conflicts. F171-B · bench checks caller coverage and terminology. No public driver integration until the native inputs and results have been compared.
+
+## F172 · Exercise the combined reference reader and naming driver
+
+F172-L · lead owns an independent suite with the F166 reader and F171 candidate in a fresh project. Use a clean cache, one checker at a time and the original grouping width. Compare all programs, verdict sources, MIR ranges and omissions with their inputs. Preserve any process refusal and distinguish an incomplete run from a completed suite. Keep the in-flight F157 suite separate. No new benchmark or release claims.
+
+## F173 · Replay smaller MIR planning groups reproducibly
+
+F173-L · lead owns a bounded comparison option in tests/bootstrap_batches.sh and the shared grouping helper after F171. Keep production at eight crates. Exercise strict width selection, reject conflicts and preserve the ordered dependencies and exact Ends comparison. F173-H · host drafts width and failure tests in work/native/width173.sh only. F173-M · metrics reviews the distinction between warmed and first-import peaks read only. Compare the helper on a real saved stage before integration.
+
+## F174 · Count Stage 1 process-limit retries in build reports
+
+F174-L · lead owns the opt-in report in app/bootstrap_evidence.py and documentation. F174-H · host owns a standalone draft of focused unit tests at work/native/events174.py. F174-D · diagnostics reviews the exact driver lines, phases and incomplete input handling. F174-M · metrics reviews schema compatibility and restart aggregation. The latter reviews are read only. Do not expose paths or names, interpret retry messages as successes, modify the driver, or change existing reports without the new flag.
+
+## F175 · Recover the first verdict and account for the whole suite
+
+F175-L · lead owns isolated retries of the F157 first verdict. Keep the initial status 3 and do not change the original program or cases. Verify the real program output and unused-item inventory, distinguish first use from subsequent cache hits and compare each generated verdict input against its source. Keep the original checker arguments, then separate higher-budget comparisons if necessary. F175-N · native reviews the cost of importing Every for verdicts and possible alternatives read only. F175-B · bench checks whether the proposed rerun can reproduce the verdict inputs without treating a retry as an uninterrupted pass.

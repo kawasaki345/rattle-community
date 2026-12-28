@@ -16,6 +16,24 @@ from app.bootstrap_artifacts import compare
 
 _EQUAL = b"Stages 4 and 5 are equal. The compiler is build/rattle, and no theorem covers it."
 _LINE_LIMIT = 1 << 20
+_MIR_RETRY = re.compile(
+    rb"MIR: Together(?:0|[1-9][0-9]*) reached the process memory limit, "
+    rb"retrying individual batches"
+)
+_SPLIT = re.compile(rb"splitting (Imported|Crate)_([A-Za-z_]\w*) after reaching the process memory limit")
+
+
+def _count_split(line, result, crate):
+    """Count visible messages across attempts, keeping names out of the report."""
+    if not result["syntax_batches"] or result["mir_batches"]:
+        return None
+    if line.startswith(b"names: "):
+        return line[7:]
+    match = _SPLIT.fullmatch(line)
+    if match and match[2] == crate:
+        key = "imports" if match[1] == b"Imported" else "finishes"
+        result["memory_events"][key] += 1
+    return crate
 
 
 def _workload_line(line, result, names):
@@ -32,10 +50,9 @@ def _workload_line(line, result, names):
     if not batches:
         # The grouped worker reports its first item ID, not a batch count.
         # Only a planned attempt can have a memory fallback.
-        if result["mir_batches"] and re.fullmatch(
-            rb"MIR: Together(?:0|[1-9][0-9]*) reached the process memory limit, "
-            rb"retrying individual batches", line,
-        ):
+        if result["mir_batches"] and _MIR_RETRY.fullmatch(line):
+            if "memory_events" in result:
+                result["memory_events"]["mir_groups"] += 1
             return None
         if names is not None and line.startswith((b"syntax:", b"names:", b"MIR:")):
             raise ValueError("invalid workload marker")
@@ -53,7 +70,9 @@ def _workload_line(line, result, names):
 
 
 def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
-                  stage1_restarts: int | None = None) -> dict:
+                  stage1_restarts: int | None = None, memory_events: bool = False) -> dict:
+    if type(memory_events) is not bool:
+        raise ValueError("invalid memory event option")
     if exit_code is not None and (type(exit_code) is not int or not 0 <= exit_code <= 255):
         raise ValueError("invalid driver status")
     if not stat.S_ISREG(log.lstat().st_mode):
@@ -68,6 +87,9 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
         if type(stage1_restarts) is not int or stage1_restarts < 1:
             raise ValueError("invalid restart count")
         result.update(schema=2, stage1_restarts=stage1_restarts)
+    crate = None
+    if memory_events:
+        result.update(schema=3, memory_events={"imports": 0, "finishes": 0, "mir_groups": 0})
     repeats = 0
     workload = None
     names = hashlib.sha256() if resumed else None
@@ -101,6 +123,7 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                         if repeats > stage1_restarts:
                             raise ValueError("unexpected restart")
                         result.update(syntax_batches=None, named_crates=0, mir_batches=None)
+                        crate = None
                         names = hashlib.sha256()
                         continue
                 if expected >= 6 or stage[1] != str(expected).encode():
@@ -109,6 +132,8 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                 expected += 1
             elif result["stage"] == 1:
                 current = _workload_line(line, result, names)
+                if memory_events:
+                    crate = _count_split(line, result, crate)
                 if current is not None:
                     if workload is not None and workload != current:
                         raise ValueError("different Stage 1 workload")
@@ -137,7 +162,11 @@ def main():
                         help="actual final driver status, specify once or omit if unknown")
     parser.add_argument("--stage1-restarts", type=int, action="append",
                         help="exact number of Stage 1 restarts after MIR planning")
+    parser.add_argument("--memory-events", action="count", default=0,
+                        help="count visible Stage 1 memory fallback messages across attempts")
     args = parser.parse_args()
+    if args.memory_events > 1:
+        parser.error("--memory-events may only be specified once")
     if args.exit_code and len(args.exit_code) != 1:
         parser.error("--exit-code may only be specified once")
     if args.stage1_restarts and len(args.stage1_restarts) != 1:
@@ -145,9 +174,10 @@ def main():
     restarts = args.stage1_restarts[0] if args.stage1_restarts else None
     try:
         result = inspect_build(args.log, args.build, args.exit_code[0] if args.exit_code else None,
-                               stage1_restarts=restarts)
+                               stage1_restarts=restarts, memory_events=bool(args.memory_events))
     except (OSError, ValueError, RecursionError):
-        result = {"schema": 2 if restarts is not None else 1, "status": "invalid"}
+        schema = 2 if restarts is not None else 1
+        result = {"schema": 3 if args.memory_events else schema, "status": "invalid"}
     print(json.dumps(result))
     return {"equal": 0, "resumed_equal": 0, "failed": 1}.get(result["status"], 2)
 

@@ -427,6 +427,16 @@ The count must be positive and exact. Only Stage 1 can repeat. Each completed at
 
 Pass `--exit-code` only with the actual final continuation status. The same ordered stages, trailer, installed compiler and recursive comparisons still apply. Success reports `resumed_equal`, distinct from an uninterrupted `equal` record. Matching workload markers cannot certify unchanged source bytes, cached evaluations, driver provenance or proof validity.
 
+#### Counting memory fallback messages
+
+```sh
+python3 -B -m app.bootstrap_evidence build.log rattle/build --memory-events
+```
+
+This option selects schema 3 and adds `memory_events` to a readable report. Its `imports` and `finishes` fields count automatic split messages for the current crate after the syntax count and before the MIR plan. The `mir_groups` field counts messages announcing a retry of grouped translations as individual batches after planning. Counts span all attempts when used with `--stage1-restarts`. Workload counters still describe the latest attempt.
+
+These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. A worker can write to a separate log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting the flag keeps the existing schema and fields.
+
 ### Planning MIR batches in smaller groups
 
 Before starting MIR translation, Stage 0 matches each crate's starting
