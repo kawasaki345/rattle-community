@@ -63,7 +63,14 @@ def hierarchy(read):
             if len(fields) < 6 or len(after.split()) < 3:
                 raise ValueError
             mounts.append((mount_path(fields[3]), mount_path(fields[4])))
-    (root, mount), = mounts
+    # An unrelated bind mount need not hide the process's hierarchy. Require
+    # a single covering root and reject mount points that could mask it.
+    (root, mount), = (entry for entry in mounts if group.is_relative_to(entry[0]))
+    for other_root, other_mount in mounts:
+        if other_root == root:
+            continue
+        if other_mount.is_relative_to(mount) or mount.is_relative_to(other_mount):
+            raise ValueError
     return mount / group.relative_to(root), mount, root
 
 

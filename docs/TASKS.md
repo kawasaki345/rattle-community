@@ -1001,3 +1001,7 @@ F138-L · lead owns isolation and comparison of Stage 2 image trials. F138-M · 
 ## F139 · Keep invalid projections out of restart inputs
 
 F139-L · lead owns rattle/reference/stage0/split-names.sh and integration. Check newly normalized projections before publishing their raw records, including agreement with earlier counts. Reject invalid retained inputs and preserve them. F139-B · bench owns the candidate tests/bootstrap_auto_names.sh changes in work/native/auto139.sh outside the checkout. Reproduce the failed retry on the old code and include clean restart, count mismatch and malformed first record. Keep whole records and all final checks intact.
+
+## F140 · Preserve worker limits with unrelated cgroup mounts
+
+F140-L · lead owns app/bootstrap_resources.py, integration and the audit. Reproduce a missing reference ceiling when one cgroup v2 mount covers the running process and another exposes an unrelated subtree. Match roots by complete path components. Preserve conservative handling of zero or multiple covering views, malformed mounts, hidden parents and unknown host information. F140-H · host owns a proposed test file in work/native/resources140.py based on tests/test_bootstrap_resources.py. F140-M · metrics examines mount ambiguity and path handling read only. F140-B · bench checks the automatic worker path and options read only. No new public setting or change to explicit jobs.

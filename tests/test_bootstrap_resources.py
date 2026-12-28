@@ -173,6 +173,60 @@ class ResourceTests(unittest.TestCase):
                     self.assertIsNone(data["suggested_jobs"])
                     self.assertNotIn("private", json.dumps(data))
 
+    def test_unrelated_mount_preserves_visible_ceiling(self):
+        primary = self.files["/proc/self/mountinfo"]
+        # /private/work is not an ancestor of /private/worker.
+        other = "38 26 0:32 /private/work /sys/fs/cgroup-other rw - cgroup2 cgroup rw\n"
+        self.files[PARENT + "/memory.max"] = str(10 * GIB)
+        self.files["/sys/fs/cgroup-other/memory.max"] = str(4 * GIB)
+        for mounts in (primary + other, other + primary):
+            with self.subTest(mounts=mounts):
+                self.files["/proc/self/mountinfo"] = mounts
+                self.assertEqual(self.cli("--reference-ceiling"), "2\n")
+                self.assertEqual(self.cli("--reference-ceiling", "--worker-gib", "8"), "1\n")
+                data = self.probe()
+                self.assertEqual((data["status"], data["suggested_jobs"]), ("estimate", 1))
+
+    def test_escaped_subtree_with_unrelated_mount(self):
+        self.files["/proc/self/cgroup"] = "0::/private group/worker\n"
+        self.files["/proc/self/mountinfo"] = (
+            "38 26 0:32 /other /elsewhere rw - cgroup2 cgroup rw\n"
+            r"37 26 0:32 /private\040group /sys/fs/group\040mount rw - cgroup2 cgroup rw"
+        )
+        self.files[PARENT + "/memory.max"] = str(14 * GIB)
+        self.files = {k.replace(PARENT, "/sys/fs/group mount"): v for k, v in self.files.items()}
+        self.assertEqual(self.cli("--reference-ceiling"), "3\n")
+        data = self.probe()
+        self.assertEqual(data["status"], "partial")
+        self.assertIsNone(data["suggested_jobs"])
+
+    def test_ambiguous_missing_or_malformed_mount(self):
+        primary = self.files["/proc/self/mountinfo"]
+        subtree = "38 26 0:32 /private /alias rw - cgroup2 cgroup rw\n"
+        self.files[PARENT + "/memory.max"] = str(10 * GIB)
+        self.files["/alias/memory.max"] = str(6 * GIB)
+        for mounts in (primary + subtree, subtree + primary, primary + primary,
+                       "38 26 0:32 /other /alias rw - cgroup2 cgroup rw\n",
+                       primary + "38 26 0:32 /other relative rw - cgroup2 cgroup rw\n",
+                       primary + "38 26 0:32 /other /alias rw - cgroup2\n"):
+            with self.subTest(mounts=mounts):
+                self.files["/proc/self/mountinfo"] = mounts
+                self.assertEqual(self.cli("--reference-ceiling"), "")
+                data = self.probe()
+                self.assertEqual(data["status"], "partial")
+                self.assertIsNone(data["suggested_jobs"])
+                self.assertEqual(data["cgroups_leaf_first"], [])
+
+    def test_overlapping_cgroup_mount_points(self):
+        primary = self.files["/proc/self/mountinfo"]
+        self.files[PARENT + "/memory.max"] = str(10 * GIB)
+        for mount in (MOUNT, "/sys/fs", PARENT, MOUNT + "/other"):
+            with self.subTest(mount=mount):
+                other = f"38 26 0:32 /unrelated {mount} rw - cgroup2 cgroup rw\n"
+                self.files["/proc/self/mountinfo"] = primary + other
+                self.assertEqual(self.cli("--reference-ceiling"), "")
+                self.assertEqual(self.probe()["status"], "partial")
+
     def test_mount_subtree_reports_visible_limits_only(self):
         self.files["/proc/self/mountinfo"] = (
             r"37 26 0:32 /private /sys/fs/group\040mount rw - cgroup2 cgroup rw"

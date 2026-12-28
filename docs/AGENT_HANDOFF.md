@@ -406,3 +406,7 @@ From 1028a1484 run `bash tests/bootstrap_auto_names.sh` and `bash tests/bootstra
 ## F130 handoff · 2026-12-28 UTC
 
 From 2204ef33e see [F130](../audits/F130.md) for the isolated adaptation and use `bash rattle/reference/check.sh` with that tree. This evidence adds no driver option. F132 still needs its integrated replay and restart. F133 tests a lower cap separately. No Proof Lab exchange changed.
+
+## F140 handoff · 2026-12-28 UTC
+
+From 2475ee994 run `python3 -B -W error -m unittest tests.test_bootstrap_resources` and `python3 -B -W error tests/bootstrap_jobs.py`. A visible limit can bound the driver even with a partial advisory report. The F82 build uses explicit jobs. Its restored Stage 1 and later clock gap still preclude an uninterrupted timing comparison. F138 has separate image inputs prepared. No Proof Lab exchange changed.
