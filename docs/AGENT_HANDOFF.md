@@ -382,3 +382,7 @@ Use `bash tests/native_attributes.sh` and `python3 -B -W error -m unittest disco
 ## F125, F126 and F128 handoff · 2026-12-28 UTC
 
 On d41e97b4d the driver, assembly, option tests and CI cover optional automatic naming and registration errors. Run `bash tests/bootstrap_auto_names.sh`, `bash tests/bootstrap_evaluate.sh` and `python3 -B tests/bootstrap_pieces.py` on Linux. Keep the default until complete source measurements exist. The next check compares the seven-crate plan against F14 in a fresh project with the revised registration helper. The F82 job uses an earlier driver. No proof statements or exchange metadata changed.
+
+## F129 handoff · 2026-12-28 UTC
+
+From ae047c7f9 the call table change affects bootstrap/steps.sh, the new Bash fixture and Linux CI. Run `bash tests/bootstrap_call_table.sh` from the root. The mount generator and hash_logic produced matching normal outputs. Keep this evidence separate from the F82 and F120 builds of earlier revisions. No compiler proof or Proof Lab protocol changed. Continue the seven-crate driver check with the F128 registration helper and record retries separately.

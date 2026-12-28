@@ -1,4 +1,4 @@
-# Modified by Rattle Community for graph checks, resource settings and source identity.
+# Modified by Rattle Community for graph checks, resource settings, source identity and call table generation.
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
 
@@ -196,14 +196,25 @@ model_header() {
 }
 
 model_body() {
-  tail -n +$(($(model_header "$1" | wc -l) + 1)) "${X86_MODEL:-../x86-model}/$1"
+  local lines
+  lines=$(model_header "$1" | wc -l) || return 1
+  tail -n +$((lines + 1)) "${X86_MODEL:-../x86-model}/$1"
 }
 
 # write_call_table FOLDER. It has to write the same modules as logic/linux/table/call_table.bzl,
 # so it keeps their license headers beside that folder, in HEADERS.
 write_call_table() {
-  local sum file module parent part
+  local lock sum file module parent part parts=()
+  local -A seen=() children=()
+  # Read once, including an unterminated last entry. Protect trailing blank
+  # lines from command substitution so an empty entry still fails.
+  lock=$(cat logic/linux/table/model.lock && printf .) || return 1
+  lock=${lock%.}
   while read -r sum file; do
+    if [[ -z $sum || -z $file ]]; then
+      echo 'error: incomplete entry in logic/linux/table/model.lock' >&2
+      return 1
+    fi
     module=${file#*/*/*/}
     mkdir -p "$(dirname "$1/$module")"
     { echo "$module:"; model_header "$file"; echo; } >> "$1/../HEADERS"
@@ -211,14 +222,21 @@ write_call_table() {
     echo "$sum  $1/$module" | sha256sum --check --status ||
       { echo "$file in the model of x86 differs from logic/linux/table/model.lock" >&2; exit 1; }
     sed -Ei 's/\bX86(User)?\.([A-Z])/RattleCallTable.\2/g' "$1/$module"
-  done < logic/linux/table/model.lock
-
-  for module in $(cut -d / -f 4- logic/linux/table/model.lock); do
+    # Accumulate the children of each parent in first-occurrence order.
+    IFS=/ read -ra parts <<< "${module%.antt}"
     parent=$1
-    for part in $(tr / ' ' <<< "${module%.antt}"); do
-      [ -e "$parent.antt" ] || grep -qsx "pub mod $part" "$parent/Lib.antt" || echo "pub mod $part" >> "$parent/Lib.antt"
+    for part in "${parts[@]}"; do
+      if [[ ! ${seen[$parent/$part]+yes} ]]; then
+        children[$parent]+="pub mod $part"$'\n'
+        seen[$parent/$part]=1
+      fi
       parent+=/$part
     done
+  done <<< "${lock%$'\n'}"
+
+  # A parent module in the lock takes precedence even if it came last.
+  for parent in "${!children[@]}"; do
+    [[ -e $parent.antt ]] || printf '%s' "${children[$parent]}" > "$parent/Lib.antt"
   done
 }
 

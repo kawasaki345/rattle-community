@@ -23,6 +23,11 @@ The optional mode requires both no-cache checks first. It rebuilds the candidate
 
 ## Linux bootstrap checks
 
+For the call table generator, run `bash tests/bootstrap_call_table.sh`.
+The fixture uses a temporary model and checks its header file, body
+checksums, generated indexes and behavior after failed reads. See
+[F129](../audits/F129.md) for the real model and logic hash comparison.
+
 ```sh
 python3 -B tests/bootstrap_graph.py -v
 python3 -B tests/bootstrap_jobs.py -v

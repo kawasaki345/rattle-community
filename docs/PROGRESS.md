@@ -343,3 +343,7 @@ After d41e97b4d we backed up the F80 compiler and four interfaces, verified the 
 ## F125, F126 and F128 · 2026-12-28 UTC
 
 Under the same 3072 MiB process setting, automatic naming kept both elaborate steps whole. Only the resolve import needed splitting. Both retries repeated checks with no normalization. Reloaded results matched the retained F14 inputs. See [costs and limits](../audits/F125.md). A [failed module lookup](../audits/F128.md) now stops registration. The Target and Compiled checks passed twice with trusted dependency caches.
+
+## F129 · 2026-12-28 UTC
+
+A partial second read of the call table lock generated 23 of 27 source files and changed the library digest without failing. The generator now builds the index in order from a single read and checks an unterminated final entry. [F129](../audits/F129.md) compares the full mount trees and all 37 lines of logic hashes on d41e97b4d.
