@@ -1,11 +1,23 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to validate results and share the bounded nf command.
+# Modified by Rattle Community to validate results and registrations and share the bounded nf command.
 
 # Steps that run antt, each in a process of its own. The folder is a project named Build, and each module
 # begins with the file that `imports` names.
 
 export LC_ALL=C ANTT=${ANTT:-antt} JOBS=${JOBS:-8}
+
+# Read the whole index. A failed lookup must not append a second registration
+# on retry, even if grep already reported a matching line.
+register_module() {
+  local count status=0
+  count=$(grep -Fxc "pub mod $1" src/Lib.antt) || status=$?
+  case $status:$count in
+    0:1) return 0 ;;
+    1:0) echo "pub mod $1" >> src/Lib.antt ;;
+    *) echo "error: cannot verify registration of $1 in src/Lib.antt" >&2; return 1 ;;
+  esac
+}
 
 # define NAME TYPE [MODULE...]: makes the term on the standard input the value of a module.
 define() {
@@ -16,7 +28,7 @@ define() {
     printf 'abbrev pub value : %s\nvalue = ' "$type"; tr -d '\n'; echo
   } > "$name.new"
   mv "$name.new" "src/$name.antt"
-  grep -qx "pub mod $name" src/Lib.antt || echo "pub mod $name" >> src/Lib.antt
+  register_module "$name"
 }
 
 # The empty list still prints as []. Only a successful scan without a
@@ -32,6 +44,12 @@ check_evaluation() {
     echo "error: could not scan evaluation $1" >&2
     exit 255
   fi
+}
+
+# Exit 3 also covers other evaluator limits. A retry needs the process
+# monitor's diagnostic from this invocation as well as its exit status.
+process_memory_refusal() {
+  [[ $1 == 3 ]] && grep -E '^antt: out of room: this process holds [0-9]+ MiB of memory, over its limit of [0-9]+ MiB \(--process-memory SIZE;' "$2" > /dev/null
 }
 
 # Run just the checker so grouped translation can inspect its exit status.
@@ -69,4 +87,4 @@ each() {
 
 list() { for term; do printf '%s ∷ ' "$term"; done; echo '[]'; }
 
-export -f define check_evaluation run_nf evaluate
+export -f register_module define check_evaluation run_nf evaluate process_memory_refusal

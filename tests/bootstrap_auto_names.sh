@@ -1,0 +1,184 @@
+#!/bin/bash
+# SPDX-License-Identifier: Apache-2.0
+# Exercise selective stage 0 naming and retry decisions without building a compiler.
+set -euo pipefail
+export LC_ALL=C
+root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
+work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")
+trap 'rm -rf -- "$work"' EXIT
+cd "$work"
+
+mkdir -p reference/{mounts,stage0} bootstrap/mounts core std small bin
+cp "$root"/reference/stage0/{stage0.sh,group-ends.sh,split-names.sh} reference/stage0/
+cp "$root"/bootstrap/{modules.sh,assembly-limits.sh} bootstrap/
+touch reference/antt-project.json reference/stage0/imports
+ln -s /bin/true reference/mounts/generate.sh
+ln -s /bin/true bootstrap/mounts/generate.sh
+printf '%-400000s\n' '// core' > core/lib.rt
+printf '%-400000s\n' '// std' > std/lib.rt
+echo '// app' > small/lib.rt
+printf '%s\n' 'core core/lib.rt' 'std std/lib.rt core' 'app small/lib.rt core std' > crates
+
+cat > bin/head <<'SH'
+#!/bin/bash
+if [[ $FAULT = read && ${!#} = Imported_core ]]; then
+  /usr/bin/head "$@"
+  touch injected
+  exit 17
+fi
+exec /usr/bin/head "$@"
+SH
+cat > bin/grep <<'SH'
+#!/bin/bash
+if [[ $FAULT = registry && $* = *'pub mod Imported_core src/Lib.antt' ]]; then
+  touch injected
+  exit 2
+fi
+exec /usr/bin/grep "$@"
+SH
+cat > antt <<'SH'
+#!/bin/bash
+set -eu
+refusal() {
+  echo 'antt: out of room: this process holds 3073 MiB of memory, over its limit of 3072 MiB (--process-memory SIZE; ...)' >&2
+  exit "$1"
+}
+if [[ $1 = check && ( ${!#} = */Theorem.antt || ${!#} = src/Syntax* ) ]]; then exit 0; fi
+[[ " $* " = *' --process-memory 3072MiB '* ]]
+if [[ $1 = check ]]; then
+  [[ -s ${!#} ]]
+  echo "${!#}" >> checks
+  if [[ $FAULT = "check-${!#}" ]]; then touch injected; refusal 3; fi
+  exit 0
+fi
+[[ $1 = nf ]]
+touch ran-nf
+name=${@: -2:1}
+name=${name#src/Step}
+name=${name%.antt}
+case $name in Syntax100_*) echo '[]'; exit 0 ;; esac
+echo "$name" >> calls.names
+case $name in
+  *_core) count=0 ;;
+  *_std) count=7 ;;
+  Crate_app) count=12 ;;
+  Ends) echo '7 ∷ 12 ∷ 14 ∷ []'; exit 0 ;;
+  Mir0|Mir7|Mir12) echo '[]'; exit 0 ;;
+  BuiltIn) touch reached; exit 17 ;;
+  *) exit 19 ;;
+esac
+if [[ " $LIMIT " = *" $name "* ]]; then echo partial; refusal 3; fi
+case $FAULT in
+  "wrong-$name") touch injected; refusal 17 ;;
+  "error-$name") touch injected; echo 'memory limit exceeded' >&2; exit 3 ;;
+  "invalid-$name") touch injected; count=00 ;;
+  "failed-$name") touch injected; echo 'record {failures = 1 ∷ []; count = 0; own = empty}'; exit 0 ;;
+esac
+echo "record {failures = []; count = $count; own = λ x. empty; indexes = λ x. no_items}"
+SH
+chmod +x antt bin/head bin/grep
+
+drive() {
+  local dir=$1 expected=$2 limit=${3:-} fault=${4:-} mode=${5:-auto} status=0 actual
+  mkdir -p "$dir"
+  : > "$dir/calls.names"
+  : > "$dir/checks"
+  rm -f "$dir"/{injected,reached,ran-nf}
+  echo keep > app
+  env -i PATH="$work/bin:$PATH" LC_ALL=C ANTT="$work/antt" JOBS=1 WORK="$work/$dir" \
+    room=3072MiB LIMIT="$limit" FAULT="$fault" RATTLE_BOOTSTRAP_SPLIT_NAMES="$mode" \
+    timeout -k 2 15 bash reference/stage0/stage0.sh --unproved crates app > "$dir/log" 2>&1 || status=$?
+  actual=$(paste -sd' ' "$dir/calls.names")
+  if [[ $expected = reject ]]; then
+    [[ $status = 2 && -f app && $(<app) = keep && ! -e $dir/ran-nf ]]
+    grep -Fq 'fresh WORK' "$dir/log"
+    return
+  fi
+  if [[ $status = 0 || ( $status -ge 124 && $status != 255 ) || $actual != "$expected" ||
+        ( -n $fault && ! -e $dir/injected ) || ( $expected = *BuiltIn && ! -e $dir/reached ) ||
+        ( -n $expected && -e app ) ]]; then
+    echo "$dir $mode $fault: exit $status, calls $actual" >&2
+    cat "$dir/log" >&2
+    exit 1
+  fi
+}
+
+checked() {
+  local dir=$1 name
+  shift
+  for name; do grep -Fxq "src/$name.antt" "$dir/checks"; done
+}
+
+whole='Imported_core Crate_core Imported_std Crate_std'
+tail='Crate_app Ends Mir0 Mir7 Mir12 BuiltIn'
+parts='FirstImported_std SecondImported_std ThirdImported_std FourthImported_std'
+marker=split-names-auto
+drive full "$whole $tail"
+[[ -d full/$marker ]]
+checked full $whole
+
+# A failed lookup while publishing a cached result must not append a duplicate.
+cp full/src/Lib.antt registry.before
+drive full '' '' registry
+cmp registry.before full/src/Lib.antt
+[[ ! -e full/ran-nf && ! -s full/checks ]]
+grep -Fq 'src/Lib.antt' full/log
+drive full BuiltIn
+checked full $whole
+cmp registry.before full/src/Lib.antt
+
+# Only the failed side splits. The batch planner needs both whole and left counts.
+drive mixed "Imported_core LeftImported_core RightImported_core Crate_core Imported_std Crate_std LeftCrate_std RightCrate_std $tail" \
+  'Imported_core Crate_std'
+[[ -d mixed/$marker/Imported_core && -d mixed/$marker/Crate_std ]]
+[[ ! -e mixed/Imported_core && ! -e mixed/Crate_std && -s mixed/Crate_core && -s mixed/Imported_std ]]
+checked mixed $whole LeftImported_core RightImported_core LeftCrate_std RightCrate_std
+drive mixed BuiltIn
+checked mixed $whole LeftImported_core RightImported_core LeftCrate_std RightCrate_std
+
+# Interrupt a later import after the header. A retry must skip both full probes.
+drive retry "Imported_core Crate_core LeftCrate_core RightCrate_core Imported_std HeaderImported_std FirstImported_std" \
+  'Crate_core Imported_std' error-FirstImported_std
+[[ -d retry/$marker/Crate_core && -d retry/$marker/Imported_std && -s retry/HeaderImported_std ]]
+drive retry "$parts Crate_std $tail"
+checked retry $whole LeftCrate_core RightCrate_core HeaderImported_std $parts
+grep -Fxq "value = join_parts HeaderImported_std $parts" retry/src/Imported_std.antt
+
+# Neither the diagnostic nor the status alone suffices. A failed check is final.
+for fault in wrong-Imported_core invalid-Imported_core failed-Imported_core check-src/Imported_core.antt; do
+  dir=${fault%%-*}
+  drive "$dir" Imported_core '' "$fault"
+  [[ ! -e $dir/$marker/Imported_core ]]
+done
+# A refusal string left by an earlier run cannot justify a different failure.
+drive wrong Imported_core '' error-Imported_core
+[[ ! -e wrong/$marker/Imported_core ]]
+drive check "Crate_core Imported_std Crate_std $tail"
+drive full '' '' read
+drive full '' '' check-src/Imported_core.antt
+drive mixed '' '' check-src/LeftImported_core.antt
+
+# Never silently choose between conflicting raw results and split decisions.
+cp full/Imported_core mixed/Imported_core
+drive mixed ''
+echo malformed > full/Imported_core
+drive full ''
+: > full/Imported_core
+drive full ''
+
+for mode in 0 1 4; do
+  drive retry reject '' '' "$mode"
+  if [[ $mode = 0 ]]; then first=Imported_core; else first=LeftImported_core; fi
+  drive "old$mode" "$first" '' "error-$first" "$mode"
+  drive "old$mode" reject
+done
+
+# A split finish alone must be distinguishable from a completed mode 0 run.
+drive finish "$whole LeftCrate_std RightCrate_std $tail" Crate_std
+mv "finish/$marker" finish/saved-marker
+for mode in auto 0 1 4; do drive finish reject '' '' "$mode"; done
+mv finish/saved-marker "finish/$marker"
+rmdir "finish/$marker/Crate_std"
+drive finish ''
+[[ ! -e finish/ran-nf ]]
+echo 'Stage 0 automatic naming checks passed.'

@@ -335,3 +335,11 @@ The main expander now marks `->` or `=` between otherwise well-delimited rule gr
 ## F123 · 2026-12-28 UTC
 
 The main compiler now accepts boolean literal values in inert attributes and rejects incomplete or prefixed literals. The [Open Rattle port](../audits/F123.md) passed 88 object tests, three direct examples, three matching optimized builds and seven expansion and resolve checks. The earlier compiler failed 35 of the 88 cases.
+
+## F123 installation and F82 recovery · 2026-12-28 UTC
+
+After d41e97b4d we backed up the F80 compiler and four interfaces, verified the replacement digests and ran all six object scripts and 286 upstream error fixtures on the installed files in WSL. The separate F82 build resumed Stage 1 on f2fa3e0ec after an interruption with 2,519 complete MIR pairs. It generated 419 code pieces and entered Stage 2. Sorted skipped paths and raw uncompiled paths matched their respective lists. The builder clock jumped during Stage 2. No uninterrupted timing or final equality is claimed.
+
+## F125, F126 and F128 · 2026-12-28 UTC
+
+Under the same 3072 MiB process setting, automatic naming kept both elaborate steps whole. Only the resolve import needed splitting. Both retries repeated checks with no normalization. Reloaded results matched the retained F14 inputs. See [costs and limits](../audits/F125.md). A [failed module lookup](../audits/F128.md) now stops registration. The Target and Compiled checks passed twice with trusted dependency caches.

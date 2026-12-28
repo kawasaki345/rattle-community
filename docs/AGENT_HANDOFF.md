@@ -374,3 +374,11 @@ From 698541dc9 the main changes cover expansion rules and errors, the diagnostic
 ## F123 handoff · 2026-12-28 UTC
 
 From dd54fd38c the production changes are in the attribute eraser and the shared fragment predicate. Run `bash tests/native_attributes.sh` with matching compiler and interfaces. Linux and WSL passed all 88 cases. The F12 action replay and trusted rebuild are separate from bootstrap. The v1 projection and Proof Lab exchange are unchanged. Verify the local compiler and interfaces together after installation. Continue the isolated comparison of large name resolution steps under a 3072 MiB process setting.
+
+## F123 installation and F82 recovery handoff · 2026-12-28 UTC
+
+Use `bash tests/native_attributes.sh` and `python3 -B -W error -m unittest discover -s tests -p native_rattle.py -v` to check the local installation. Keep the F82 source job separate. Record its actual status using `python3 -B -m app.bootstrap_evidence "$LOG" rattle/build --stage1-restarts 1 --exit-code "$RC"` after the driver exits, then verify final files and native diagnostics. The F120 build is queued on an earlier tree. Neither build includes the new attribute fix. No Proof Lab exchange changed.
+
+## F125, F126 and F128 handoff · 2026-12-28 UTC
+
+On d41e97b4d the driver, assembly, option tests and CI cover optional automatic naming and registration errors. Run `bash tests/bootstrap_auto_names.sh`, `bash tests/bootstrap_evaluate.sh` and `python3 -B tests/bootstrap_pieces.py` on Linux. Keep the default until complete source measurements exist. The next check compares the seven-crate plan against F14 in a fresh project with the revised registration helper. The F82 job uses an earlier driver. No proof statements or exchange metadata changed.

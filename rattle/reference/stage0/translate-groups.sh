@@ -39,7 +39,7 @@ translate_group() {
     if ((status)); then
       # Only the process memory monitor warrants dropping the grouping.
       # Keep this worker's limit and never consume its partial output.
-      if ((status != 3)) || ! grep -E '^antt: out of room: this process holds [0-9]+ MiB of memory, over its limit of [0-9]+ MiB \(--process-memory SIZE;' "$group.log" > /dev/null; then
+      if ! process_memory_refusal "$status" "$group.log"; then
         cat "$group.log" >&2
         exit 255
       fi

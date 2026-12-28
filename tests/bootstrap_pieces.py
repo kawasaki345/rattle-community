@@ -69,9 +69,12 @@ class BootstrapPieces(unittest.TestCase):
         for index, words in enumerate(WORDS):
             (self.answers / f"Piece{index}").write_text(piece(words) + "\n", encoding="utf-8")
 
-    def assemble(self, size, count, memory=None, *, jobs=1, bad=None, fail="", invalid_count=None):
+    def assemble(self, size, count, memory=None, *, jobs=1, bad=None, fail="", invalid_count=None,
+                 registry_error=None):
         env = {"PATH": os.environ["PATH"], "ANTT": str(self.antt), "COUNT": str(count),
                "JOBS": str(jobs), "FAIL": fail}
+        if registry_error:
+            env.update(PATH=f"{self.work}:{env['PATH']}", FAULT=registry_error)
         if invalid_count is not None:
             env.update(COUNT=invalid_count, FORBID_PIECES="1", PATH=f"{self.work}:{env['PATH']}")
         if size is not None:
@@ -124,6 +127,43 @@ class BootstrapPieces(unittest.TestCase):
                 executable = b"".join(n.to_bytes(8, "little") for words in WORDS[:count] for n in words)
                 self.assertEqual(self.output.read_bytes(), executable)
                 self.assertTrue(os.access(self.output, os.X_OK))
+
+    def test_registry_read_error_stops_before_proof_check(self):
+        grep = self.work / "grep"
+        grep.write_text(r"""#!/bin/bash
+if [[ ${!#} == src/Lib.antt ]]; then
+  for arg in "$@"; do
+    if [[ $arg == "pub mod $FAULT" ]]; then
+      /usr/bin/grep "$@"
+      echo "$FAULT" >> injected
+      exit 2
+    fi
+  done
+fi
+exec /usr/bin/grep "$@"
+""")
+        grep.chmod(0o755)
+        registry = self.work / "src/Lib.antt"
+        for name in ("Target", "Compiled"):
+            with self.subTest(name=name):
+                self.assertEqual(self.assemble(None, 1).returncode, 0)
+                original = self.output.read_bytes()
+                injected = self.work / "injected"
+                injected.write_text("")
+                result = self.assemble(None, 1, registry_error=name)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(injected.read_text(), name + "\n")
+                self.assertFalse(self.output.exists())
+                lines = registry.read_text().splitlines()
+                self.assertEqual(lines.count("pub mod Target"), 1)
+                self.assertNotIn("pub mod Compiled", lines)
+                calls = [s for s in self.trace.read_text().splitlines() if "StepSurvey" not in s]
+                self.assertEqual(calls, [] if name == "Target" else [f"check {LIMITS} src/Target.antt"])
+                self.assertEqual(self.assemble(None, 1).returncode, 0)
+                self.assertEqual(self.output.read_bytes(), original)
+                lines = registry.read_text().splitlines()
+                for entry in ("Target", "Compiled"):
+                    self.assertEqual(lines.count(f"pub mod {entry}"), 1)
 
     def test_reject_count_before_scheduling(self):
         # The original scheduler buffers all of seq before starting AnTT.

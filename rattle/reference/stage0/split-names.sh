@@ -7,11 +7,69 @@ check_named_module() {
     "src/$1.antt" > "$1.check.log" 2>&1 || { cat "$1.check.log" >&2; return 1; }
 }
 
+# Materialize a whole record or a checked projection from its raw value.
+publish_named() {
+  local name=$1
+  sed 's/ {s = [^{}]*}//g' "$name" | with_strings > "$name.rendered"
+  define "$name" Named < "$name.rendered"
+  rm -f "$name.rendered"
+  check_named_module "$name"
+}
+
+# The later planner reads this count as the first id of the crate.
+named_count() {
+  local prefix header='^record \{failures = \[\]; count = (0|[1-9][0-9]*); own = '
+  prefix=$(named_prefix 512 "$1") || return 1
+  if [[ ! $prefix =~ $header ]]; then
+    echo "error: invalid Named result in $1" >&2
+    return 1
+  fi
+  echo "${BASH_REMATCH[1]}"
+}
+
+# A failed full import and a failed finish are separate decisions. Lock in
+# each split before producing any parts, including on an interrupted run.
+auto_named() {
+  local name=$1 decision=split-names-auto/$1 term status=0 file
+  shift
+  term=$(cat)
+  if [[ -e $decision || -L $decision ]]; then
+    [[ -d $decision && ! -L $decision && ! -e $name && ! -L $name ]] || incompatible_names
+  else
+    for file in src/Step{Left,Right,Header,First,Second,Third,Fourth}"$name.antt"; do
+      [[ ! -e $file && ! -L $file ]] || incompatible_names
+    done
+    if [[ -e $name || -L $name ]]; then
+      [[ -f $name && ! -L $name ]] || incompatible_names
+      check_evaluation "$name"
+      named_count "$name" > /dev/null
+      publish_named "$name"
+      return
+    fi
+    printf '%s\n' "$term" | define "Step$name" Named "$@"
+    run_nf "$name" || status=$?
+    if ((status == 0)); then
+      check_evaluation "$name.out"
+      named_count "$name.out" > /dev/null
+      mv "$name.out" "$name"
+      publish_named "$name"
+      return
+    fi
+    if ! process_memory_refusal "$status" "$name.log"; then
+      cat "$name.log" >&2
+      exit 255
+    fi
+    rm -f "$name.out"
+    mkdir "$decision"
+    echo "splitting $name after reaching the process memory limit" >&2
+  fi
+  split_names=4 split_named "$name" "$@" <<< "$term"
+}
+
 split_named() {
-  local name=$1 side part projection term prefix count= rendered
+  local name=$1 side part projection term current count=
   local sides=(Left Right) parts=() suffix=table join=join_table
   local symbols='left_table, right_table, join_table'
-  local header='^record \{failures = \[\]; count = (0|[1-9][0-9]*); own = '
   shift
   term=$(cat)
   if [[ $split_names == 4 && $name == Imported_* && ${#crates[@]} -gt 0 ]]; then
@@ -26,26 +84,13 @@ split_named() {
     parts+=("$part")
     if [[ $side == Header ]]; then projection=named_header; else projection=${side,,}_$suffix; fi
     printf '%s (%s)\n' "$projection" "$term" | evaluate "$part" Named "$@"
-    # A count is the first id of this crate. The later batch planner reads
-    # it from the left result, so reject ambiguity before joining.
-    # Leave room for any decimal ID that fits a Linux StepMir filename.
-    prefix=$(named_prefix 512 "$part")
-    if [[ ! $prefix =~ $header ]]; then
-      echo "error: invalid Named result in $part" >&2
-      return 1
-    fi
-    if [[ -n $count && $count != "${BASH_REMATCH[1]}" ]]; then
+    current=$(named_count "$part")
+    if [[ -n $count && $count != "$current" ]]; then
       echo "error: inconsistent counts for $name" >&2
       return 1
     fi
-    count=${BASH_REMATCH[1]}
-    # Finish rendering before publishing. Regenerate the module and its
-    # registration even on retry, using the validated raw result.
-    rendered=$part.rendered
-    sed 's/ {s = [^{}]*}//g' "$part" | with_strings > "$rendered"
-    define "$part" Named < "$rendered"
-    rm -f "$rendered"
-    check_named_module "$part"
+    count=$current
+    publish_named "$part"
   done
   echo "$join ${parts[*]}" | define "$name" Named "${parts[@]}"
   check_named_module "$name"

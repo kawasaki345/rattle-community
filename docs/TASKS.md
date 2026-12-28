@@ -941,3 +941,27 @@ F123-L · lead owns rattle/compiler/syntax/expand/src/erase/attribute.rt and fra
 ## F124 · Recognize a grouped translation fallback in restart evidence
 
 F124-L · lead owns app/bootstrap_evidence.py, a Linux driver capture, docs and integration. F124-H · host owns tests/test_bootstrap_evidence.py. F124-B · bench reviews workload preservation and failure boundaries read-only. Reproduce the F117 serial fallback line being rejected as a malformed MIR marker. Accept only the exact message following a valid plan. Preserve every count, stage, workload, trailer and artifact comparison.
+
+## F125 · Measure selective name splitting
+
+F125-L · lead owns the isolated comparison of full and split naming under a 3072 MiB process limit, peak RSS, CPU and byte comparisons. F125-B · bench examines a minimal route to avoid redundant splitting for imports that fit. F125-N · native examines resume compatibility and stale work. F125-M · metrics examines measurement controls and workload validity. Keep these investigations read-only in the checkout until there is paired evidence. Preserve the default, verification boundaries and every failure except a confirmed process memory refusal on the speculative call.
+
+## F126 · Exercise selective naming and its interruption boundaries
+
+F126-H · host owns tests/bootstrap_jobs.py for top-level opt-in preflight. F126-N · native owns tests/bootstrap_auto_names.sh for the standalone driver with a substitute checker. F126-B · bench reviews the plan read-only against the memory refusal and recovery cases. F126-L · lead owns integration, CI, documentation, retained input experiments and the eventual driver changes after F125. First establish the red tests. Keep the default and modes 1 and 4 unchanged. Cover complete results, import and finish refusals independently, failed reads and checks, interrupted retries and mode isolation. Confirm the same budget on every real call.
+
+## F127 · Check automatic naming in the seven-crate plan
+
+F127-L · lead owns a separate F110 project with the F126 driver, F14 syntax and parts, checker logging, byte comparisons and a deliberate stop before Mir78. F127-M · metrics checks the evidence requirements read-only. Require the 938 planned ranges, both selected MIR translations, every retained result check and identical complete or reconstructed name tables. Record each refusal separately. This partial test cannot certify the five-stage build.
+
+## F128 · Preserve the module registry after a failed lookup
+
+F128-L · lead owns bootstrap/modules.sh and the registry helper in bootstrap/assemble.sh. F128-H · host owns tests/bootstrap_evaluate.sh. F128-N · native owns the failed-read recovery case in tests/bootstrap_auto_names.sh. F128-B · bench reviews the Target and Compiled paths and suggests an assembly regression read-only. Reproduce a registry lookup returning status 2 for a module already present. Require failure without another entry or a checker call on a failed step registration. Check successful reuse, new entries and clean recovery. Document any difference between the earlier and final native replay inputs.
+
+F128-L · lead also owns tests/bootstrap_pieces.py to inject lookup errors before checking Target and Compiled. Verify a clean retry of the same assembly directory.
+
+F128-L · lead also checks the actual Target and Compiled registration block against a private copy of the F82 Stage 1 project. Compare both modules and their registration order with F82 and keep the two checks mandatory on retry.
+
+## F129 · Generate the call table from the checked module list
+
+F129-L · lead owns rattle/bootstrap/steps.sh, integration and native comparisons. F129-H · host owns tests/bootstrap_call_table.sh with small locked sources for parent precedence, deduplication, order, missing final newline and failed reads. F129-B · bench compares the Bazel rule with the generator and checks assumptions read-only. F129-N · native independently reproduces the current script returning success with a partial index read-only. Keep the input checks, source text, SPDX headers and namespace transformation intact. Compare the real generated tree and library hashes before and after. This work is independent of F126 and F128.

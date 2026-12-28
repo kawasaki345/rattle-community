@@ -35,8 +35,16 @@ if [[ -n ${WORK:-} ]]; then
   if [[ -e $WORK/split-names-4 || -L $WORK/split-names-4 ]]; then
     [[ $split_names == 4 && -d $WORK/split-names-4 && ! -L $WORK/split-names-4 ]] || incompatible_names
   fi
+  # The separate witness catches loss of the decision directory, including
+  # when only the finish was split and the import looks like mode 0.
+  if [[ -e $WORK/split-names-auto || -L $WORK/split-names-auto ||
+        -e $WORK/src/.split-names-auto || -L $WORK/src/.split-names-auto ]]; then
+    [[ $split_names == auto && -d $WORK/split-names-auto && ! -L $WORK/split-names-auto &&
+       -d $WORK/src/.split-names-auto && ! -L $WORK/src/.split-names-auto ]] || incompatible_names
+  fi
   for step_file in "$WORK/src/Step"{,Left,Header,First}Imported_*.antt; do
-    [[ -e $step_file ]] || continue
+    [[ -e $step_file || -L $step_file ]] || continue
+    if [[ $split_names == auto && -d $WORK/split-names-auto ]]; then continue; fi
     case ${step_file##*/} in
       StepImported_*) [[ $split_names == 0 ]] || incompatible_names ;;
       StepLeftImported_*) [[ $split_names == 1 || -d $WORK/split-names-4 ]] || incompatible_names ;;
@@ -59,6 +67,9 @@ if [[ -s src/Lib.antt ]] && ! tail -c 1 src/Lib.antt | grep -qx ''; then
   exit 1
 fi
 if [[ $split_names == 4 && ! -d split-names-4 ]]; then mkdir split-names-4; fi
+if [[ $split_names == auto && ! -d split-names-auto ]]; then
+  mkdir split-names-auto src/.split-names-auto
+fi
 rm -f "$output"
 
 sed "s|: \"\\([.m]\\)|: \"$here/../\\1|; s|\"RattleReference\"|\"Build\"|
@@ -216,6 +227,10 @@ while read -r name root dependencies || [ "$name" ]; do
   named_results[$name]=Crate_$name
   if ((size < 400000)); then
     echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
+  elif [[ $split_names == auto ]]; then
+    echo "import_crate $crate ($(list $parts))" | auto_named "Imported_$name" $syntax $parts "${crates[@]}"
+    echo "finish_crate $items Imported_$name" | auto_named "Crate_$name" "Imported_$name" "${crates[@]}"
+    if [[ -d split-names-auto/Crate_$name ]]; then named_results[$name]=LeftCrate_$name; fi
   elif [[ $split_names != 0 ]]; then
     echo "import_crate $crate ($(list $parts))" | split_named "Imported_$name" $syntax $parts "${crates[@]}"
     echo "finish_crate $items Imported_$name" | split_named "Crate_$name" "Imported_$name" "${crates[@]}"

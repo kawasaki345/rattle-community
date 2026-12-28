@@ -32,7 +32,13 @@ SH
 cat > grep <<'SH'
 #!/bin/bash
 set -eu
-# Leave define's check of src/Lib.antt alone.
+# A lookup can print a correct count and still fail to finish reading.
+if [[ ${!#} == src/Lib.antt && $* == *'pub mod StepValue'* ]] &&
+   [[ $mode == registry || ( $mode == retry_registry && -n ${room:-} ) ]]; then
+  "$real_grep" "$@"
+  echo registry >> faults
+  exit 2
+fi
 if [[ $* == *'record {failures ='* ]] &&
    [[ $mode == scan || $mode == cached_scan || ( $mode == retry_scan && -n ${room:-} ) ]]; then
   echo scan >> faults
@@ -62,6 +68,10 @@ check() {
     cached|cached_scan) echo '[]' > Value ;;
     cached_refused) echo 'record {failures = ("bad" ∷ []); count = 0}' > Value ;;
     zero) : > Value ;;
+    registered|registry|retry_registry|duplicate)
+      echo 'pub mod StepValue' > src/Lib.antt
+      if [[ $mode == duplicate ]]; then echo 'pub mod StepValue' >> src/Lib.antt; fi
+      cp src/Lib.antt registry.before ;;
   esac
   if [[ -f Value ]]; then cp Value original; fi
   # evaluate can exit its shell. Keep errexit active inside the driver.
@@ -79,13 +89,22 @@ check() {
       empty|scan|refused|partial|retry_*) expected+=$'\nserial' ;;
     esac
   fi
+  if [[ -e registry.before ]]; then
+    cmp -s registry.before src/Lib.antt || fail "changed existing registrations"
+    case $mode in
+      registry|duplicate) expected= ;;
+      retry_registry) expected=serial ;;
+    esac
+  elif [[ $mode == list ]]; then
+    echo 'pub mod StepValue' | cmp -s - src/Lib.antt || fail "expected one new registration"
+  fi
   if [[ -e original ]]; then
     expected=
     cmp original Value || fail "changed a cached result"
   fi
   [[ $(< attempts) == "$expected" ]] || fail "unexpected checker calls"
   case $mode in
-    empty|scan|refused|partial|zero|cached_scan|cached_refused)
+    registry|duplicate|empty|scan|refused|partial|zero|cached_scan|cached_refused)
       [[ $status != 0 ]] || fail "accepted a failed evaluation"
       if [[ ! -e original ]]; then
         [[ ! -e Value && ! -L Value ]] || fail "published a failed result"
@@ -98,6 +117,7 @@ check() {
       esac | cmp - Value || fail "wrong cached bytes" ;;
   esac
   case $mode in
+    registry|retry_registry) [[ -s faults ]] || fail "registry fault did not run" ;;
     scan|retry_scan|cached_scan) [[ -s faults ]] || fail "scan fault did not run" ;;
     refused|cached_refused) "$real_grep" -Fq 'record {failures = ("bad" ∷ [])' stderr || fail "lost failure record" ;;
     partial) "$real_grep" -Fq 'checker failed' stderr || fail "lost checker error" ;;
@@ -105,11 +125,12 @@ check() {
 }
 
 for route in direct each; do
-  for mode in list record cached zero cached_scan cached_refused empty scan refused partial; do
+  for mode in list registered registry duplicate record cached zero cached_scan cached_refused empty scan refused partial; do
     check "$route" "$mode"
   done
 done
 check each retry_empty
 check each retry_scan
+check each retry_registry
 ((failures == 0)) || exit 1
 echo "Evaluation, cache and retry checks passed."

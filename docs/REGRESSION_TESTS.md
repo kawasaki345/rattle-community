@@ -117,6 +117,30 @@ follow mode 1. Small crates stay on the ordinary route in both modes.
 See [the seven-crate test](../audits/F110.md) and the
 [resolve import and finish](../audits/F118.md) for costs and scope.
 
+To try the full evaluation before splitting a large step, use
+`RATTLE_BOOTSTRAP_SPLIT_NAMES=auto`. For example, in a disposable
+checkout under rattle/ with the prerequisites above, run
+
+```sh
+RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_ANTT_MIB=3072 RATTLE_BOOTSTRAP_SPLIT_NAMES=auto RATTLE_BOOTSTRAP_SPLIT_MIR=1 ./bootstrap.sh
+```
+
+The import and finish make independent decisions. Only a normalization
+exiting 3 with the AnTT process memory diagnostic selects the mode 4
+route for that step. The retry keeps the same process budget. The driver
+checks a full module too. A failed check, invalid output, other limit or
+killed worker stops the step. Automatic splitting by itself sets no limit.
+For a direct Stage 0 run use a checker that supplies the intended cap.
+The [measurements](../audits/F125.md) include the cost of a refused
+attempt. If most steps need splitting, selecting mode 4 directly can
+avoid those attempts.
+
+In automatic mode keep both `split-names-auto/` and
+`src/.split-names-auto/` in WORK. The former contains a directory for
+each step that must stay split. Keep the whole project, including hidden
+directories. A retry checks saved results and regenerates their modules.
+As with other modes the cache must be trusted and belong to the same inputs.
+
 Use a fresh WORK when changing modes and keep inputs, compiler, options
 and cache fixed on a retry. A completed raw part can be reused. Keep
 the `split-names-4` directory in WORK in mode 4. If a saved part is
@@ -126,7 +150,8 @@ The joined module still lives in `src/Crate_core.antt`. Copy its two
 dependencies too when moving a project. The [planner comparison](../tests/bootstrap_batches.sh)
 does this automatically.
 
-Use `bash tests/bootstrap_names.sh`, `bash tests/bootstrap_quarters.sh`
+Use `bash tests/bootstrap_names.sh`, `bash tests/bootstrap_quarters.sh`,
+`bash tests/bootstrap_auto_names.sh`
 and `bash tests/bootstrap_replay.sh`
 for the synthetic drivers. See the [native comparison](../audits/F98.md)
 for the per-process measurements. Other steps can have higher peaks.
