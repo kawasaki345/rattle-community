@@ -1,0 +1,62 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Check the spellings captured by ident and the tokens left to the fallback.
+
+from Rattle.syntax.specs.Ast use Ast
+use Rattle.syntax.specs.Grammar as Grammar
+from Rattle.syntax.specs.Input use from_source
+from RattleReference.Macros.Expansion use output_of
+from RattleReference.Names.Items use no_item
+from RattleReference.Prelude use
+    Bool, String, [], accepted, false, is_some, not, refused, some, spells, text, ◌&&◌
+
+abbrev writes : String → String → String → Bool
+writes rules input expected =
+    let macro = record no_item { syntax = Ast.macro_rules (text "m") (from_source (text rules)); } in
+    let action = output_of macro (record { input = text input; is_derive = false; locals = some []; }) in
+    elim (action tt) [
+      | refused _ ↦ false
+      | accepted (out, _) ↦ spells expected out
+    ]
+
+abbrev capture : String → String → Bool
+capture = writes "{ ($x:ident) => { $x }; ($($rest:tt)*) => { 0 }; }"
+
+abbrev pub keywords : Bool
+keywords =
+    capture "struct" "struct "
+    && capture "enum" "enum "
+    && capture "fn" "fn "
+    && capture "true" "true "
+    && writes "{ ($kind:ident $name:ident $body:tt) => { $kind $name }; }"
+      "struct Pair {}" "struct Pair "
+
+-- A macro can capture a keyword without making it an ordinary name.
+abbrev pub names : Bool
+names =
+    capture "Pair" "Pair "
+    && capture "_value" "_value "
+    && capture "self" "self "
+    && capture "r#const" "r#const "
+    && is_some (Grammar.parse Grammar.name (from_source (text "Pair")))
+    && not (is_some (Grammar.parse Grammar.name (from_source (text "struct"))))
+
+abbrev pub fallback : Bool
+fallback =
+    capture "_" "0 "
+    && capture "'a" "0 "
+    && capture "b\"abc\"" "0 "
+    && capture "\"abc\"" "0 "
+    && capture "42u8" "0 "
+    && capture "(x)" "0 "
+    && capture "name tail" "0 "
+
+abbrev repeated : String
+repeated = "{ ($($x:ident),+) => { $($x),+ }; ($($rest:tt)*) => { 0 }; }"
+
+abbrev pub repetitions : Bool
+repetitions =
+    writes repeated "name, fn, r#const" "name , fn , r#const "
+    && writes repeated "name, _" "0 "
+
+abbrev pub value : Bool
+value = names && fallback && keywords && repetitions

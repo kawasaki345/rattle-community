@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Modified by Rattle Community for explicit expr_2021 macro fragments.
+-- Modified by Rattle Community for expr_2021 and ident macro fragments.
 
 -- Matching a call's input against a rule. It backtracks, so it accepts ambiguous input.
 --
@@ -11,7 +11,7 @@ use Rattle.syntax.specs.Grammar as Grammar
 from Rattle.syntax.specs.Input use from_source, front
 from Rattle.syntax.specs.Lookahead use at
 from Rattle.syntax.specs.Notation use Rule, token
-from Rattle.syntax.specs.Tokens use is_closer
+from Rattle.syntax.specs.Tokens use is_closer, is_word_byte
 from Rattle.syntax.types use token-TokenKind as TokenKind
 from RattleLanguage.Options use ◌>>=◌
 from RattleLemmas.Lists use prefix_length
@@ -23,7 +23,7 @@ from RattleReference.Macros.Reading use after_token, at_word
 from RattleReference.Prelude use
     Bool, List, Option, String, Text, [], any, false, find, is_empty, length, map, none, not,
     only_if, pair_up, reverse, skip, some, spells, suc, take, true, zero, ℕ, if◌then◌else◌, ◌++◌,
-    ◌-◌, ◌==◌, ◌||◌, ◌∷◌, ◌≤◌
+    ◌-◌, ◌==◌, ◌&&◌, ◌||◌, ◌∷◌, ◌≤◌
 
 pub data Capture : Type 0 where
   fragment : Text → Capture
@@ -64,12 +64,20 @@ expr_2021 source =
     then none
     else grouped (by_rule Grammar.expr) source
 
+-- Macro identifiers include keywords. A number, bare underscore or
+-- prefixed string can also begin with a word byte.
+abbrev ident : Reader
+ident = by_rule (token (λ input.
+    is_word_byte (first_byte (front input))
+    && not (at TokenKind.Number input || at TokenKind.Underscore input
+            || at TokenKind.Quoted input || at TokenKind.Unknown input)))
+
 abbrev readers : List (String × Reader)
 readers = [
   ("tt", one_tree),
   ("expr", grouped (by_rule Grammar.expr)),
   ("expr_2021", expr_2021),
-  ("ident", by_rule Grammar.name),
+  ("ident", ident),
   ("ty", by_rule Grammar.type),
   ("literal", by_rule Grammar.literal_pat),
   ("pat", grouped (by_rule Grammar.pat)),

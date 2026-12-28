@@ -307,3 +307,7 @@ The reference matcher recognizes explicit expr_2021 captures. The [focused compa
 ## F115 · 2026-12-28 UTC
 
 An interrupted Stage 0 module write left a source file without its registration. The [native reproduction](../audits/F115.md) returned NoModule twice. Rebuilding from the retained syntax result restored the original bytes, with one registration on both attempts.
+
+## F116 · 2026-12-28 UTC
+
+The reference ident matcher now captures keywords without changing ordinary names. [F116](../audits/F116.md) records the failed original keyword and repetition probes, the new matches, three executable controls returning 107 and the separate proof checks.

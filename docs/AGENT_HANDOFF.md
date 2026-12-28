@@ -346,3 +346,7 @@ Base c4869f0c4. Run `ANTT="$PWD/rattle/build/cargo/release/antt" bash tests/refe
 ## F115 handoff · 2026-12-28 UTC
 
 Base a0849721e. Run `bash tests/bootstrap_names.sh` and `bash tests/bootstrap_render.sh`. Keep all inputs fixed when resuming. The recovery covers existing step results outside MIR, with a separate check for a partial final line. F116 concerns macro identifiers. F117 compares grouped translations under an explicit memory cap. F82 and the full F114 suite are separate runs. No Proof Lab change.
+
+## F116 handoff · 2026-12-28 UTC
+
+Base 3903efeda. Run `bash tests/reference_receivers.sh` with ANTT set and `rattle/reference/check.sh`. The full F114 program run lacks the new ident case. Exercise that case separately on updated sources. Continue F117 on grouped memory refusals. No Proof Lab changes.

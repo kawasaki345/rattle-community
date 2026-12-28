@@ -82,7 +82,7 @@ The reference translates these wrongly:
 - `main` skips std's `enter_main` and `leave_main`, so what it prints isn't buffered.
 - `repr(packed)` is ignored, and so is `repr(C)` on an enum.
 - An inherent method whose `self` is like `&Arc<Self>` isn't found by a method call.
-- A negative `$l:literal` can still split into two tokens. Rattle Community groups the receiver in a body expansion whose template starts with `$l.` for a literal bound outside a repetition. In other positions, write `($l).abs()` explicitly. Also, `$i:ident` misses some keywords, and `<-` and `...` are two tokens.
+- A negative `$l:literal` can still split into two tokens. Rattle Community groups the receiver in a body expansion whose template starts with `$l.` for a literal bound outside a repetition. In other positions, write `($l).abs()` explicitly. The punctuation sequences `<-` and `...` each split into two tokens.
 - A `MutDyn<D>` isn't reborrowed if `D` is a parameter, so stage 0 skips four methods of `&mut dyn Iterator`.
 - A borrowed constant that has to be computed is kept in a thread local, so a `&'static` to it lasts only as long as that thread. So a program from stage 0 should stay on one thread, though it can start more.
 - A cast's type doesn't reach a literal in a block or a branch, so `{ 1.00000006 } as f32` rounds twice.

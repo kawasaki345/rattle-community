@@ -42,6 +42,14 @@ also record different arm choices for two `takes_block!` calls and one
 These observations come from source and documentation. The scripts above
 exercise only the main compiler.
 
+### Macro identifiers in the reference
+
+An `ident` fragment can capture a keyword such as `struct` in
+`struct Widget {}`. The ordinary name grammar still rejects that keyword.
+The [reader checks](../tests/reference_ident.antt) also exercise raw names,
+bare underscores, byte strings, numbers and lifetimes. The reference
+continues to use its ASCII word rules.
+
 ### Negative literal receivers in the reference
 
 With `($x:literal) => { $x.abs() }` and the argument `-3i8`, the old

@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//= returns 107
+
+#![dialect(Rust)]
+
+macro_rules! word {
+    ($name:ident) => { 1u8 };
+    ($($rest:tt)*) => { 0u8 };
+}
+
+macro_rules! item_header {
+    ($kind:ident $name:ident $body:tt) => { 1u8 };
+    ($($rest:tt)*) => { 0u8 };
+}
+
+fn main() -> u8 {
+    // Each bit records whether the first arm matched.
+    word!(if)
+        + 2 * word!(true)
+        + 4 * word!(_)
+        + 8 * word!(r#type)
+        + 16 * word!(42)
+        + 32 * item_header!(struct Widget {})
+        + 64 * word!(widget)
+}
