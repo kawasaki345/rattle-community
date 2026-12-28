@@ -458,3 +458,7 @@ To repeat the F116 suite use the [F114 procedure](../audits/F114.md#full-program
 ## F156 handoff · 2026-12-28 UTC
 
 Use `bash tests/reference_receivers.sh` for exact expansions. For the full [reference run](../audits/F156.md), verify the status of case 47 and all 257 expectations independently. The initial F157 scheduler counted clean active cache against the budget and was retired before its first checker launch. The second workspace keeps the same 3,072 MiB process cap and checks memory twice per launch. Keep the F120 bootstrap inputs and Proof Lab exchange separate. The F153 compiler and its matching artifacts passed the installed WSL regressions including all 286 reports.
+
+## F158 handoff · 2026-12-28 UTC
+
+For a fresh low-memory comparison use the [F158 input procedure](../audits/F158.md) and `bash tests/bootstrap_rounds.sh`. Keep the per-process budget separate from aggregate memory. Check the larger seven-crate replay with restart and both sampled MIR ranges before extending the claim. The F120 compiler run, F157 program suite and private parser comparisons have separate inputs. No new Proof Lab exchange or change of proof policy.

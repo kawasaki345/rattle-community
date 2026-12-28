@@ -419,3 +419,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F156 · 2026-12-28 UTC
 
 [F156](../audits/F156.md) adds reference statement captures and a 42-input fixture. Six native AnTT fixtures and the reference checks passed. Rust and two main compiler versions returned 115. A separate reference definition check returned valid. The new program's Stage 0 execution is pending. WSL passed 160 host and 49 integration tests. Windows skipped 24 and one.
+
+## F158 · 2026-12-28 UTC
+
+[F137, F158 and F161](../audits/F158.md) compare a bounded seven-crate replay with isolated 2,560 MiB calls. The larger core import projection and both ways of splitting the final std import matched the earlier results. Both std finishes and all four extra output comparisons succeeded. Two projections saved six launches but used more peak memory during splitting. The default is unchanged.

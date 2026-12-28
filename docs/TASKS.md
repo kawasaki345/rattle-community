@@ -1077,3 +1077,31 @@ F157-L · lead owns a fresh full reference suite in isolation, with the F156 sta
 ## F158 · Check the 2,560 MiB naming boundary
 
 F158-L · lead owns a separate bounded replay of the final std import and the larger core projection using the F137 syntax, Part and named inputs. Compare results with the pinned projections and whole values. Record process refusals, retain failed evidence and avoid contending with a compiler link. F158-N · native reviews possible reductions at the final import without editing the public sources. F158-B · bench checks the replay design for cache and comparison errors read only. Keep all checker settings, statement obligations and normal failure handling intact.
+
+## F159 · Check control flow with cross-piece diagnostics
+
+F159-L · lead owns the isolated combination of F147 and F153. Compare source inventories with both inputs, check all syntax library tests under a process cap, verify the object cases and original error inventory, and replay the affected proof actions with the changed dependencies specified explicitly. F159-D · diagnostics reviews remaining parser ambiguity for prefixes and infix-only tokens. F159-H · host checks the original error-report coverage and flags any suspect interaction with range cases. Both reviews are read only. Keep this grammar experiment outside the public compiler, including any changes to the AnTT definitions. No existing tests may be rewritten.
+
+## F160 · Incomplete inclusive ranges after a lower bound
+
+F160-L · lead owns a private main compiler candidate for a let statement ending its top-level pattern with an inclusive range operator. Use a macro that discards the capture. Run positive and refusal controls in both input modes and compare with Rust. F160-D · diagnostics reviews nested patterns, bound tokens and false positives read only. F160-H · host checks macro forwarding and crafts standalone case proposals read only. F160-N · native reviews the independent reference grammar and the limits of an equivalent guard read only. Keep the grammar trial out of this compiler. Preserve all F135 controls. Recheck the affected proof actions and repeat builds before public integration.
+
+## F161 · Measure two checked projections of the final std import
+
+F161-L · lead owns the isolated comparison after F158. Reuse the checked round inputs with an independent project and dependency cache for each run. Measure a two-part import, join check and std finish at 2,560 MiB. Compare with five partitions and check the final value separately against the F14 and F137 baselines. F161-M · metrics checks benchmark methodology read only. Do not combine partition choices in a work directory, change defaults or count extra comparisons as build steps.
+
+## F162 · Validate the end of a captured let pattern in the reference
+
+F162-L · lead owns an independent reader experiment in a fresh project on the F156 reference sources. Inspect the parsed pattern for an inclusive range without an upper bound. Test ordinary, negative, reference and at patterns, nesting and opaque macro arguments. Preserve the existing grammar and every F156 test. Compare with F160 and Rust and state the limits of each matcher.
+
+## F163 · Seven-crate trial at 2,560 MiB
+
+F163-L · lead owns a fresh bounded naming run including both whole-record failure paths and the round-based std import. Keep the syntax and Part comparisons, check the restart, both MIR samples and the plan even if an extra dump is too large. Separate memory scheduling from the F120 build and the F157 suite. No default changes.
+
+## F164 · Compare token and syntax-tree checks for missing range bounds
+
+F164-L · lead owns an independent compiler experiment for incomplete nested inclusive patterns and direct pattern captures. Compare with F160, use the parser's existing range nodes without inspecting opaque macro arguments, retain the original grammar and proof obligations, and test both ordinary and forwarded captures. F164-N · native reviews the fragment error paths and proof implications read only. F164-H · host proposes additional direct and opaque controls read only. No release or decision on integration before the evidence is compared.
+
+## F165 · Check direct pattern fragments and forwarded captures
+
+F165-L · lead owns the private follow-up to F162 on the reference matcher. Test direct pat and pat_param reads, let statements, nested forms and token trees that contain an opaque macro argument. Compare the matcher with Rust and the F164 experiment, including the separate behavior of leading inclusive ranges. Preserve the original grammar, all established tests and the F157 suite inputs.
