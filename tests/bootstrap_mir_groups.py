@@ -1,9 +1,11 @@
 """Exercise Stage 0 MIR scheduling with a stand-in for AnTT on Linux."""
+import json
 import os
 from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -125,6 +127,9 @@ class MirGroups(unittest.TestCase):
             ["bash", "reference/stage0/stage0.sh", "--unproved", "crates", "program"],
             cwd=self.root, env=env, capture_output=True, text=True, timeout=20,
         )
+        self.assertNotIn("MIR: Together", result.stdout)
+        self.stderr = result.stderr
+        self.retries = [line for line in result.stderr.splitlines() if line.startswith("MIR: Together")]
         self.calls = (work / "trace").read_text().splitlines()
         progress = re.findall(r"^MIR progress: (\d+/\d+) ", result.stderr, re.MULTILINE)
         self.assertFalse((self.root / "program").exists())
@@ -194,11 +199,15 @@ class MirGroups(unittest.TestCase):
             with self.subTest(mode=mode):
                 self.drive(mode, 2, count=2, mode=mode)
                 self.assertEqual(self.calls, ["Together0 serial"])
+                self.assertEqual(self.retries, [])
 
     def test_process_memory_refusal_retries_members_in_the_same_worker(self):
         for width, jobs, cap in ((2, 1, "serial"), (4, 2, "4GiB")):
             with self.subTest(width=width, jobs=jobs):
                 self.drive(f"memory{jobs}", width, count=width, jobs=jobs, mode="memory")
+                self.assertEqual(self.retries, [
+                    "MIR: Together0 reached the process memory limit, retrying individual batches"
+                ])
                 self.assert_group(0, width)
                 expected = [f"Together0 {cap}"] + [f"Mir{i} {cap}" for i in range(width)]
                 self.assertEqual(self.calls, expected)
@@ -208,6 +217,40 @@ class MirGroups(unittest.TestCase):
     def test_failed_individual_after_memory_refusal_is_not_published(self):
         self.drive("member", 2, count=2, mode="member_failed")
         self.assertEqual(self.calls, ["Together0 serial", "Mir0 serial"])
+
+    def test_parallel_retries_are_visible_once_per_refusal_and_do_not_replay(self):
+        self.drive("parallel", 2, count=8, jobs=2, mode="memory")
+        self.assertCountEqual(self.retries, [
+            f"MIR: Together{i} reached the process memory limit, retrying individual batches"
+            for i in (0, 2, 5)
+        ])
+        first = self.stderr
+        self.drive("parallel", 2, count=8, jobs=2, mode="memory")
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.retries, [])
+
+        # The real progress pipe supplies the evidence parser on both attempts.
+        log = self.root / "build.log"
+        log.write_text(f"Stage 0\nStage 1\n{first}Stage 1\n{self.stderr}")
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "app.bootstrap_evidence", str(log), str(self.root),
+             "--stage1-restarts", "1", "--memory-events", "--exit-code", "42"],
+            cwd=RATTLE.parent, capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 1, result.stderr)
+        report = json.loads(result.stdout)
+        self.assertEqual(report["status"], "failed")
+        self.assertEqual(report["mir_batches"], 8)
+        self.assertEqual(report["memory_events"]["mir_groups"], 3)
+
+    def test_repeat_refusal_counts_each_attempt_even_when_a_member_fails(self):
+        self.drive("failed_retry", 2, count=2, jobs=2, mode="member_failed")
+        self.assertEqual(self.calls, [
+            "Together0 4GiB", "Mir0 4GiB", "Together0 serial", "Mir0 serial"
+        ])
+        self.assertEqual(self.retries, [
+            "MIR: Together0 reached the process memory limit, retrying individual batches"
+        ] * 2)
 
     def test_retry_after_failed_module_render(self):
         self.drive("clean", 2, count=2)

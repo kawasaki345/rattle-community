@@ -44,7 +44,9 @@ translate_group() {
         exit 255
       fi
       rm -f "$group.out"
-      echo "MIR: $group reached the process memory limit, retrying individual batches" >&2
+      # Parallel workers send stderr to errors. Report every new retry on
+      # the same pipe as progress, without counting it as a completed batch.
+      printf 'retry %s\n' "$group" >&3
       for i in "${!starts[@]}"; do translate "${starts[i]}" "${ends[i]}" "$crate"; done
       return
     fi

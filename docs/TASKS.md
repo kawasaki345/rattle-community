@@ -1201,3 +1201,15 @@ F188-L · lead owns a separate replay using a stationary copy of the F120 input.
 ## F189 · Keep missing punctuation after a field named union
 
 F189-L · lead owns a local compiler copy, diagnostic change, candidate builds, evidence and affected proof checks. Reproduce the reported unsupported feature on a missing field colon and verify locations and rendering in both file modes. Preserve the existing unsupported item diagnostics. F189-D · diagnostics owns standalone test cases in a separate working copy. F189-H · host checks how to run the upstream golden test independently. Keep the compiler installation unchanged while F164 is pending.
+
+## F190 · Verify the first verdict independently at the smaller limit
+
+F190-L · lead owns a fresh copy of the F172 suite after the runner stops. Check all MIR registrations, generated cases and program returns. If the first verdict reports process pressure, measure the original case under the same cap and the effect of the verified F183 layout with separate caches. Keep all failed verdicts and budgets distinct. F190-M · metrics audits the comparison plan for contaminated caches. F190-N · native reviews the isolated stage driver commands. Both reviews are read only.
+
+## F191 · Evaluate retrying four translations in pairs
+
+F191-L · lead owns an isolated translation helper experiment and comparison against F188 before considering integration. Require exact output recovery, unchanged checks, bounded work and a fresh evaluation for each changed group. F191-H · host owns a separate test extension for a four-way process refusal, pair recovery, double refusal and non-memory failures. F191-B · bench estimates repeated work and limits on splitting larger jobs, read only. Keep the published driver unchanged pending results.
+
+## F192 · Surface parallel MIR memory retries in the driver log
+
+F192-L · lead owns the Stage 0 progress channel, the grouped helper and additional checks against the published grouped test baseline. Reproduce the five messages missing from the F120 combined log when each redirects worker stderr. Keep the existing message syntax and completion counts, avoid stale events from previous runs and verify the evidence reader on real driver output. F192-D · diagnostics reviews retry channel semantics and restart behavior read only. This correction is independent of the isolated F191 pair experiment.

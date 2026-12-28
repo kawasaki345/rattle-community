@@ -441,7 +441,7 @@ python3 -B -m app.bootstrap_evidence build.log rattle/build --memory-events
 
 This option selects schema 3 and adds `memory_events` to a readable report. Its `imports` and `finishes` fields count automatic split messages for the current crate after the syntax count and before the MIR plan. The `mir_groups` field counts messages announcing a retry of grouped translations as individual batches after planning. Counts span all attempts when used with `--stage1-restarts`. Workload counters still describe the latest attempt.
 
-These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. A worker can write to a separate log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting the flag keeps the existing schema and fields.
+These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. [Parallel MIR retries](../audits/F192.md) now reach the main log through the progress pipe. Older drivers can leave them only in the worker log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting the flag keeps the existing schema and fields.
 
 #### Checking a saved MIR plan
 
@@ -684,6 +684,8 @@ The first script exercises 48 object cases. It distinguishes the statement and f
 ### Token boundaries in syntax diagnostics
 
 Run `bash tests/native_token_boundaries.sh new` with the matching compiler and stage directory. Use `old` with the [F135 compiler](../audits/F135.md) for comparison. The 78 checks cover Rust and Rattle input, comments and gaps on both sides of the hash, lifetimes, raw names, contract words, dots and macro examples. Each refusal must have the expected full report and leave no object. The [F153 audit](../audits/F153.md) describes the original raw_names.rs regression and the lexer lookahead that fixed it.
+
+Run `bash tests/native_union.sh new` for missing punctuation after a field called `union`. Use `old` on F153. The [diagnostic comparison](../audits/F189.md) includes both file modes and real unsupported items.
 
 ### Reference statement fragments
 

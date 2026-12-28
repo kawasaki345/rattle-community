@@ -78,6 +78,8 @@ impl Error {
 
             (_, DotDot) if rest.starts_with(b"...") => Feature::Ellipsis,
             (_, Dot) if touches && before.ends_with(b"..") => Feature::Ellipsis,
+            // A field named union can be missing its colon before the type.
+            (Error::Expected(TokenKind::Colon), TokenKind::Identifier) => return self,
             (Error::Expected(_), TokenKind::Identifier) if ends_with_union(before) =>
                 Feature::Union,
             (Error::ExpectedItem, _) if rest.starts_with(b"union ") => Feature::Union,

@@ -498,3 +498,7 @@ Base 47e2030f0. Start with `bash tests/bootstrap_rounds.sh` and `python3 -B test
 ## F186 and F187 handoff · 2026-12-28 UTC
 
 Base 5d927addb. Run `bash rattle/reference/check.sh` and `bash tests/reference_receivers.sh` on Linux with a matching native checker. For F120 use `python3 -B -m app.bootstrap_ranges WORK MANIFEST` again after the driver stops, then check Stage 4 and 5 if present. The MIR snapshot passed. Keep F188 recovery timing separate from the original run. Check the F181 restart, F183 fixed projections and F172 verdicts before recommending settings. F189 has passed the syntax actions and awaits compiler comparisons. Proof Lab exchange is unchanged.
+
+## F189 and F192 handoff · 2026-12-28 UTC
+
+Base 4603d9729. Run `bash tests/native_union.sh new` with the F189 compiler and matching interfaces. WSL also passed boundary, concat, cycle, fragment, span, binding, repetition and attribute checks. The old installed compiler remains separate pending the statement proof trial. Run `python3 -B tests/bootstrap_mir_groups.py` for parallel reporting. No scheduling option changed. F120 reached survey after 2,679 translations. Verify F172 and F183 separately at 2,304 MiB and compare all five F188 recovery costs before selecting any new retry strategy. The exchange format and proof permissions remain unchanged.

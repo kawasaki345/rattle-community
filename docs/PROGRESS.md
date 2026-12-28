@@ -459,3 +459,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F186 and F187 · 2026-12-28 UTC
 
 The [full-size translation](../audits/F186.md) completed 2,679 intervals at 3,072 MiB per checker. Five groups needed individual retries. The frozen inventory and saved dispatch agree. Later bootstrap stages are separate. The [reference arithmetic fix](../audits/F187.md) groups negative literal receivers after literal arithmetic while leaving nested macro input intact. Six fixtures, the reference, bootstrap proof and Stage 0 checks passed. The Rust and main compiler controls returned 127.
+
+## F189 and F192 · 2026-12-28 UTC
+
+The [union field correction](../audits/F189.md) passed 26 focused cases, 78 token checks, 286 upstream error reports and three checked syntax actions. Three profiled binaries agreed. The [parallel retry change](../audits/F192.md) makes the driver log count actual grouped refusals across attempts. Nine grouping tests and seventeen evidence tests passed. The [F181 restart](../audits/F182.md#f181--restart-and-std-control) matched its original plan and modules. WSL passed 170 host and 49 integration tests. Windows ran those totals with 25 and one skipped.
