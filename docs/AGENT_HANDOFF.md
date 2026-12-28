@@ -394,3 +394,7 @@ From 88a1e775c, run `bash tests/bootstrap_auto_names.sh` for driver controls and
 ## F114 full suite handoff · 2026-12-28 UTC
 
 From 7a8d6ac74, follow the Bash command in [F114](../audits/F114.md) at a0849721e to test the 254-case revision. F119 adds the keyword program and grouped MIR checks on a different tree. In the paired F130 comparison both std routes reloaded byte-identical results. Its reference proof checks and F132 integrated run are separate gates. F133 tests a lower cap after that replay. No change to Proof Lab exchange.
+
+## F136 handoff · 2026-12-28 UTC
+
+From c7381cf54, run `python3 -B -W error tests/bootstrap_reference.py -v` and see the reference tests README for RATTLE_REFERENCE_WORK. Existing projects cannot be supplied for reuse. F131 still needs the separate resolver proof replay. F134 and F135 are isolated compiler trials. F132 and F133 measure reference memory independently of this change. No Proof Lab artifact was exchanged.

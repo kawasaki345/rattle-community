@@ -981,3 +981,13 @@ F132-L · lead owns an isolated prototype of SPLIT_NAMES=rounds in reference/sta
 ## F133 · Test the same seven libraries at 2816 MiB
 
 F133-L · lead owns a private lower-cap replay of the F132 prototype. Reuse checked syntax and parts only after comparing the source and inputs. Confirm any process refusals came from this invocation. Require the full F127 plan, import and finish comparisons and both MIR ranges. Keep all hard limits except the lower per-process cap. F133-M · metrics reviews predicted pressure and checks historical evidence read only. F133-H · host tests the documented bootstrap_antt recipe for reference suite checks with a lightweight local fixture read only. No new public option or change to defaults from these measurements alone.
+
+## F134 and F135 · Compare two macro expansion fixes
+
+F134-L · lead owns a scratch adaptation of upstream PR 21 for integer tokens with a floating-point suffix in concat! and PR 312 for let statements beginning with an inclusive range. Check Open Rattle PR 1610 and upstream attribution before integration. Use the F131 compiler for comparisons. Recheck expansion and resolve proof actions on the combined sources after F131 passes. Do not change standalone pattern grammar.
+
+F134-D · diagnostics owns work/native/concat134.sh for exact output of trusted local examples and refusals in both file modes. F135-B · bench owns work/native/stmt135.sh for statement arm selection, boundaries, refusals and standalone pattern controls. F134-N · native checks literal token and suffix handling read only. F135-H · host checks statement proof obligations and edge cases read only. Keep both trials separate from the reference frontend and from the existing F131 change.
+
+## F136 · Preserve reference test evidence on request
+
+F136-L · lead owns rattle/reference/tests/run.sh, its local README and the audit. Let RATTLE_REFERENCE_WORK name a new directory to retain a single invocation after success or failure. Keep the current temporary default and all comparison and verdict checks. Do not resume from an existing directory. F136-H · host owns a test patch for tests/bootstrap_reference.py prepared outside the checkout. Cover default cleanup, success, compiler and verdict failure, collision with an existing directory or link and an unset versus empty path. F136-B · bench checks the interface read only. Motivated by the lost first failure in F92 and the extra retention wrapper in F114. Keep unproved executables, caches and diagnostic logs outside version control.

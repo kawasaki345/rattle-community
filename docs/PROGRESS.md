@@ -355,3 +355,7 @@ A partial second read of the call table lock generated 23 of 27 source files and
 ## F114 full suite · 2026-12-28 UTC
 
 The [F114 program and verdict suite](../audits/F114.md) passed 254 cases under a 3072 MiB cap on every checker process. Independent replay matched all 107 programs, including expr_2021 at index 34. All 147 verdict sources, registrations and process statuses matched. The largest individual RSS was 3,048,060 KiB. No Stage 0 restart or higher verdict cap was needed.
+
+## F136 · 2026-12-28 UTC
+
+[Reference run retention](../audits/F136.md) adds an opt-in new directory and corrects relative TMPDIR cleanup. Eleven harness tests passed on two Linux environments. An actual 32 MiB checker refusal retained its project and log, refused reuse and cleaned up in default mode. No proof limits or comparisons changed.

@@ -12,3 +12,15 @@ The programs are unproved, so each runs under that command, such as a sandbox or
 |---|---|
 | `programs/` | What they print and return, once stage 0 has built them. They share the modules in `helpers/`, and the default allocator. |
 | `verdicts/` | The reference's verdict and its reason, without its checks of `main` and of sizes. |
+
+## Keeping a run
+
+Rattle Community added an optional directory for inspecting a failed checker call or comparing generated programs. Normally the driver removes its temporary directory on exit. To keep one run, choose a new path outside the checkout. For example, from rattle/ with a trusted runner set in RUN_UNDER, run
+
+```sh
+RATTLE_REFERENCE_WORK="$HOME/rattle-run-1" reference/tests/run.sh
+```
+
+The parent must exist. The driver creates the directory with mode 700 and refuses an empty path or an existing entry. A relative path starts at the caller's working directory. The driver never resumes from the directory. Choose a new one for each invocation.
+
+The directory retains what the run produced before it stopped. Look for cases/, crates, the Stage 0 project in work/, the unproved program and the comparison results in failures. When the verdict checker exits nonzero, its Case files ending in .out and .err are retained. When it exits zero, the driver removes those files and records any difference from the expected answer in failures. The driver still reports failures and returns a nonzero status. Keep generated source, binaries and diagnostics local. A complete run may consume several GiB.

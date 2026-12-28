@@ -12,8 +12,10 @@ HARNESS = Path(__file__).resolve().parents[1] / "rattle/reference/tests/run.sh"
 STAGE = r"""#!/bin/bash
 set -eu
 [[ $* == "--unproved crates program" ]]
+if [[ $MODE == blocked ]]; then echo stage >> "$TRACE"; fi
 mkdir -p "$WORK/src"
 case $MODE in
+  stage) echo 'partial build' > "$WORK/progress"; exit 19 ;;
   missing) ;;
   unreadable) mkdir "$WORK/skipped" ;;  # Even root cannot read a directory as text.
   skipped) echo 'skipped 7 cases::case0::needed: refused' > "$WORK/skipped" ;;
@@ -69,7 +71,7 @@ fi
 
 
 class BootstrapReference(unittest.TestCase):
-    def run_harness(self, mode):
+    def run_harness(self, mode, *, work=None, relative=False):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             tests = root / "reference/tests"
@@ -91,11 +93,80 @@ class BootstrapReference(unittest.TestCase):
                     path.chmod(0o755)
             trace = root / "calls"
             trace.touch()
-            env = {"PATH": f"{root}:{os.environ['PATH']}", "TMPDIR": tmp, "RUN_UNDER": "env", "JOBS": "2",
+            scratch = root / "scratch"
+            scratch.mkdir()
+            env = {"PATH": f"{root}:{os.environ['PATH']}", "TMPDIR": scratch.name if relative else str(scratch),
+                   "RUN_UNDER": "env", "JOBS": "2",
                    "ANTT": str(root / "antt"), "TRACE": str(trace), "MODE": mode, "REAL_OD": shutil.which("od")}
+            if work is not None:
+                env["RATTLE_REFERENCE_WORK"] = os.path.relpath(work, root) if relative else str(work)
             result = subprocess.run(["bash", tests / "run.sh"], cwd=root, env=env,
                                     capture_output=True, text=True, timeout=15)
+            self.assertEqual(list(scratch.iterdir()), [])
             return result, trace.read_text().splitlines()
+
+    def test_relative_tmpdir_cleanup(self):
+        for mode, status in (("normal", 0), ("stage", 19), ("diagnostic", 3)):
+            with self.subTest(mode=mode):
+                result, _ = self.run_harness(mode, relative=True)
+                self.assertEqual(result.returncode, status, result.stderr)
+
+    def test_retained_work(self):
+        for mode, status in (("normal", 0), ("stage", 19), ("diagnostic", 3)):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / "reference run"
+                result, _ = self.run_harness(mode, work=work, relative=mode != "stage")
+                self.assertEqual(result.returncode, status, result.stderr)
+                self.assertEqual(work.stat().st_mode & 0o777, 0o700)
+                self.assertTrue((work / "cases/main.rt").is_file())
+                self.assertTrue((work / "crates").is_file())
+                if mode == "stage":
+                    self.assertEqual((work / "work/progress").read_text(), "partial build\n")
+                elif mode == "diagnostic":
+                    self.assertEqual([p.read_text() for p in work.glob("Case*.err")],
+                                     ["serial failed\n  detail for serial"])
+                    self.assertEqual([p.read_text() for p in work.glob("Case*.out")], ['"valid"\n'])
+                else:
+                    self.assertEqual(result.stdout, "0 of 4 cases fail\n")
+                    self.assertTrue((work / "program").is_file())
+                    self.assertEqual((work / "failures").read_text(), "")
+                    self.assertTrue((work / "work/src/Lib.antt").is_file())
+
+    def test_retained_verdict_mismatch(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp) / "run"
+            result, _ = self.run_harness("wrong_verdict", work=work)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("verdicts/example/b.rt:", (work / "failures").read_text())
+            self.assertEqual(list(work.glob("Case*.out")), [])
+            self.assertEqual(list(work.glob("Case*.err")), [])
+
+    def test_empty_work(self):
+        result, calls = self.run_harness("blocked", work="")
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(calls, [])
+
+    def test_work_collision(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            existing = root / "existing"
+            existing.mkdir()
+            saved = existing / "crates"
+            saved.write_text("keep\n")
+            link = root / "link"
+            link.symlink_to(existing)
+            dangling = root / "dangling"
+            dangling.symlink_to(root / "absent")
+            for work in (existing, saved, link, dangling):
+                with self.subTest(work=work.name):
+                    result, calls = self.run_harness("blocked", work=work)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertEqual(calls, [])
+                    self.assertEqual(list(existing.iterdir()), [saved])
+                    self.assertEqual(saved.read_text(), "keep\n")
+                    self.assertEqual(link.readlink(), existing)
+                    self.assertEqual(dangling.readlink(), root / "absent")
+                    self.assertFalse(dangling.exists())
 
     def test_expected_program_status_and_refusal(self):
         for mode in ("normal", "unused", "noisy"):

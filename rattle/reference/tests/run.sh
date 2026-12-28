@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to propagate failed reads and report failed verdict checks.
+# Modified by Rattle Community to propagate failed reads and retain requested test evidence.
 
 # Checks each case against its "//=" lines. README.md says how to run this.
 
@@ -9,9 +9,21 @@ set -euo pipefail
 : "${RUN_UNDER:?has to be a command that runs an unproved program}"
 export LC_ALL=C ANTT=${ANTT:-antt} here
 here=$(dirname "$(realpath "$0")")
-scratch=$(mktemp -d)
-trap 'rm -r "$scratch"' EXIT
-cd "$scratch"
+# Keep temporary files and the cleanup path valid after changing directories.
+if [[ -n ${TMPDIR:-} && $TMPDIR != /* ]]; then export TMPDIR=$PWD/$TMPDIR; fi
+if [[ -v RATTLE_REFERENCE_WORK ]]; then
+  scratch=$RATTLE_REFERENCE_WORK
+  if [[ -z $scratch ]]; then
+    echo 'error: RATTLE_REFERENCE_WORK must name a new directory' >&2
+    exit 2
+  fi
+  if [[ $scratch != /* ]]; then scratch=$PWD/$scratch; fi
+  mkdir -m 700 -- "$scratch"
+else
+  scratch=$(mktemp -d)
+  trap 'rm -r -- "$scratch"' EXIT
+fi
+cd -P -- "$scratch"
 
 # The programs are the modules of one crate, whose main reads which of them to run.
 programs=("$here"/programs/*/*.rt)
