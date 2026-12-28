@@ -130,6 +130,28 @@ and `bash tests/bootstrap_replay.sh`
 for the synthetic drivers. See the [native comparison](../audits/F98.md)
 for the per-process measurements. Other steps can have higher peaks.
 
+### Compare reloaded name tables
+
+Use two trusted, idle Linux work directories with working mounts and
+separate caches. Each project must register the requested modules
+exactly once. Pass absolute paths for the matching checker and caches.
+For example, after naming core and std on both sides, run
+
+```sh
+python3 -B tests/bootstrap_named.py "$BEFORE" "$AFTER" \
+  Crate_core Imported_core Crate_std Imported_std \
+  --antt "$PWD/rattle/build/cargo/release/antt" --process-mib 4608 \
+  --before-cache "$CACHE_A" --after-cache "$CACHE_B"
+```
+
+The tool checks each generated module and normalizes its local value
+with one checker job. It compares complete bytes in chunks using disk
+space for two normal forms. A checker refusal, unsuccessful header or
+mismatch stops the comparison without printing any matches. On a
+checker failure stderr may include local paths. The byte count and
+digest refer to the reloaded value, which can differ in spelling from
+the original raw evaluation. See [the native replay](../audits/F112.md).
+
 ### Grouping consecutive MIR translations
 
 The experimental `RATTLE_BOOTSTRAP_MIR_GROUP` accepts 1 (default), 2 or 4.

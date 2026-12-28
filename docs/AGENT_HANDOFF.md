@@ -334,3 +334,7 @@ Base 2d4677320. Run `bash tests/bootstrap_quarters.sh`, `python3 -B tests/bootst
 ## F113 handoff · 2026-12-27 UTC
 
 Base c7a27dada. Run `bash tests/bootstrap_starts.sh` and `bash tests/bootstrap_cuts.sh`. The driver matches counts before writing Seen modules. Inputs must stay fixed between retries. The F111 and F112 experiments use the earlier driver and separate projects. Follow the F82 build independently. Proof Lab exchange unchanged.
+
+## F111 and F112 handoff · 2026-12-28 UTC
+
+Base d843105e8. Run `python3 -B tests/test_bootstrap_named.py` and follow [F112](../audits/F112.md) for the comparison. Use separate trusted work directories and caches. The F82 container stopped after 2519 MIR modules. The same source and workload resumed with a separate log and one recorded Stage 1 restart. F89 waits on this resumed build. F114 checks explicit macro expression fragments. Proof Lab exchange is unchanged.

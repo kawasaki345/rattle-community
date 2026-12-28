@@ -295,3 +295,7 @@ The [native workflow](../audits/F109.md) now runs the reference receiver fixture
 ## F113 · 2026-12-27 UTC
 
 [MIR crate starts](../audits/F113.md) are checked before dispatch. Eight inconsistent inputs previously reached MIR and a long count could silently select the wrong crate. The new fixture passed. The 2679-call F14 plan and both 938-call F107 and F110 lists matched.
+
+## F111 and F112 · 2026-12-28 UTC
+
+[Cold seven-crate naming](../audits/F112.md) reproduced all 171 syntax and part results with an empty AnTT cache. The highest of 335 checker peaks was 3,047,156 KiB. Nine reloaded name tables matched across two projects. The original unsplit core import check needed a higher ceiling.

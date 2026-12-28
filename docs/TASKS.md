@@ -881,3 +881,7 @@ F112-L · lead owns the native Linux comparison and documentation. F112-H · hos
 ## F113 · Validate crate starts against the MIR plan before dispatch
 
 F113-L · lead owns Stage 0 integration and native plan comparisons. F113-H · host owns tests/bootstrap_starts.sh and reproduces a missing boundary in a multi-crate project with a substitute checker. F113-B · bench examines reachability, compatibility and costs read-only. Require strictly ordered unique crate starts, zero for the first and an actual nonterminal batch start for every crate. Preserve arbitrary length decimal IDs and ordinary and split schedules. No changes to translation or its proof obligations.
+
+## F114 · Check explicit expr_2021 matching in the reference
+
+F114-L · lead owns rattle/reference/src/Macros/Matching.antt, the runner, native checks, docs and CI. F114-N · native owns tests/reference_expr2021.antt for arm selection, grouping, token boundaries and fallback. F114-D · diagnostics owns rattle/reference/tests/programs/macros/expr_2021.rt for a small executable comparison. F114-B · bench reviews syntax and compatibility boundaries read-only. Require a failed original probe and ordinary expr controls. Mirror the existing explicit main compiler rule without changing edition defaults or claiming opaque fragments.
