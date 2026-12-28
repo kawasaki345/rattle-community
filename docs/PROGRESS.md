@@ -323,3 +323,7 @@ The original resolve import exceeded 3072 MiB in an isolated replay. The [split 
 ## F122 · 2026-12-28 UTC
 
 The reference now rejects a mistyped arrow when visiting a macro rule. The [same program](../audits/F122.md) changed from valid to the expected invalid verdict. Fresh-cache probe checks, the reference check and the separate bootstrap proof check passed.
+
+## F124 · 2026-12-28 UTC
+
+The strict restart reader rejected the [F117 worker notice](../audits/F124.md) as a second plan marker. The exact message is now recognized only after planning. Failed builds stay failed and mismatched attempts still fail validation.

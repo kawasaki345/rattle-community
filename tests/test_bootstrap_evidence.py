@@ -114,6 +114,30 @@ class EvidenceTests(unittest.TestCase):
                     "mir_batches": 12, "matched_files": 2, "compiler_sha256": DIGEST,
                 })
 
+    def test_restart_group_fallback_requires_a_current_plan(self):
+        fallback = b"MIR: Together65175 reached the process memory limit, retrying individual batches\n"
+        trailer = FINISH + EQUAL + SUM
+        # Group IDs are item IDs, not batch counts. Different attempts may retry different groups.
+        first = START + ATTEMPT + fallback
+        self.log.write_bytes(first + ATTEMPT + fallback.replace(b"65175", b"0") + trailer)
+        for code, status in ((0, "resumed_equal"), (3, "failed")):
+            with self.subTest(code=code):
+                result = inspect_build(self.log, self.build, code, stage1_restarts=1)
+                self.assertEqual(result["status"], status)
+                self.assertEqual(result["mir_batches"], 12)
+                self.assertEqual(result["compiler_sha256"], DIGEST if code == 0 else None)
+
+        for attempt in (
+            ATTEMPT + fallback.replace(b"\n", b" extra\n"),
+            ATTEMPT + fallback.replace(b"65175", b"065175"),
+            ATTEMPT + fallback.replace(b"individual", b"grouped"),
+            ATTEMPT.replace(b"MIR: 12", fallback + b"MIR: 12"),
+            ATTEMPT.replace(b"MIR: 12", b"MIR: 13") + fallback,
+        ):
+            self.log.write_bytes(first + attempt + trailer)
+            with self.subTest(attempt=attempt), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, 0, stage1_restarts=1)
+
     def test_restart_count_is_positive_and_exact(self):
         with self.assertRaises(ValueError):
             inspect_build(self.log, self.build, 0, stage1_restarts=1)

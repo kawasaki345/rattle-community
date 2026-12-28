@@ -30,6 +30,13 @@ def _workload_line(line, result, names):
 
     batches = re.fullmatch(rb"(syntax|MIR): ([0-9]{1,12}) batches", line)
     if not batches:
+        # The grouped worker reports its first item ID, not a batch count.
+        # Only a planned attempt can have a memory fallback.
+        if result["mir_batches"] and re.fullmatch(
+            rb"MIR: Together(?:0|[1-9][0-9]*) reached the process memory limit, "
+            rb"retrying individual batches", line,
+        ):
+            return None
         if names is not None and line.startswith((b"syntax:", b"names:", b"MIR:")):
             raise ValueError("invalid workload marker")
         return None

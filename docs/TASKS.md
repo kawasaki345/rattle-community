@@ -937,3 +937,7 @@ F121-L · lead also owns tests/native_fragment_spans.sh for comments, local rule
 ## F123 · Port boolean values in inert attributes
 
 F123-L · lead owns rattle/compiler/syntax/expand/src/erase/attribute.rt and fragment.rt, provenance, native rebuild, proof replay and docs. Adapt mcaxtr's merged Open Rattle PR 345 after reproducing Anthropic issue 145 on this fork. F123-D · diagnostics owns tests/native_attributes.sh for .rs and .rt acceptance and exact refusals. F123-N · native inspects macro, token and cfg_attr boundaries read-only. F123-B · bench identifies a bounded route to run the expansion crate's tests read-only. F123-X · exchange assesses v1 projection compatibility read-only. Accept only a complete literal in the literal branch. Keep quote-only documentation for derives and all checks on trailing tokens and contracts.
+
+## F124 · Recognize a grouped translation fallback in restart evidence
+
+F124-L · lead owns app/bootstrap_evidence.py, a Linux driver capture, docs and integration. F124-H · host owns tests/test_bootstrap_evidence.py. F124-B · bench reviews workload preservation and failure boundaries read-only. Reproduce the F117 serial fallback line being rejected as a malformed MIR marker. Accept only the exact message following a valid plan. Preserve every count, stage, workload, trailer and artifact comparison.
