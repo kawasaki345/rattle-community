@@ -106,7 +106,7 @@ check_resume() {
   cp "$run/Mir0" saved-first
   cp "$src/Mir0.antt" saved-first-module
   for bad in range crate missing-step deceptive orphan-module empty-raw empty-module \
-      altered-module truncated-module altered-raw extra-module duplicate-registration; do
+      altered-module truncated-module altered-raw extra-module linked-module dangling-module duplicate-registration; do
     expected=Mir1
     : > "$run/translations"
     rm -f "$run/Mir0" "$src/Mir0.antt"
@@ -126,9 +126,12 @@ check_resume() {
       truncated-module) head -c -3 saved-module > "$src/Mir1.antt" ;;
       altered-raw) sed -i 's/id = 17/id = 18/' "$run/Mir1" ;;
       extra-module) cp saved-module "$src/Mir9.antt"; expected=Mir9 ;;
+      linked-module) ln -sf "$PWD/saved-module" "$src/Mir1.antt" ;;
+      dangling-module) ln -sf "$PWD/missing-module" "$src/Mir1.antt" ;;
       duplicate-registration) echo 'pub mod Mir1' >> "$index" ;;
     esac
     run_driver 2> stale.log
+    if [[ -L $src/Mir1.antt ]]; then unlink "$src/Mir1.antt"; fi
     if [[ $status != 1 || -e $run/Mir0 || -s $run/translations ]] || ! grep -Fq "cached $expected" stale.log; then
       echo "Expected cached $expected rejection before dispatch (split=$split, $bad), got $status" >&2
       ((failures += 1))

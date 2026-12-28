@@ -53,6 +53,11 @@ if [[ -z ${WORK:-} ]]; then WORK=$(mktemp -d); fi
 mkdir -p -- "$WORK/src"
 WORK=$(realpath -e -- "$WORK")
 cd "$WORK"
+# A subsequent registration would run into the interrupted line.
+if [[ -s src/Lib.antt ]] && ! tail -c 1 src/Lib.antt | grep -qx ''; then
+  echo 'error: incomplete src/Lib.antt. Use a fresh WORK directory.' >&2
+  exit 1
+fi
 if [[ $split_names == 4 && ! -d split-names-4 ]]; then mkdir split-names-4; fi
 rm -f "$output"
 
@@ -92,7 +97,26 @@ with_strings() {
 # step NAME TYPE [MODULE...]: evaluates a term once, for later steps to use.
 step() {
   evaluate "$@"
-  if [[ -e src/$1.antt ]]; then return 0; fi
+  if [[ -e src/$1.antt || -L src/$1.antt ]]; then
+    if [[ ! -f src/$1.antt || -L src/$1.antt ]]; then
+      echo "error: expected a regular module file for $1. Use a fresh WORK directory." >&2
+      return 1
+    fi
+    # plan_translations already checked and registered the retained MIR.
+    if [[ $2 == Translated ]]; then return 0; fi
+    # A stop between define's rename and its index append can leave a
+    # source without a registration. Render again from the checked raw
+    # result in that case.
+    local count status=0
+    count=$(grep -Fxc "pub mod $1" src/Lib.antt) || status=$?
+    if [[ $status:$count == 0:1 && -s src/$1.antt ]]; then
+      return 0
+    fi
+    if [[ $status:$count != 1:0 || ! -s src/Lib.antt ]]; then
+      echo "error: invalid cached module or registration for $1. Use a fresh WORK directory." >&2
+      return 1
+    fi
+  fi
   # A failed producer can still feed a prefix to define. Finish rendering
   # before publishing a module that the next retry would reuse.
   if [[ $2 =~ ^(Parsed|Part|Named)$ ]]; then

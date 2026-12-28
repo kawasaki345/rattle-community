@@ -303,3 +303,7 @@ The [native workflow](../audits/F109.md) now runs the reference receiver fixture
 ## F114 · 2026-12-28 UTC
 
 The reference matcher recognizes explicit expr_2021 captures. The [focused comparisons](../audits/F114.md) cover 19 assertions and seven executable arm choices. Both main compiler extensions and Rust 2024 returned 117. The reference, bootstrap proof and Stage 0 checks passed. The full reference test run is separate.
+
+## F115 · 2026-12-28 UTC
+
+An interrupted Stage 0 module write left a source file without its registration. The [native reproduction](../audits/F115.md) returned NoModule twice. Rebuilding from the retained syntax result restored the original bytes, with one registration on both attempts.

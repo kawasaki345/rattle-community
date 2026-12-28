@@ -23,6 +23,7 @@ cat > bin/grep <<'SH'
 #!/bin/bash
 set -eu
 case "${FAULT:-}:$*" in
+  index:*src/Lib.antt) /usr/bin/grep "$@" || : ;;
   macro:*macro_rules!*) ;;
   part1:*'unread = none'*Part1_core*|part2:*'unread = none'*Part2_core*) ;;
   *) exec /usr/bin/grep "$@" ;;
@@ -68,7 +69,11 @@ fi
 step=${@: -2:1}
 name=${step#src/Step}
 name=${name%.antt}
-if [[ $name = Syntax100_core || $name = Syntax100_app ]]; then echo '[]'; exit 0; fi
+if [[ $name = Syntax100_core || $name = Syntax100_app ]]; then
+  echo "$name" >> calls.syntax
+  echo '[]'
+  exit 0
+fi
 echo "$name" >> calls.names
 case $name in
   Part1_core) echo 'record {failures = []; unread = some 1;}' ;;
@@ -142,10 +147,72 @@ run_case() {
   fi
 }
 
+# Simulate an interruption between publishing a module and registering it.
+# Reconstruct the missing entries from checked raw data, even for stale files.
+check_recovery() {
+  local dir=$1 index=$1/src/Lib.antt name pass count
+  local modules=(Syntax100_core Part1_core Imported_core Crate_core)
+  for name in "${modules[@]}"; do
+    cp "$dir/$name" "$dir/$name.raw"
+    cp "$dir/src/$name.antt" "$dir/$name.expected"
+    echo stale > "$dir/src/$name.antt"
+    sed -i "/^pub mod $name$/d" "$index"
+  done
+  for pass in recovery intact; do
+    invoke "$dir" none Ends
+    for name in "${modules[@]}"; do
+      if ! count=$(grep -Fxc "pub mod $name" "$index") || [[ $count != 1 ]] ||
+         ! cmp -s "$dir/$name.expected" "$dir/src/$name.antt" ||
+         ! cmp -s "$dir/$name.raw" "$dir/$name"; then
+        echo "Unexpected cached $name on $pass" >&2
+        ((failures += 1))
+      fi
+    done
+  done
+
+  cp "$index" "$dir/index"
+  echo 'pub mod Part2_core' >> "$index"
+  invoke "$dir" none ''
+
+  # A count printed before a read error cannot establish uniqueness.
+  cp "$dir/index" "$index"
+  invoke "$dir" index ''
+  cmp "$dir/index" "$index"
+
+  # mv would put the newly rendered file inside a directory and then
+  # register the directory as a module. Never follow a link on recovery.
+  local module=$dir/src/Part1_core.antt target
+  sed -i '/^pub mod Part1_core$/d' "$index"
+  cp "$index" "$dir/missing"
+  mv "$module" "$dir/saved"
+  mkdir "$dir/target"
+  for target in target saved absent; do
+    ln -s "$dir/$target" "$module"
+    invoke "$dir" none ''
+    [[ -L $module && ! -e $dir/target/Part1_core.new ]]
+    cmp "$dir/missing" "$index"
+    unlink "$module"
+  done
+  mkdir "$module"
+  invoke "$dir" none ''
+  [[ ! -e $module/Part1_core.new ]]
+  cmp "$dir/missing" "$index"
+  rmdir "$module"
+  mv "$dir/saved" "$module"
+  cp "$dir/index" "$index"
+  # A partial final line must not become part of the next registration.
+  truncate -s -1 "$index"
+  cp "$index" "$dir/partial"
+  invoke "$dir" none ''
+  cmp "$dir/partial" "$index"
+  echo Syntax100_core | cmp - "$dir/calls.syntax"
+}
+
 run_case plain 399999 none 'Crate_core Ends'
 run_case plain 400000 none 'Imported_core Crate_core Ends'
 run_case macro 80 none 'Part1_core Part2_core Crate_core Ends'
 run_case macro 400000 none 'Part1_core Part2_core Imported_core Crate_core Ends'
+check_recovery "$work/macro-400000-none-unset"
 run_case macro 80 macro ''
 run_case macro 80 part1 'Part1_core'
 run_case macro 80 part2 'Part1_core Part2_core'

@@ -393,7 +393,9 @@ The batch test exercises both stage 0 paths with a stand-in evaluator through ge
 
 Before dispatching translations the driver compares each retained MIR invocation with the expected imports, crate and range. A raw result with its matching step can supply a missing module. An orphan module, empty result or module, inconsistent step, or extra module matching the later MIR scans requires a fresh WORK.
 
-If interruption left a completed MIR module without its `pub mod MirN` line, the planner restores the line only after comparing the retained files. It checks the generated index for duplicate MIR registrations and requires complete declaration lines. Use a trusted, single-writer directory with unchanged inputs. A lost index, other damaged entries or changed inputs require a fresh WORK. This check cannot authenticate results or repair other cached steps.
+If interruption left a completed MIR module without its `pub mod MirN` line, the planner restores the line only after comparing the retained files. It checks the generated index for duplicate MIR registrations and requires complete declaration lines.
+
+For an existing syntax, part or ordinary naming module missing its registration, Stage 0 [renders it again](../audits/F115.md) from the retained evaluation. It also covers BuiltIn and Definers. The index must end in a complete line before the first append. Use a trusted, single-writer directory with unchanged inputs. A lost index, other damaged entries or changed inputs require a fresh WORK. These checks cannot authenticate results.
 
 For a new build in a disposable Linux checkout, set `RATTLE_BOOTSTRAP_SPLIT_MIR=1` alongside the job cap. Leave it unset or set it to 0 for the original planner. Both bootstrap entry points reject any other value before cleanup. With standalone stage0.sh, use fresh WORK and ANTT_CACHE_DIR directories after changing inputs or settings. Never combine outputs from unrelated runs.
 

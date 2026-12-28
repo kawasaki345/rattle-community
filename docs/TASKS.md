@@ -901,3 +901,7 @@ F117-L · lead owns rattle/bootstrap/modules.sh, rattle/reference/stage0/transla
 ## F116 · Keyword capture tests
 
 F116-N · native owns tests/reference_ident.antt. F116-D · diagnostics owns rattle/reference/tests/programs/macros/ident_keyword.rt. F116-L · lead owns Matching.antt after F114, the runner, CI, docs and comparison. Check keywords and raw identifiers alongside non-word tokens and underscore. Preserve the ordinary grammar for names.
+
+## F115 · Include the retained MIR module path
+
+F115-L · lead also owns rattle/reference/stage0/group-ends.sh and tests/bootstrap_cuts.sh. Check both live and dangling module links before translation. A restart must never count a missing source as a completed batch.

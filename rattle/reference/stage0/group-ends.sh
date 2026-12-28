@@ -144,6 +144,10 @@ plan_translations() {
     raw=Mir$start module=src/Mir$start.antt step=src/StepMir$start.antt
     planned[$module]=1
     translations+=("$start $end $crate")
+    if [[ -L $module ]]; then
+      echo "error: cached $raw has a linked module. Use a fresh WORK directory." >&2
+      return 1
+    fi
     if [[ -e $raw || -e $module ]]; then
       printf -v expected '%sfrom Build.Seen_%s use value as Seen_%s\nabbrev pub value : Translated\nvalue = translate_batch Seen_%s %s %s\n' \
         "$header" "$crate" "$crate" "$crate" "$start" "$end"

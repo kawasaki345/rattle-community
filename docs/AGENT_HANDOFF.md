@@ -342,3 +342,7 @@ Base d843105e8. Run `python3 -B tests/test_bootstrap_named.py` and follow [F112]
 ## F114 handoff · 2026-12-28 UTC
 
 Base c4869f0c4. Run `ANTT="$PWD/rattle/build/cargo/release/antt" bash tests/reference_receivers.sh` and `rattle/reference/check.sh` with ANTT set. The full reference run is underway on the isolated F114 sources. F82 resumed its Stage 1 workload separately. Follow the interrupted module reproduction and grouped MIR limit test. The final F112 replay matched all nine previous outputs. Proof Lab exchange unchanged.
+
+## F115 handoff · 2026-12-28 UTC
+
+Base a0849721e. Run `bash tests/bootstrap_names.sh` and `bash tests/bootstrap_render.sh`. Keep all inputs fixed when resuming. The recovery covers existing step results outside MIR, with a separate check for a partial final line. F116 concerns macro identifiers. F117 compares grouped translations under an explicit memory cap. F82 and the full F114 suite are separate runs. No Proof Lab change.
