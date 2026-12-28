@@ -399,3 +399,7 @@ In automatic mode the Stage 0 driver now retries a whole-module check refused by
 ## F89 · 2026-12-28 UTC
 
 The one-worker Linux Bazel whole_file verdict test passed and the names.proved build completed with its declared antt axiom. Both verdict actions executed with the queried arguments and produced byte-identical published files. The full compiler verdict was queried only. See [F89](../audits/F89.md) for inputs, memory observations and limits.
+
+## F132 · 2026-12-28 UTC
+
+[F132 and F154](../audits/F132.md) add opt-in import rounds and a checked replay fixture. At 3,072 MiB per AnTT process a seven-crate trial completed naming with one split and three std rounds. Its restart, 938 planned ranges and two sampled MIR outputs matched. The additional dump of the joined core import needed a larger cap. This experiment stops before a complete MIR build.

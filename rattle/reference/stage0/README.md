@@ -41,3 +41,9 @@ It is only for programs that the compiler accepts and that don't panic. It check
 The first syntax batch is numbered 100. This driver passes every batch to name resolution in source order, including 1000 and above. If a previous version created `Syntax1000_*.list`, start with a fresh `WORK`. Old naming results can omit part of the crate even when parsing succeeded. Keep the new driver's `.syntax-wide` directory with the rest of the work files.
 
 Parallel syntax workers use the same process allowance for normalization and the subsequent module check. Each retry halves the worker count (rounding down) and doubles the allowance while workers still run in parallel. A completed normalization can be reused, but the worker checks the module again. The serial attempt, including a run with `JOBS=1`, has no per-round limit from `JOB_MEMORY`. The outer bootstrap driver can still enforce its own [AnTT cap](../../../docs/REGRESSION_TESTS.md).
+
+### Import rounds
+
+With a fresh, trusted work directory, set `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds` to compute large imports over several AnTT processes. The first manifest entry still uses the automatic route when large. Starting with the second entry, crates whose pieces total at least 400,000 bytes get one process per import round. A separate final import still checks the bindings. The final import and finish can each fall back to [checked projections](../../../audits/F152.md). Small crates keep the original path.
+
+Keep the same source, options, tools, cache, `split-names-rounds/` and `src/.split-names-rounds/` on a retry. The driver recalculates every round even if a raw round file exists. It can reuse the final import and finish. A round does not carry enough information to validate bindings supplied from elsewhere. See the [std comparison](../../../audits/F130.md) and [seven-crate run](../../../audits/F132.md) for measured costs and limits.

@@ -1,0 +1,107 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Replay only the bindings returned by each successful round.
+
+from RattleReference.Names.Bindings use is_named, same_target
+from RattleReference.Names.Crates use resolve_all, resolve_given, resolve_round, root_of
+from RattleReference.Names.Declarations use Pending, declare_crate, parsed
+from RattleReference.Names.Items use Items, NameBinding, item, macros, no_items, to_item, values
+from RattleReference.Prelude use
+    Bool, List, Result, String, [], accepted, any, false, refused, spells, starting_from, text,
+    ◌&&◌, ◌==◌, ◌∷◌, ◌>>=◌
+from RattleReference.Prelude.Failures use internal_error, invalid, no_fuel
+
+abbrev initial : Items
+initial = no_items (record { max_type_depth = 8 })
+    (record { search_depth = 8; max_macro_depth = 4 })
+
+abbrev declare : String → Result (List Pending × Items)
+declare source = do
+  root ← root_of initial (record { name = text "core"; dependencies = []; files = [] })
+  starting_from initial (declare_crate (parsed [ ([], text source) ]) root)
+
+abbrev empty_result : Result Items → Bool
+empty_result result = elim (result tt) [
+  | accepted (items, _) ↦ items.count == 0
+  | _ ↦ false
+]
+
+abbrev pub empty_round : Bool
+empty_round = elim (resolve_round [] [] 1 ([], initial) tt) [
+  | accepted (([], false), _) ↦
+      empty_result (resolve_all [] 1 ([], initial))
+      && empty_result (resolve_given [] [ [] ] 1 ([], initial))
+  | _ ↦ false
+]
+
+abbrev pub limits : Bool
+limits =
+    elim (resolve_all [] 0 ([], initial) tt) [ refused no_fuel ↦ RattleReference.Prelude.true | _ ↦ false ]
+    && elim (resolve_given [] [ [ [] ] ] 1 ([], initial) tt) [
+      | refused (internal_error why) ↦ spells "a round is given for other imports" (text why)
+      | _ ↦ false
+    ]
+    && elim (resolve_round [] [ [] ] 1 ([], initial) tt) [
+      | refused (internal_error why) ↦
+          spells "more rounds are given than the imports take" (text why)
+      | _ ↦ false
+    ]
+
+-- The first import exposes the macro. Only its expansion provides the second name.
+abbrev builds : NameBinding → Bool
+builds it = is_named macros (text "build") it && same_target it.target (to_item 1)
+
+abbrev aliases : NameBinding → Bool
+aliases it = is_named values (text "alias") it && same_target it.target (to_item 2)
+
+abbrev finished : Result Items → Bool
+finished result = elim (result tt) [
+  | accepted (items, _) ↦
+      items.count == 3 && spells "made" (item items 2).name
+      && any builds (item items 0).bindings && any aliases (item items 0).bindings
+  | _ ↦ false
+]
+
+abbrev rounds : List Pending × Items → Bool
+rounds state = elim (resolve_round [] [] 2 state tt) [
+  | accepted (([ [ macro ], [] ], RattleReference.Prelude.true), _) ↦
+      let first : List (List NameBinding) = [ [ macro ], [] ] in
+      builds macro
+      && elim (resolve_given [] [ first ] 1 state tt) [ refused no_fuel ↦ RattleReference.Prelude.true | _ ↦ false ]
+      && elim (resolve_round [] [ first ] 2 state tt) [
+        | accepted (([ [ again ], [ name ] ], false), _) ↦
+            builds again && aliases name
+            && finished (resolve_given [] [ first, [ [ again ], [ name ] ] ] 2 state)
+            && finished (resolve_given [] [ first ] 2 state)
+            && finished (resolve_all [] 2 state)
+        | _ ↦ false
+      ]
+  | _ ↦ false
+]
+
+abbrev pub expanded : Bool
+expanded = elim (declare
+    "macro_rules! make { () => { fn made() {} }; } use make as build; build!(); use made as alias;" tt) [
+  | accepted (state, _) ↦ rounds state
+  | _ ↦ false
+]
+
+abbrev missing_target : Result Items → Bool
+missing_target result = elim (result tt) [
+  | refused (invalid why) ↦ spells "an import names nothing that is visible" (text why)
+  | _ ↦ false
+]
+
+-- A last round can report an empty binding list. Finalization still checks that import.
+abbrev pub missing : Bool
+missing = elim (declare "use absent as alias;" tt) [
+  | accepted (state, _) ↦ elim (resolve_round [] [] 1 state tt) [
+    | accepted (([ [] ], false), _) ↦
+        missing_target (resolve_given [] [ [ [] ] ] 1 state)
+        && missing_target (resolve_all [] 1 state)
+    | _ ↦ false
+  ]
+  | _ ↦ false
+]
+
+abbrev pub value : Bool
+value = empty_round && limits && expanded && missing

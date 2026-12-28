@@ -11,11 +11,11 @@ check_named_module() {
   run_named_check "$1" || { cat "$1.check.log" >&2; return 1; }
 }
 
-# Materialize a whole record or a checked projection from its raw value.
+# Materialize a whole record, an import round or a checked projection from its raw value.
 render_named() {
   local name=$1
   sed 's/ {s = [^{}]*}//g' "$name" | with_strings > "$name.rendered"
-  define "$name" Named < "$name.rendered"
+  define "$name" "${2:-Named}" < "$name.rendered"
   rm -f "$name.rendered"
 }
 
@@ -35,10 +35,43 @@ named_count() {
   echo "${BASH_REMATCH[1]}"
 }
 
+# A saved Round carries bindings but cannot identify its source imports.
+# Recompute every round in order, including on restart. Only the final
+# import and finish use the automatic whole or split decision.
+rounds_import() {
+  local name=$1 body=$2 part term prefix more file
+  local rounds=()
+  shift 2
+  { cat "$imports"; echo "from RattleStage0 use Round, import_round, import_from_rounds"; } > rounds.imports
+  local imports=$PWD/rounds.imports
+  while :; do
+    part=Round$((${#rounds[@]} + 1))_$name
+    for file in "src/Step$part.antt" "src/$part.antt" "$part.out" "$part"; do
+      [[ ! -L $file && ( ! -e $file || -f $file ) ]] || incompatible_names
+    done
+    term="import_round $body ($(list "${rounds[@]}"))"
+    define "Step$part" Round "$@" "${rounds[@]}" "${crates[@]}" <<< "$term"
+    run_nf "$part" || { cat "$part.log" >&2; exit 255; }
+    check_evaluation "$part.out"
+    mv -T "$part.out" "$part"
+    prefix=$(named_prefix 512 "$part") || { echo "error: cannot read $part" >&2; return 1; }
+    case $prefix in
+      'record {failures = []; more = true; brought = '*) more=true ;;
+      'record {failures = []; more = false; brought = '*) more=false ;;
+      *) echo "error: invalid Round result in $part" >&2; return 1 ;;
+    esac
+    publish_named "$part" Round
+    rounds+=("$part")
+    [[ $more == true ]] || break
+  done
+  term="import_from_rounds $body ($(list "${rounds[@]}"))"
+  auto_named "Imported_$name" "$@" "${rounds[@]}" "${crates[@]}" <<< "$term"
+}
+
 # A failed full import and a failed finish are separate decisions. Lock in
 # each split before producing any parts, including on an interrupted run.
 auto_named() {
-  local name=$1 decision=split-names-auto/$1 term status=0 file
+  local name=$1 decision=split-names-$split_names/$1 term status=0 file
   shift
   term=$(cat)
   if [[ -e $decision || -L $decision ]]; then

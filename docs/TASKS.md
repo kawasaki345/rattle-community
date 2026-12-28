@@ -1065,3 +1065,7 @@ F154-L · lead owns the isolated reference test runner, real AnTT executions and
 ## F155 · Combine checked recovery and import rounds at 2,944 MiB
 
 F155-L · lead owns the private, bounded seven-crate replay using the integrated naming scripts, compared syntax and Part inputs and an initially empty decision directory. Verify whether automatic splitting after normalization and after a whole module check occur in the same run. Retain raw outputs, ordered checker records, original process refusal messages and the source registry. Check restart, the full range plan, two MIR translations and reconstructed results against earlier runs. No new default or full bootstrap claim.
+
+## F156 · Reference macro statement fragments
+
+F156-L · lead owns a private comparison of the missing stmt reader in the reference matcher. Reproduce fallback arm selection, distinguish semicolons on expressions and let bindings from those on items, and compare valid examples with the main compiler and Rust. F156-N · native owns an isolated draft of the reader at work/native/match156.antt. F156-D · diagnostics owns a separate AnTT regression candidate in work/native/cases156.antt. F156-H · host owns a small executable reference example at work/native/stmt156.rt. Each agent uses the matching project skills. Keep fixtures independent, preserve the parser grammar and do not modify any active suite or publish a partial result.

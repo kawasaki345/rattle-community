@@ -438,3 +438,7 @@ Run `bash tests/bootstrap_auto_names.sh` for the fresh, saved and interrupted ca
 ## F89 handoff · 2026-12-28 UTC
 
 Use the pinned F80 inputs and [Bazel commands](../audits/F89.md#reproduction). Run the whole_file verdict test before building names.proved. Neither verdict runs the program. The compiler query reserves 21,500 MB, above the current container's 12 GiB. Keep the reservation and assumptions intact. Continue the lower-memory frontend work with `bash tests/bootstrap_auto_names.sh` and compare the integrated import rounds independently. Proof Lab remains separate.
+
+## F132 handoff · 2026-12-28 UTC
+
+Use `bash tests/bootstrap_rounds.sh` and, with AnTT available on Linux, `bash tests/reference_receivers.sh`. For a new run start with a fresh work directory and `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds`. Verify the ordered import lists, split markers, final checks and MIR outputs as in [F132](../audits/F132.md). The 2,944 MiB integrated trial and the earlier reference suite have separate workspaces. Neither is a result of the seven-crate comparison. No Proof Lab interface or checker setting changed.

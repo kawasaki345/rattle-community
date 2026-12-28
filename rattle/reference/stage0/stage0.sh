@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for per-job checks, complete syntax batches, input, crate boundary and omission checks, name splitting, grouped planning and module recovery.
+# Modified by Rattle Community for per-job checks, complete syntax batches, input, crate boundary and omission checks, name splitting and import rounds, grouped planning and module recovery.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -37,14 +37,20 @@ if [[ -n ${WORK:-} ]]; then
   fi
   # The separate witness catches loss of the decision directory, including
   # when only the finish was split and the import looks like mode 0.
-  if [[ -e $WORK/split-names-auto || -L $WORK/split-names-auto ||
-        -e $WORK/src/.split-names-auto || -L $WORK/src/.split-names-auto ]]; then
-    [[ $split_names == auto && -d $WORK/split-names-auto && ! -L $WORK/split-names-auto &&
-       -d $WORK/src/.split-names-auto && ! -L $WORK/src/.split-names-auto ]] || incompatible_names
-  fi
+  for mode in auto rounds; do
+    marker=split-names-$mode
+    if [[ -e $WORK/$marker || -L $WORK/$marker || -e $WORK/src/.$marker || -L $WORK/src/.$marker ]]; then
+      [[ $split_names == "$mode" && -d $WORK/$marker && ! -L $WORK/$marker &&
+         -d $WORK/src/.$marker && ! -L $WORK/src/.$marker ]] || incompatible_names
+    fi
+  done
+  for step_file in "$WORK/src/"{Step,}Round[0-9]*_*.antt; do
+    [[ -e $step_file || -L $step_file ]] || continue
+    [[ $split_names == rounds && -d $WORK/split-names-rounds ]] || incompatible_names
+  done
   for step_file in "$WORK/src/Step"{,Left,Header,First}Imported_*.antt; do
     [[ -e $step_file || -L $step_file ]] || continue
-    if [[ $split_names == auto && -d $WORK/split-names-auto ]]; then continue; fi
+    if [[ $split_names =~ ^(auto|rounds)$ && -d $WORK/split-names-$split_names ]]; then continue; fi
     case ${step_file##*/} in
       StepImported_*) [[ $split_names == 0 ]] || incompatible_names ;;
       StepLeftImported_*) [[ $split_names == 1 || -d $WORK/split-names-4 ]] || incompatible_names ;;
@@ -67,8 +73,8 @@ if [[ -s src/Lib.antt ]] && ! tail -c 1 src/Lib.antt | grep -qx ''; then
   exit 1
 fi
 if [[ $split_names == 4 && ! -d split-names-4 ]]; then mkdir split-names-4; fi
-if [[ $split_names == auto && ! -d split-names-auto ]]; then
-  mkdir split-names-auto src/.split-names-auto
+if [[ $split_names =~ ^(auto|rounds)$ && ! -d split-names-$split_names ]]; then
+  mkdir "split-names-$split_names" "src/.split-names-$split_names"
 fi
 # Older drivers parsed four-digit batches but omitted them when naming
 # a crate. Never reuse their later results, even after a full syntax retry.
@@ -247,10 +253,14 @@ while read -r name root dependencies || [ "$name" ]; do
   named_results[$name]=Crate_$name
   if ((size < 400000)); then
     echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
-  elif [[ $split_names == auto ]]; then
-    echo "import_crate $crate ($(list $parts))" | auto_named "Imported_$name" $syntax $parts "${crates[@]}"
+  elif [[ $split_names == auto || $split_names == rounds ]]; then
+    if [[ $split_names == rounds && ${#crates[@]} -gt 0 ]]; then
+      rounds_import "$name" "$crate ($(list $parts))" $syntax $parts < /dev/null
+    else
+      echo "import_crate $crate ($(list $parts))" | auto_named "Imported_$name" $syntax $parts "${crates[@]}"
+    fi
     echo "finish_crate $items Imported_$name" | auto_named "Crate_$name" "Imported_$name" "${crates[@]}"
-    if [[ -d split-names-auto/Crate_$name ]]; then named_results[$name]=LeftCrate_$name; fi
+    if [[ -d split-names-$split_names/Crate_$name ]]; then named_results[$name]=LeftCrate_$name; fi
   elif [[ $split_names != 0 ]]; then
     echo "import_crate $crate ($(list $parts))" | split_named "Imported_$name" $syntax $parts "${crates[@]}"
     echo "finish_crate $items Imported_$name" | split_named "Crate_$name" "Imported_$name" "${crates[@]}"

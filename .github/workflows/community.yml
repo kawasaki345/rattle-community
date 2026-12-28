@@ -40,3 +40,4 @@ jobs:
       - run: python -B antt/tools/par-tests/par_tests.py --cases
       - run: python -B -m unittest discover -s integration/tests -v
       - run: bash tests/bootstrap_auto_names.sh
+      - run: bash tests/bootstrap_rounds.sh
