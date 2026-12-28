@@ -427,3 +427,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F166 · 2026-12-28 UTC
 
 [F166](../audits/F166.md) validates inclusive range bounds in reference pattern fragments and let statements. The reader checks the start of each direct capture separately. All 115 statement assertions, six native fixtures and the reference project checks passed. The main compiler and Rust comparison distinguishes fallback selection from a syntax error.
+
+## F168 · 2026-12-28 UTC
+
+[F168](../audits/F168.md) reproduced loss of output on a direct Stage 0 replay with a split finish and two missing markers. The driver now checks projection steps and their decisions before changing an existing output or project. Fault injection and the fixed-layout and automatic replay suites passed.

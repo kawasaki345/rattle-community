@@ -48,14 +48,28 @@ if [[ -n ${WORK:-} ]]; then
     [[ -e $step_file || -L $step_file ]] || continue
     [[ $split_names == rounds && -d $WORK/split-names-rounds ]] || incompatible_names
   done
-  for step_file in "$WORK/src/Step"{,Left,Header,First}Imported_*.antt; do
+  # Whole import steps remain after an automatic fallback. A bare
+  # StepCrate can also belong to a small crate in any mode.
+  for step_file in "$WORK"/src/StepImported_*.antt; do
     [[ -e $step_file || -L $step_file ]] || continue
-    if [[ $split_names =~ ^(auto|rounds)$ && -d $WORK/split-names-$split_names ]]; then continue; fi
-    case ${step_file##*/} in
-      StepImported_*) [[ $split_names == 0 ]] || incompatible_names ;;
-      StepLeftImported_*) [[ $split_names == 1 || -d $WORK/split-names-4 ]] || incompatible_names ;;
-      StepHeaderImported_*|StepFirstImported_*) [[ -d $WORK/split-names-4 ]] || incompatible_names ;;
-    esac
+    [[ $split_names == 0 || ( $split_names =~ ^(auto|rounds)$ && -d $WORK/split-names-$split_names ) ]] ||
+      incompatible_names
+  done
+  # A finish can split independently. Check every surviving projection
+  # before touching the previous output, even if both markers disappeared.
+  for step_file in "$WORK/src/Step"{Left,Right,Header,First,Second,Third,Fourth}{Imported,Crate}_*.antt; do
+    [[ -e $step_file || -L $step_file ]] || continue
+    [[ ${step_file##*/} =~ ^Step([a-zA-Z]+)((Imported|Crate)_.+)\.antt$ ]] || incompatible_names
+    side=${BASH_REMATCH[1]} result=${BASH_REMATCH[2]}
+    if [[ $split_names == auto || $split_names == rounds ]]; then
+      decision=$WORK/split-names-$split_names/$result
+      [[ -d $decision && ! -L $decision ]] || incompatible_names
+    elif [[ $split_names != 1 && ! -d $WORK/split-names-4 ]]; then
+      incompatible_names
+    fi
+    if [[ $side != Left && $side != Right ]]; then
+      [[ $result == Imported_* && $split_names != 1 ]] || incompatible_names
+    fi
   done
 fi
 source "$here/../../bootstrap/assembly-limits.sh"

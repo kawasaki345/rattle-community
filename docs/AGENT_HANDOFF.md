@@ -466,3 +466,7 @@ For a fresh low-memory comparison use the [F158 input procedure](../audits/F158.
 ## F166 handoff · 2026-12-28 UTC
 
 Base 8c3f58a08. Run `bash rattle/reference/check.sh` and `bash tests/reference_receivers.sh` with a release AnTT as in [F166](../audits/F166.md). Keep the F157 suite and F120 bootstrap tied to their own inputs. Continue the F163 and F167 bounded comparisons, and verify the main compiler actions independently. Constant blocks inside paths remain outside the pattern traversal. No Proof Lab exchange or release.
+
+## F168 handoff · 2026-12-28 UTC
+
+Run `bash tests/bootstrap_auto_names.sh` and `bash tests/bootstrap_rounds.sh` from the repository root. [F168](../audits/F168.md) covers missing decisions and direct restart. Keep a trusted WORK with unchanged inputs. Compare the lower-budget naming runs separately before selecting any new mode. F120 and F157 are independent. No Proof Lab exchange or release.

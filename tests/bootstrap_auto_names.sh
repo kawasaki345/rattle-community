@@ -47,6 +47,7 @@ SH
 cat > antt <<'SH'
 #!/bin/bash
 set -eu
+touch invoked
 refusal() {
   echo 'antt: out of room: this process holds 3073 MiB of memory, over its limit of 3072 MiB (--process-memory SIZE; ...)' >&2
   exit "$1"
@@ -99,14 +100,16 @@ drive() {
   mkdir -p "$dir"
   : > "$dir/calls.names"
   : > "$dir/checks"
-  rm -f "$dir"/{injected,reached,ran-nf}
+  rm -f "$dir"/{injected,reached,ran-nf,invoked}
   echo keep > app
+  if [[ $expected = reject ]]; then echo keep > "$dir/antt-project.json"; fi
   env -i PATH="$work/bin:$PATH" LC_ALL=C ANTT="$work/antt" JOBS=1 WORK="$work/$dir" \
     room=3072MiB LIMIT="$limit" FAULT="$fault" RATTLE_BOOTSTRAP_SPLIT_NAMES="$mode" \
     timeout -k 2 15 bash reference/stage0/stage0.sh --unproved crates app > "$dir/log" 2>&1 || status=$?
   actual=$(paste -sd' ' "$dir/calls.names")
   if [[ $expected = reject ]]; then
-    [[ $status = 2 && -f app && $(<app) = keep && ! -e $dir/ran-nf ]]
+    [[ $status = 2 && -f app && $(<app) = keep && ! -e $dir/invoked &&
+       $(<"$dir/antt-project.json") = keep ]]
     grep -Fq 'fresh WORK' "$dir/log"
     return
   fi
@@ -254,6 +257,27 @@ mv "finish/$marker" finish/saved-marker
 for mode in auto 0 1 4; do drive finish reject '' '' "$mode"; done
 mv finish/saved-marker "finish/$marker"
 rmdir "finish/$marker/Crate_std"
-drive finish ''
-[[ ! -e finish/ran-nf ]]
+drive finish reject
+# With both markers gone, the whole import still looks like mode 0.
+# A split finish must prevent that replay, even with only its right step.
+rmdir "finish/src/.$marker" "finish/$marker"
+for mode in 0 auto rounds 1 4; do drive finish reject '' '' "$mode"; done
+mv finish/src/StepLeftCrate_std.antt saved-left
+drive finish reject '' '' 0
+
+# Interrupt before a second crate can write a Round. The finish alone
+# distinguishes a rounds run from an ordinary one.
+drive early 'Imported_core Crate_core LeftCrate_core' Crate_core error-LeftCrate_core rounds
+[[ -s early/src/StepLeftCrate_core.antt && ! -e early/LeftCrate_core ]]
+mv early/split-names-rounds early/saved
+drive early reject '' '' rounds
+rmdir early/src/.split-names-rounds
+drive early reject '' '' 0
+drive early reject '' '' rounds
+
+# An intact mode marker cannot replace the recorded split decision.
+mv quarter/$marker/Imported_std quarter/saved
+drive quarter reject
+ln -s ../saved "quarter/$marker/Imported_std"
+drive quarter reject
 echo 'Stage 0 automatic naming checks passed.'

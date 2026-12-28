@@ -1113,3 +1113,7 @@ F166-L · lead owns the combined reference patch, comparison commands, regressio
 ## F167 · Test five checked projections for the first crate
 
 F167-L · lead owns a separate trial at 2,304 MiB using the existing named_header and four parts for core. Preserve the original import and finish terms, compiler inputs, failures, counts and join checks. Compare with F137, including an independent higher-budget normalization only for byte comparison. Keep the public driver unchanged. F167-B · bench reviews the experimental design and F167-D · diagnostics checks restart hazards of any future extension. Both reviews are read only.
+
+## F168 · Detect an orphaned finish split before replay
+
+F168-L · lead owns the Stage 0 workspace checks and fault-injection tests. Reproduce loss of both automatic markers after a split finish with a whole import. Keep the output and project untouched on refusal. Cover the individual decision, the paired markers, both automatic modes, fixed layouts and the small-crate path. F168-D · diagnostics reviews false positives for old work directories, read only. Keep the F120, F157 and F163 workloads unchanged.

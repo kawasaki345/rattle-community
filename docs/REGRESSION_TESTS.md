@@ -148,8 +148,10 @@ split, its directory also holds the retired raw result in `whole` and
 the refusal in `check.log`. The driver recalculates the projections from
 the original expression. See the [recovery test](../audits/F152.md)
 and the [dependency cache comparison](../audits/F149.md).
-Keep the whole project, including hidden
-directories. A retry checks saved results and regenerates their modules.
+Keep the whole project, including hidden directories. A direct Stage 0
+restart checks [projection steps and split decisions](../audits/F168.md)
+before touching the output. A retry checks saved results and regenerates
+their modules.
 As with other modes the cache must be trusted and belong to the same inputs.
 
 Use a fresh WORK when changing modes and keep inputs, compiler, options
