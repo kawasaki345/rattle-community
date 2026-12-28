@@ -1117,3 +1117,15 @@ F167-L · lead owns a separate trial at 2,304 MiB using the existing named_heade
 ## F168 · Detect an orphaned finish split before replay
 
 F168-L · lead owns the Stage 0 workspace checks and fault-injection tests. Reproduce loss of both automatic markers after a split finish with a whole import. Keep the output and project untouched on refusal. Cover the individual decision, the paired markers, both automatic modes, fixed layouts and the small-crate path. F168-D · diagnostics reviews false positives for old work directories, read only. Keep the F120, F157 and F163 workloads unchanged.
+
+## F169 · Bound import projections throughout the first seven crates
+
+F169-L · lead owns an isolated Stage 0 experiment at 2,304 MiB. Use the existing import rounds. Split the first large import into a header and four parts after a genuine refusal. Keep two projections for finishes. Compare against F163 and F167, including recovery decisions, the full plan, both sampled translations and restart. Retain every checker refusal. F169-N · native reviews dependencies and the use of first item counts read only. F169-M · metrics checks how to measure the remaining group planner headroom read only. Use new work directories. No change to public profiles or running jobs.
+
+## F170 · Measure planning headroom after split imports
+
+F170-L · lead owns a native seven-crate planner comparison from the completed F163 inputs. Use identical dependency caches with the last std module absent on entry. Generate group widths eight, four and one in separate projects. Measure CPU and single-process peak at 2,304 MiB. Compare raw ends, all crate starts and every planned call. Keep the production planner unchanged. F169 will separately test the existing width on a new cache.
+
+## F171 · Prototype a distinct rounds4 mode
+
+F171-L · lead owns isolated driver edits for a mode that keeps the round algorithm, selects four table quarters plus a header on any large import fallback and retains halves on finish fallback. Preserve the existing modes, their markers and worker limits. Test original workspaces, refusal paths, interrupted restarts, the outer entry point and the exact layout. F171-H · host owns a separate shell test proposal in work/native/extra171.sh. F171-D · diagnostics reviews the design for layout conflicts. F171-B · bench checks caller coverage and terminology. No public driver integration until the native inputs and results have been compared.

@@ -470,3 +470,7 @@ Base 8c3f58a08. Run `bash rattle/reference/check.sh` and `bash tests/reference_r
 ## F168 handoff · 2026-12-28 UTC
 
 Run `bash tests/bootstrap_auto_names.sh` and `bash tests/bootstrap_rounds.sh` from the repository root. [F168](../audits/F168.md) covers missing decisions and direct restart. Keep a trusted WORK with unchanged inputs. Compare the lower-budget naming runs separately before selecting any new mode. F120 and F157 are independent. No Proof Lab exchange or release.
+
+## F163 handoff · 2026-12-28 UTC
+
+Use the [bounded replay](../audits/F163.md) and `bash tests/bootstrap_auto_names.sh` with a trusted cache. Retain F169 as an isolated test of the seven crates at 2,304 MiB. Compare decisions and planner peaks before considering the F171 prototype. F120, F157 and the F164 proof checks are separate jobs. No Proof Lab exchange or release.

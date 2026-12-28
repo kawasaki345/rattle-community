@@ -431,3 +431,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F168 · 2026-12-28 UTC
 
 [F168](../audits/F168.md) reproduced loss of output on a direct Stage 0 replay with a split finish and two missing markers. The driver now checks projection steps and their decisions before changing an existing output or project. Fault injection and the fixed-layout and automatic replay suites passed.
+
+## F163 · 2026-12-28 UTC
+
+[F163, F167 and F170](../audits/F163.md) checked a seven-crate replay and restart at 2,560 MiB per process, five projections of each core operation at 2,304 MiB and three planner widths on identical inputs. Both core joins passed and their separate higher-budget dumps matched F14. All three planners produced the same 938 ranges. No change to defaults.
