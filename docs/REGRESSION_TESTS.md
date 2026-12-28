@@ -169,6 +169,14 @@ option. One AnTT process evaluates up to that many original ranges as
 a list. All use the same Seen module. A cached result ends the current
 group. A lone range uses the ordinary call.
 
+Only when AnTT exits 3 with its specific process memory diagnostic, the
+worker discards the combined output and [retries each original range](../audits/F117.md)
+in order with the same settings. Check TogetherN.log for the refusal.
+A successful retry can still cost more than starting with width 1.
+Individual failures follow the usual worker retry policy. This fallback
+does not cap the final serial job. Set RATTLE_BOOTSTRAP_ANTT_MIB in
+bootstrap.sh for a ceiling across attempts.
+
 This can reduce repeated imports and **increase peak memory per process**.
 The group shares one normalization budget. The initial parallel process
 budget, retry policy and final serial retry still apply. The progress

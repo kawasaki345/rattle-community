@@ -10,6 +10,17 @@ import unittest
 
 RATTLE = Path(__file__).resolve().parents[1] / "rattle"
 RECORD = "record {failures = []; skipped = []; definitions = []}"
+INVALID_GROUPS = ("failed", "truncated", "failure", "missing", "step_limit", "similar", "wrong_status")
+# antt-cli's out_of_room reports whole MiB, so both numbers can be equal.
+OUT_OF_ROOM = (
+    "antt: out of room: this process holds 4096 MiB of memory, over its limit of 4096 MiB "
+    "(--process-memory SIZE; by default nine tenths of the machine's memory, or of the "
+    "container's). antt stops here, and reports and saves nothing more. This is no verdict on "
+    "any text: a run with more room, or with a smaller -j N where the command takes one, may "
+    "go through. If one declaration takes the memory, a --memory-limit SIZE well under this "
+    "limit, where the command takes one, stops that declaration alone, and the run then names "
+    "it; but first it checks again each imported module that was cached under a larger one"
+)
 ANTT = r"""#!/bin/bash
 set -eu
 if [[ $1 = check ]]; then exit 0; fi
@@ -23,9 +34,33 @@ case $name in
   Ends|GroupEnds0) echo "$CUTS" ;;
   Main) echo 1 ;;
   Mir*|Together*)
-    echo "$name ${room:-serial}" >> trace
-    if [[ $name = Mir* ]]; then echo "$RECORD"; exit 0; fi
+    # Record the actual process limit, not just the worker environment.
+    cap=serial
+    while (($#)); do
+      if [[ $1 = --process-memory ]]; then
+        [[ $cap = serial ]]
+        cap=$2
+        shift
+      fi
+      shift
+    done
+    [[ $cap = ${room:-serial} ]]
+    echo "$name $cap" >> trace
+    if [[ $name = Mir* ]]; then
+      echo "$RECORD"
+      if [[ $MODE = member_failed ]]; then exit 17; fi
+      exit 0
+    fi
     tail -n 1 "$module" >> "$name.terms"
+    case $MODE in
+      memory|member_failed|wrong_status)
+        printf 'record {failures = []; skipped = [1]; definitions = []} ∷ record {'
+        echo "$OUT_OF_ROOM" >&2
+        if [[ $MODE = wrong_status ]]; then exit 17; fi
+        exit 3 ;;
+      step_limit) echo 'antt: step limit exceeded' >&2; exit 3 ;;
+      similar) echo "note: $OUT_OF_ROOM" >&2; exit 3 ;;
+    esac
     n=$(grep -o 'translate_batch Seen_' "$module" | wc -l)
     for ((i=0; i<n; i++)); do
       if [[ $MODE = failure && $i = 1 ]]; then
@@ -80,6 +115,7 @@ class MirGroups(unittest.TestCase):
         self.ranges = list(zip(cuts, cuts[1:]))
         env = dict(PATH=os.environ["PATH"], ANTT=str(self.root / "antt"), WORK=str(work),
                    JOBS=str(jobs), RATTLE_BOOTSTRAP_SPLIT_MIR=str(split), MODE=mode,
+                   OUT_OF_ROOM=OUT_OF_ROOM,
                    CUTS=" ∷ ".join(map(str, cuts)) + " ∷ []", RECORD=RECORD)
         if (self.root / "sed").is_file():
             env["PATH"] = f"{self.root}:{env['PATH']}"
@@ -92,11 +128,16 @@ class MirGroups(unittest.TestCase):
         self.calls = (work / "trace").read_text().splitlines()
         progress = re.findall(r"^MIR progress: (\d+/\d+) ", result.stderr, re.MULTILINE)
         self.assertFalse((self.root / "program").exists())
-        if mode in ("failed", "truncated", "failure", "missing"):
+        if mode in INVALID_GROUPS or mode == "member_failed":
             self.assertGreater(result.returncode, 0)
             self.assertNotEqual(result.returncode, 42)
             self.assertEqual(progress, [])
-            self.assertFalse(list(work.glob("Mir[0-9]*")))
+            if mode == "member_failed":
+                # A failed individual nf may keep its .log and .out for inspection.
+                for start, _ in self.ranges:
+                    self.assertFalse((work / f"Mir{start}").exists())
+            else:
+                self.assertFalse(list(work.glob("Mir[0-9]*")))
             self.assertFalse(list((work / "src").glob("Mir*.antt")))
             return
         # The substitute assembler is the only command that exits 42.
@@ -149,10 +190,24 @@ class MirGroups(unittest.TestCase):
         self.assertEqual(self.calls, [])
 
     def test_invalid_group_never_publishes_a_member(self):
-        for mode in ("failed", "truncated", "failure", "missing"):
+        for mode in INVALID_GROUPS:
             with self.subTest(mode=mode):
                 self.drive(mode, 2, count=2, mode=mode)
                 self.assertEqual(self.calls, ["Together0 serial"])
+
+    def test_process_memory_refusal_retries_members_in_the_same_worker(self):
+        for width, jobs, cap in ((2, 1, "serial"), (4, 2, "4GiB")):
+            with self.subTest(width=width, jobs=jobs):
+                self.drive(f"memory{jobs}", width, count=width, jobs=jobs, mode="memory")
+                self.assert_group(0, width)
+                expected = [f"Together0 {cap}"] + [f"Mir{i} {cap}" for i in range(width)]
+                self.assertEqual(self.calls, expected)
+                self.assertFalse((self.work / "Together0").exists())
+                self.assertFalse((self.work / "Together0.out").exists())
+
+    def test_failed_individual_after_memory_refusal_is_not_published(self):
+        self.drive("member", 2, count=2, mode="member_failed")
+        self.assertEqual(self.calls, ["Together0 serial", "Mir0 serial"])
 
     def test_retry_after_failed_module_render(self):
         self.drive("clean", 2, count=2)

@@ -350,3 +350,7 @@ Base a0849721e. Run `bash tests/bootstrap_names.sh` and `bash tests/bootstrap_re
 ## F116 handoff · 2026-12-28 UTC
 
 Base 3903efeda. Run `bash tests/reference_receivers.sh` with ANTT set and `rattle/reference/check.sh`. The full F114 program run lacks the new ident case. Exercise that case separately on updated sources. Continue F117 on grouped memory refusals. No Proof Lab changes.
+
+## F117 handoff · 2026-12-28 UTC
+
+Base 75ea47454. Run `python3 -B tests/bootstrap_mir_groups.py` and `python3 -B tests/bootstrap_jobs.py`. The fallback requires the explicit process memory message and status 3. Full bootstrap behavior with grouped MIR remains open. Continue measuring the later resolve import under a 3072 MiB cap and monitor the independent Stage 1 run. No Proof Lab changes.

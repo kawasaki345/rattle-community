@@ -311,3 +311,7 @@ An interrupted Stage 0 module write left a source file without its registration.
 ## F116 · 2026-12-28 UTC
 
 The reference ident matcher now captures keywords without changing ordinary names. [F116](../audits/F116.md) records the failed original keyword and repetition probes, the new matches, three executable controls returning 107 and the separate proof checks.
+
+## F117 · 2026-12-28 UTC
+
+A grouped MIR process that reaches its memory limit can now retry the original ranges in the same worker. [F117](../audits/F117.md) reproduced exit 3 at 3072 MiB and compared 24 files from the recovered cli ranges and an unsplit core group.

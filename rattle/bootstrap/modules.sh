@@ -1,6 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to reject incomplete evaluation results.
+# Modified by Rattle Community to validate results and share the bounded nf command.
 
 # Steps that run antt, each in a process of its own. The folder is a project named Build, and each module
 # begins with the file that `imports` names.
@@ -34,6 +34,13 @@ check_evaluation() {
   fi
 }
 
+# Run just the checker so grouped translation can inspect its exit status.
+# Publication still requires a successful call and check_evaluation.
+run_nf() {
+  ${TIME:-} "$ANTT" nf --whole --step-limit 400000000000 --memory-limit 256GiB \
+    ${room:+--process-memory $room} "src/Step$1.antt" value > "$1.out" 2> "$1.log"
+}
+
 # evaluate NAME TYPE [MODULE...]: prints the value of the term on the standard input to NAME.
 evaluate() {
   if [ -e "$1" ]; then
@@ -42,8 +49,7 @@ evaluate() {
     return
   fi
   define "Step$1" "${@:2}"
-  ${TIME:-} "$ANTT" nf --whole --step-limit 400000000000 --memory-limit 256GiB \
-    ${room:+--process-memory $room} "src/Step$1.antt" value > "$1.out" 2> "$1.log" || { cat "$1.log" >&2; exit 255; }
+  run_nf "$1" || { cat "$1.log" >&2; exit 255; }
   check_evaluation "$1.out"
   mv "$1.out" "$1"
 }
@@ -63,4 +69,4 @@ each() {
 
 list() { for term; do printf '%s ∷ ' "$term"; done; echo '[]'; }
 
-export -f define check_evaluation evaluate
+export -f define check_evaluation run_nf evaluate
