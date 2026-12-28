@@ -402,3 +402,7 @@ From c7381cf54, run `python3 -B -W error tests/bootstrap_reference.py -v` and se
 ## F139 handoff · 2026-12-28 UTC
 
 From 1028a1484 run `bash tests/bootstrap_auto_names.sh` and `bash tests/bootstrap_quarters.sh`. For the separate real check see [F139](../audits/F139.md). F132 and F133 were prepared with the prior projection publication order. Recheck their combined driver on integration. F131 needs its resolver proof actions before publication. No Proof Lab exchange changed.
+
+## F130 handoff · 2026-12-28 UTC
+
+From 2204ef33e see [F130](../audits/F130.md) for the isolated adaptation and use `bash rattle/reference/check.sh` with that tree. This evidence adds no driver option. F132 still needs its integrated replay and restart. F133 tests a lower cap separately. No Proof Lab exchange changed.

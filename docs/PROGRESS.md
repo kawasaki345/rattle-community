@@ -363,3 +363,7 @@ The [F114 program and verdict suite](../audits/F114.md) passed 254 cases under a
 ## F139 · 2026-12-28 UTC
 
 After an invalid naming projection, the automatic retry could reuse a malformed record indefinitely. Validate new counts before publication. The failed two-way retry recovered, the five-piece retry kept its valid prefix and an existing corrupt record was refused. Real AnTT reassembled the same 838,941 bytes four times. See [F139](../audits/F139.md).
+
+## F130 · 2026-12-28 UTC
+
+The std import trial used three rounds. Its highest successful child RSS fell from 3,040,124 to 2,673,388 KiB and the two routes reloaded byte-identical import and finish records. All three separate reference checker calls passed. [F130](../audits/F130.md) gives the inputs, output checks and limits of this comparison.
