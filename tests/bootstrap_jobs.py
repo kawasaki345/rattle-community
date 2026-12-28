@@ -266,7 +266,7 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
         helper = self.root / "reference/stage0/split-names.sh"
         for value in (None, "0"):
             check(names, value, 17)
-        split_modes = ("1", "4", "auto", "rounds", "rounds4")
+        split_modes = ("1", "4", "auto", "rounds", "rounds4", "fixed-rounds")
         for value in split_modes:
             check(names, value, 2, " needs")
         helper.touch()
@@ -276,7 +276,7 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
         for value in split_modes:
             check(names, value, 17)
         for value in ("AUTO", " auto", "auto ", "automatic", "round", "ROUNDS", "rounds ",
-                      "round4", "rounds04", "rounds4 "):
+                      "round4", "rounds04", "rounds4 ", "fixed", "fixed-round", "fixed-rounds "):
             check(names, value, 2, " must")
         for value in ("", "2", "01", "yes", "-1", "1 "):
             check("RATTLE_BOOTSTRAP_SPLIT_MIR", value, 2, " must")

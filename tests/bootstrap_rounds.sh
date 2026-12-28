@@ -191,7 +191,7 @@ drive retry reject '' 0
 drive old "$core Part1_std Imported_std" final auto
 drive old reject
 
-# Only rounds4 splits the first import into quarters. Later imports still use rounds.
+# rounds4 splits the first import into quarters. Later imports still use rounds.
 four=split-names-rounds4
 suffix="Part1_std $whole Crate_app Ends"
 halves='LeftImported_core check-LeftImported_core RightImported_core check-RightImported_core'
@@ -238,4 +238,63 @@ for wrong in RightImported_core FourthCrate_core; do
   rm "partial/src/Step$wrong.antt"
 done
 drive partial "${checks# } check-Imported_core check-LeftCrate_core check-RightCrate_core check-Crate_core $restart" '' rounds4
+
+# Fixed rounds start directly with projections, even on the first import.
+mode=fixed-rounds
+marker=split-names-$mode
+group="${projections//_std/_core} check-Imported_core ${halves//Imported/Crate} check-Crate_core"
+cached="$checks check-Imported_core check-LeftCrate_core check-RightCrate_core check-Crate_core"
+tail="Part1_std $two${group//_core/_std} $later${group//_core/_other} Crate_app Ends"
+drive fixed "${group# } $tail" '' "$mode"
+src=fixed/src
+[[ -d fixed/$marker && -d $src/.$marker && ! -e fixed/$marker/Imported_core && ! -e fixed/$marker/Crate_std ]]
+[[ $(grep '^names: ' fixed/log | paste -sd' ') = 'names: core names: std names: other names: app' ]]
+if grep -q '^splitting ' fixed/log; then exit 1; fi
+step "$src/StepHeaderImported_core.antt" 'named_header (import_crate *)' Syntax100_core
+step "$src/StepFourthImported_std.antt" "fourth_part ($term)" "$deps"
+step "$src/StepLeftCrate_std.antt" 'left_table (finish_crate * Imported_std)' 'Imported_std Crate_core'
+step "$src/StepFirstImported_other.antt" 'first_part (import_from_rounds * ([]) (Round1_other ∷ []))' \
+  'Syntax100_other Round1_other Crate_core Crate_std'
+cp "$src/Lib.antt" before
+drive fixed "${cached# } $two${cached//_core/_std} $later${cached//_core/_other} Ends" '' "$mode"
+cmp before "$src/Lib.antt"
+
+drive stopped "HeaderImported_core check-HeaderImported_core FirstImported_core check-FirstImported_core SecondImported_core" \
+  limit-SecondImported_core "$mode"
+[[ ! -e stopped/SecondImported_core && ! -e stopped/src/Imported_core.antt ]]
+mv "stopped/$marker" marker1
+mv "stopped/src/.$marker" marker2
+drive stopped reject '' "$mode"
+mv marker1 "stopped/$marker"
+mv marker2 "stopped/src/.$marker"
+drive stopped "$resume check-Imported_core ${halves//Imported/Crate} check-Crate_core $tail" '' "$mode"
+
+drive old reject '' "$mode"
+drive quarters reject '' "$mode"
+for other in auto rounds4; do drive fixed reject '' "$other"; done
+mkdir -p unmarked/src
+echo 'pub mod Syntax100_core' > unmarked/src/Lib.antt
+drive unmarked reject '' "$mode"
+# A lost src directory must not turn old projections into a fresh run.
+for raw in HeaderImported_core FourthImported_std LeftCrate_core RightCrate_std Crate_app Imported_core \
+           Round1_std GroupEnds0 Ends Mir0; do
+  dir=orphan-$raw
+  mkdir "$dir"
+  echo 'record {failures = []; count = 0; own = λ x. empty; indexes = λ x. no_items}' > "$dir/$raw"
+  drive "$dir" reject '' "$mode"
+  [[ ! -e $dir/$marker && ! -e $dir/src && -s $dir/$raw ]]
+done
+mkdir dangling
+ln -s missing dangling/FirstImported_core
+drive dangling reject '' "$mode"
+for wrong in "$src"/Step{Imported_std,LeftImported_std,HeaderCrate_core}.antt "fixed/$marker/Crate_std"; do
+  touch "$wrong"
+  drive fixed reject '' "$mode"
+  rm "$wrong"
+done
+for witness in "fixed/$marker" "$src/.$marker"; do
+  mv "$witness" parked
+  drive fixed reject '' "$mode"
+  mv parked "$witness"
+done
 echo 'Stage 0 import round checks passed.'

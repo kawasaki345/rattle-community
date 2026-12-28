@@ -65,7 +65,16 @@ rounds_import() {
     [[ $more == true ]] || break
   done
   term="import_from_rounds $body ($(list "${rounds[@]}"))"
-  auto_named "Imported_$name" "$@" "${rounds[@]}" "${crates[@]}" <<< "$term"
+  build_named "Imported_$name" "$@" "${rounds[@]}" "${crates[@]}" <<< "$term"
+}
+
+# Import rounds and ordinary imports use the same layout selection.
+build_named() {
+  if ((automatic_names)); then
+    auto_named "$@"
+  else
+    split_named "$@"
+  fi
 }
 
 # A failed full import and a failed finish are separate decisions. Lock in
@@ -130,9 +139,9 @@ split_named() {
   local symbols='left_table, right_table, join_table'
   shift
   term=$(cat)
-  # The first manifest entry has no preceding crates. Only rounds4
-  # splits its import into a header and quarters. Finishes stay in halves.
-  if [[ $name == Imported_* && ( $split_names == rounds4 ||
+  # The first entry has no preceding crates. Both four-way round modes
+  # split its import into a header and quarters. Finishes stay in halves.
+  if [[ $name == Imported_* && ( $split_names == rounds4 || $split_names == fixed-rounds ||
         ( $split_names =~ ^(4|auto|rounds)$ && ${#crates[@]} -gt 0 ) ) ]]; then
     sides=(Header First Second Third Fourth)
     suffix=part join=join_parts

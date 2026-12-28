@@ -451,3 +451,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F185 · 2026-12-28 UTC
 
 [F184](../audits/F184.md) groups a captured negative literal before a dot inside leading parentheses, arrays and blocks. The reference checks, bootstrap proof and six probes passed. [F185](../audits/F185.md) checks a retained MIR plan independently of the dispatch file. Three inventories matched, including 2,679 ranges from F82.
+
+## F182 · 2026-12-28 UTC
+
+[F182](../audits/F182.md) adds the opt-in `fixed-rounds` naming mode. The isolated layout trial at 2,304 MiB matched 938 ranges with 175 successful calls before the deliberate stop. The first group peak fell from 2,354,772 to 1,221,876 KiB. The peak across successful children fell to 2,263,284 KiB. No default or proof setting changed.

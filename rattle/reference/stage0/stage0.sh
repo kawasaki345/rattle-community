@@ -30,6 +30,7 @@ use_rounds=0
 case $split_names in
   auto) automatic_names=1 ;;
   rounds|rounds4) automatic_names=1; use_rounds=1 ;;
+  fixed-rounds) use_rounds=1 ;;
 esac
 # The first large crate can start with the same step in modes 1 and 4.
 # Mark mode 4 before evaluating anything. Older workspaces have no marker.
@@ -43,13 +44,30 @@ if [[ -n ${WORK:-} ]]; then
   fi
   # The separate witness catches loss of the decision directory, including
   # when only the finish was split and the import looks like mode 0.
-  for mode in auto rounds rounds4; do
+  for mode in auto rounds rounds4 fixed-rounds; do
     marker=split-names-$mode
     if [[ -e $WORK/$marker || -L $WORK/$marker || -e $WORK/src/.$marker || -L $WORK/src/.$marker ]]; then
       [[ $split_names == "$mode" && -d $WORK/$marker && ! -L $WORK/$marker &&
          -d $WORK/src/.$marker && ! -L $WORK/src/.$marker ]] || incompatible_names
     fi
   done
+  if [[ $split_names == fixed-rounds ]]; then
+    # This mode never chooses a layout per crate. Only a fresh project
+    # can start without its marker pair.
+    if [[ -d $WORK/split-names-fixed-rounds ]]; then
+      for file in "$WORK/split-names-fixed-rounds/"{Imported,Crate}_*; do
+        [[ ! -e $file && ! -L $file ]] || incompatible_names
+      done
+    else
+      # Raw names and projections can survive even if src was lost.
+      # split_named would otherwise reuse them without evaluating a step.
+      for file in "$WORK/src/"*.antt "$WORK/"{Imported,Crate}_* "$WORK/"Round[0-9]*_* \
+          "$WORK/"{Header,First,Second,Third,Fourth,Left,Right}{Imported,Crate}_* \
+          "$WORK/"{Ends,GroupEnds[0-9]*,Mir[0-9]*}; do
+        [[ ! -e $file && ! -L $file ]] || incompatible_names
+      done
+    fi
+  fi
   for step_file in "$WORK/src/"{Step,}Round[0-9]*_*.antt; do
     [[ -e $step_file || -L $step_file ]] || continue
     [[ $use_rounds == 1 && -d $WORK/split-names-$split_names ]] || incompatible_names
@@ -70,11 +88,13 @@ if [[ -n ${WORK:-} ]]; then
     if ((automatic_names)); then
       decision=$WORK/split-names-$split_names/$result
       [[ -d $decision && ! -L $decision ]] || incompatible_names
+    elif [[ $split_names == fixed-rounds ]]; then
+      [[ -d $WORK/split-names-fixed-rounds ]] || incompatible_names
     elif [[ $split_names != 1 && ! -d $WORK/split-names-4 ]]; then
       incompatible_names
     fi
     if [[ $side == Left || $side == Right ]]; then
-      [[ $split_names != rounds4 || $result == Crate_* ]] || incompatible_names
+      [[ $result == Crate_* || ( $split_names != rounds4 && $split_names != fixed-rounds ) ]] || incompatible_names
     else
       [[ $result == Imported_* && $split_names != 1 ]] || incompatible_names
     fi
@@ -95,7 +115,7 @@ if [[ -s src/Lib.antt ]] && ! tail -c 1 src/Lib.antt | grep -qx ''; then
   exit 1
 fi
 if [[ $split_names == 4 && ! -d split-names-4 ]]; then mkdir split-names-4; fi
-if [[ $automatic_names == 1 && ! -d split-names-$split_names ]]; then
+if ((automatic_names || use_rounds)) && [[ ! -d split-names-$split_names ]]; then
   mkdir "split-names-$split_names" "src/.split-names-$split_names"
 fi
 # Older drivers parsed four-digit batches but omitted them when naming
@@ -275,18 +295,16 @@ while read -r name root dependencies || [ "$name" ]; do
   named_results[$name]=Crate_$name
   if ((size < 400000)); then
     echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
-  elif ((automatic_names)); then
+  elif [[ $split_names != 0 ]]; then
     if ((use_rounds && ${#crates[@]})); then
       rounds_import "$name" "$crate ($(list $parts))" $syntax $parts < /dev/null
     else
-      echo "import_crate $crate ($(list $parts))" | auto_named "Imported_$name" $syntax $parts "${crates[@]}"
+      echo "import_crate $crate ($(list $parts))" | build_named "Imported_$name" $syntax $parts "${crates[@]}"
     fi
-    echo "finish_crate $items Imported_$name" | auto_named "Crate_$name" "Imported_$name" "${crates[@]}"
-    if [[ -d split-names-$split_names/Crate_$name ]]; then named_results[$name]=LeftCrate_$name; fi
-  elif [[ $split_names != 0 ]]; then
-    echo "import_crate $crate ($(list $parts))" | split_named "Imported_$name" $syntax $parts "${crates[@]}"
-    echo "finish_crate $items Imported_$name" | split_named "Crate_$name" "Imported_$name" "${crates[@]}"
-    named_results[$name]=LeftCrate_$name
+    echo "finish_crate $items Imported_$name" | build_named "Crate_$name" "Imported_$name" "${crates[@]}"
+    if (( ! automatic_names )) || [[ -d split-names-$split_names/Crate_$name ]]; then
+      named_results[$name]=LeftCrate_$name
+    fi
   else
     echo "import_crate $crate ($(list $parts))" | step "Imported_$name" Named $syntax $parts "${crates[@]}"
     echo "finish_crate $items Imported_$name" | step "Crate_$name" Named "Imported_$name" "${crates[@]}"

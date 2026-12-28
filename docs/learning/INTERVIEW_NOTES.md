@@ -70,3 +70,9 @@ A useful interview exercise is to identify what a smaller planner peak
 establishes. With one checker at a time, take the maximum across the loader,
 Every and planning rows. With concurrent workers, measure their combined
 memory directly. Adding their individual peaks assumes they coincide.
+
+## Why split a step that fits?
+
+A whole std finish can fit during Stage 0 and still cost too much when a later verdict imports it. The checker caches results under the limits that produced them. It must respect the exact step budget because a tactic can use the remaining steps to choose a term. Comparing a successful isolated cache hit with a different limit can be misleading.
+
+[The first verdict trials](../../audits/F175.md) vary the finish layout while preserving the generated crate values and checking the same case. [The seven-crate comparison](../../audits/F182.md) also measures the earlier cost. Ask which process set the peak on each route. A large reduction in the planner alone can turn into a much smaller reduction for the workflow once a different step sets the maximum.

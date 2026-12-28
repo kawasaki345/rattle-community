@@ -145,6 +145,8 @@ avoid those attempts.
 
 Use `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds` to compute [import rounds](../rattle/reference/stage0/README.md) for large crates after the first entry. With `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds4`, a refused large import can use a header and four table quarters even for the first manifest entry. Other large imports keep their round steps. A refused finish still uses two halves. Use a fresh WORK when changing modes. The [seven-crate trial](../audits/F171.md) compares the first import with the two-way fallback. The number 4 describes the table split only.
 
+Select `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-rounds` to use the same import rounds with fixed projections for all large imports and finishes. Use a fresh WORK. Keep the pair of [mode markers](../rattle/reference/stage0/README.md#fixed-projections-with-import-rounds) on restart. This setting neither changes the checker limits nor guarantees that every later process fits. The [layout trial](../audits/F182.md) measures the cost of splitting both finishes up front.
+
 In automatic mode keep both `split-names-auto/` and
 `src/.split-names-auto/` in WORK. The former contains a directory for
 each step that must stay split. When a whole module check triggers the
