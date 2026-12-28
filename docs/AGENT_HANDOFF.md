@@ -478,3 +478,7 @@ Use the [bounded replay](../audits/F163.md) and `bash tests/bootstrap_auto_names
 ## F174 handoff · 2026-12-28 UTC
 
 Use `python3 -B -m app.bootstrap_evidence build.log rattle/build --memory-events` for a trusted running log. Add an exit status only after the driver exits. See [F174](../audits/F174.md) for restart and failure checks. Continue the lower-budget driver and planner trials and compare the separate F157 verdict retry with the retained program. No change to Proof Lab exchange.
+
+## F171 handoff · 2026-12-28 UTC
+
+Start with `bash tests/bootstrap_rounds.sh` and `bash tests/bootstrap_replay.sh`. For a trusted saved stage use `bash tests/bootstrap_batches.sh --prewarm crate --group-width 4 --process-memory 2304MiB`. [F171](../audits/F171.md) separates the earlier bounded native inputs from the new selectable mode. Track the F172 reference run separately from F175 verdict retries and the F120 bootstrap. Check F164 action logs before main compiler integration. No new Proof Lab exchange or release.

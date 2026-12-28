@@ -141,6 +141,8 @@ The [measurements](../audits/F125.md) include the cost of a refused
 attempt. If most steps need splitting, selecting mode 4 directly can
 avoid those attempts.
 
+Use `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds` to compute [import rounds](../rattle/reference/stage0/README.md) for large crates after the first entry. With `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds4`, a refused large import can use a header and four table quarters even for the first manifest entry. Other large imports keep their round steps. A refused finish still uses two halves. Use a fresh WORK when changing modes. The [seven-crate trial](../audits/F171.md) compares the first import with the two-way fallback. The number 4 describes the table split only.
+
 In automatic mode keep both `split-names-auto/` and
 `src/.split-names-auto/` in WORK. The former contains a directory for
 each step that must stay split. When a whole module check triggers the
@@ -164,7 +166,7 @@ dependencies too when moving a project. The [planner comparison](../tests/bootst
 does this automatically.
 
 Use `bash tests/bootstrap_names.sh`, `bash tests/bootstrap_quarters.sh`,
-`bash tests/bootstrap_auto_names.sh`
+`bash tests/bootstrap_auto_names.sh`, `bash tests/bootstrap_rounds.sh`
 and `bash tests/bootstrap_replay.sh`
 for the synthetic drivers. See the [native comparison](../audits/F98.md)
 for the per-process measurements. Other steps can have higher peaks.
@@ -466,7 +468,15 @@ bash tests/bootstrap_batches.sh --planner grouped --process-memory 4GiB
 
 Use `--planner whole` for the original planner. Omitting `--planner` runs both in order, stopping on failure. The optional process limit takes a positive whole number followed by MiB or GiB, without a leading zero. AnTT monitors each invocation, including prewarming. This is a sampled process limit and can be exceeded between checks. Omit it to keep the usual AnTT defaults. It does not constrain the entire build.
 
-The replay checks Every once to populate a fresh cache outside the timed calls. It copies this project and cache independently for each selected planner. Each must execute the expected number of calls and reproduce the original Ends file byte for byte. The table gives exit status, Linux child peak RSS and wall time per invocation. Compare the largest RSS in each section. The OS page cache can affect timing. Other bootstrap steps may have different peaks. The separate `bash tests/bootstrap_replay.sh` uses a stand-in to check selection, argument forwarding, cache isolation and failures in CI.
+Use `--group-width 1`, `2`, `4` or `8` to limit the number of crates per group in the replay. The default is eight. You can compare both planners or select `--planner grouped`. A width does not apply to `--planner whole`. Normal bootstrap groups still contain up to eight crates.
+
+The [replay](../audits/F171.md) measures prewarming separately. With `--prewarm all` (the default) it checks Every in a fresh cache. Use `--prewarm crate` to import each named crate in its own checker process before checking Every. More processes can help when loading dependencies together reaches the limit. Each selected planner gets an independent copy of the common project and cache. Each must run the expected number of calls and reproduce the original Ends file byte for byte.
+
+```sh
+bash tests/bootstrap_batches.sh --prewarm crate --group-width 4 --process-memory 2304MiB
+```
+
+Read the exit status, Linux child peak RSS and wall time for each invocation. Compare the maximum within each section. A prewarm failure leaves both planners unmeasured. The OS page cache can affect timings. CI uses `bash tests/bootstrap_replay.sh` with a stand-in to check generated expressions, dependencies, argument forwarding, cache isolation and failures.
 
 ## Limiting workers inside Bazel proof actions
 

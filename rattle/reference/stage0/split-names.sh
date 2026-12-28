@@ -121,7 +121,7 @@ auto_named() {
     fi
     echo "splitting $name after reaching the process memory limit" >&2
   fi
-  split_names=4 split_named "$name" "$@" <<< "$term"
+  split_named "$name" "$@" <<< "$term"
 }
 
 split_named() {
@@ -130,7 +130,10 @@ split_named() {
   local symbols='left_table, right_table, join_table'
   shift
   term=$(cat)
-  if [[ $split_names == 4 && $name == Imported_* && ${#crates[@]} -gt 0 ]]; then
+  # The first manifest entry has no preceding crates. Only rounds4
+  # splits its import into a header and quarters. Finishes stay in halves.
+  if [[ $name == Imported_* && ( $split_names == rounds4 ||
+        ( $split_names =~ ^(4|auto|rounds)$ && ${#crates[@]} -gt 0 ) ) ]]; then
     sides=(Header First Second Third Fourth)
     suffix=part join=join_parts
     symbols='named_header, first_part, second_part, third_part, fourth_part, join_parts'

@@ -55,3 +55,18 @@ SOURCE_BYTES=6000 bash tests/bootstrap_batches.sh --planner whole --process-memo
 These invocations warm their caches independently. To reproduce the F9
 cache setup on a host with enough memory, run `bash tests/bootstrap_batches.sh`
 without options.
+
+## Why measure prewarming separately?
+
+AnTT checks the named dependencies before it can use their contents. A
+single process loading them all may need more memory than planning the
+whole program from a warm cache. In the [seven-crate replay](../../audits/F171.md)
+the first check exceeded 2,304 MiB before either planner ran. Loading one
+crate per process let both planners finish at that limit. Each process
+exits before the next one loads its inputs. The compiled dependencies stay
+in a shared seed cache, which is then copied for each planner.
+
+A useful interview exercise is to identify what a smaller planner peak
+establishes. With one checker at a time, take the maximum across the loader,
+Every and planning rows. With concurrent workers, measure their combined
+memory directly. Adding their individual peaks assumes they coincide.

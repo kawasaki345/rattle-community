@@ -1145,3 +1145,11 @@ F174-L · lead owns the opt-in report in app/bootstrap_evidence.py and documenta
 ## F175 · Recover the first verdict and account for the whole suite
 
 F175-L · lead owns isolated retries of the F157 first verdict. Keep the initial status 3 and do not change the original program or cases. Verify the real program output and unused-item inventory, distinguish first use from subsequent cache hits and compare each generated verdict input against its source. Keep the original checker arguments, then separate higher-budget comparisons if necessary. F175-N · native reviews the cost of importing Every for verdicts and possible alternatives read only. F175-B · bench checks whether the proposed rerun can reproduce the verdict inputs without treating a retry as an uninterrupted pass.
+
+## F176 · Reduce first-load memory in saved planner comparisons
+
+F176-L · lead owns an isolated variant of the F173 replay tool. Reproduce the independent Every prewarm refusal with a clean cache. Try loading each crate in order in a separate process under the same cap. Keep the final Every check, compare all planner outputs and retain checker diagnostics. Report every process, including the prewarm attempts. No changes to a saved project or the normal bootstrap.
+
+## F177 · Test verdict imports before judging cases
+
+F177-L · lead owns a paired comparison using an independent copy of the F157 cache and exactly the same failed input as F175. Use the verdict limits for checked imports, preserve the failed normalization, and account for every checker call. F177-N · native reviews the cache admission conditions and leaner loading options read only. F177-B · bench reviews the resource accounting and F157 replication script read only. No change to running suite or compiler jobs.

@@ -8,12 +8,12 @@ esac
 check_split_names() {
   case ${RATTLE_BOOTSTRAP_SPLIT_NAMES-0} in
     0) return 0 ;;
-    1|4|auto|rounds)
+    1|4|auto|rounds|rounds4)
       if [[ -f $1/split-names.sh && -s $1/split-names.sh && -r $1/split-names.sh ]]; then
         return 0
       fi
       echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES needs split-names.sh' >&2 ;;
-    *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES must be 0, 1, 4, auto or rounds' >&2 ;;
+    *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES must be 0, 1, 4, auto, rounds or rounds4' >&2 ;;
   esac
   return 2
 }
@@ -184,13 +184,19 @@ plan_translations() {
 # on disjoint runs of complete crates. Concatenate inside AnTT so the normal
 # form consumed by the translation loop has exactly the usual representation.
 grouped_ends() {
-  local limit=$1 crate final group every joined= parts=()
-  shift
+  grouped_ends_with_width 8 "$@"
+}
+
+# The replay harness can measure narrower groups on the same saved input.
+grouped_ends_with_width() {
+  local width=$1 limit=$2 crate final group every joined= parts=()
+  [[ $width =~ ^[1248]$ ]] || { echo 'error: expected a group width of 1, 2, 4 or 8' >&2; return 2; }
+  shift 2
   if (($# == 0)); then echo 'error: expected at least one crate' >&2; return 2; fi
   { cat "$imports"; echo "from RattleStage0 use group_ends"; } > group.imports
   local imports=$PWD/group.imports
   while (($#)); do
-    local members=("${@:1:8}")
+    local members=("${@:1:width}")
     shift "${#members[@]}"
     final=false
     if (($# == 0)); then final=true; fi

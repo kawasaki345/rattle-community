@@ -25,6 +25,12 @@ check_mir_group "$here"
 check_split_names "$here"
 split_names=${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0}
 if [[ $split_names != 0 ]]; then source "$here/split-names.sh"; fi
+automatic_names=0
+use_rounds=0
+case $split_names in
+  auto) automatic_names=1 ;;
+  rounds|rounds4) automatic_names=1; use_rounds=1 ;;
+esac
 # The first large crate can start with the same step in modes 1 and 4.
 # Mark mode 4 before evaluating anything. Older workspaces have no marker.
 incompatible_names() {
@@ -37,7 +43,7 @@ if [[ -n ${WORK:-} ]]; then
   fi
   # The separate witness catches loss of the decision directory, including
   # when only the finish was split and the import looks like mode 0.
-  for mode in auto rounds; do
+  for mode in auto rounds rounds4; do
     marker=split-names-$mode
     if [[ -e $WORK/$marker || -L $WORK/$marker || -e $WORK/src/.$marker || -L $WORK/src/.$marker ]]; then
       [[ $split_names == "$mode" && -d $WORK/$marker && ! -L $WORK/$marker &&
@@ -46,13 +52,13 @@ if [[ -n ${WORK:-} ]]; then
   done
   for step_file in "$WORK/src/"{Step,}Round[0-9]*_*.antt; do
     [[ -e $step_file || -L $step_file ]] || continue
-    [[ $split_names == rounds && -d $WORK/split-names-rounds ]] || incompatible_names
+    [[ $use_rounds == 1 && -d $WORK/split-names-$split_names ]] || incompatible_names
   done
   # Whole import steps remain after an automatic fallback. A bare
   # StepCrate can also belong to a small crate in any mode.
   for step_file in "$WORK"/src/StepImported_*.antt; do
     [[ -e $step_file || -L $step_file ]] || continue
-    [[ $split_names == 0 || ( $split_names =~ ^(auto|rounds)$ && -d $WORK/split-names-$split_names ) ]] ||
+    [[ $split_names == 0 || ( $automatic_names == 1 && -d $WORK/split-names-$split_names ) ]] ||
       incompatible_names
   done
   # A finish can split independently. Check every surviving projection
@@ -61,13 +67,15 @@ if [[ -n ${WORK:-} ]]; then
     [[ -e $step_file || -L $step_file ]] || continue
     [[ ${step_file##*/} =~ ^Step([a-zA-Z]+)((Imported|Crate)_.+)\.antt$ ]] || incompatible_names
     side=${BASH_REMATCH[1]} result=${BASH_REMATCH[2]}
-    if [[ $split_names == auto || $split_names == rounds ]]; then
+    if ((automatic_names)); then
       decision=$WORK/split-names-$split_names/$result
       [[ -d $decision && ! -L $decision ]] || incompatible_names
     elif [[ $split_names != 1 && ! -d $WORK/split-names-4 ]]; then
       incompatible_names
     fi
-    if [[ $side != Left && $side != Right ]]; then
+    if [[ $side == Left || $side == Right ]]; then
+      [[ $split_names != rounds4 || $result == Crate_* ]] || incompatible_names
+    else
       [[ $result == Imported_* && $split_names != 1 ]] || incompatible_names
     fi
   done
@@ -87,7 +95,7 @@ if [[ -s src/Lib.antt ]] && ! tail -c 1 src/Lib.antt | grep -qx ''; then
   exit 1
 fi
 if [[ $split_names == 4 && ! -d split-names-4 ]]; then mkdir split-names-4; fi
-if [[ $split_names =~ ^(auto|rounds)$ && ! -d split-names-$split_names ]]; then
+if [[ $automatic_names == 1 && ! -d split-names-$split_names ]]; then
   mkdir "split-names-$split_names" "src/.split-names-$split_names"
 fi
 # Older drivers parsed four-digit batches but omitted them when naming
@@ -267,8 +275,8 @@ while read -r name root dependencies || [ "$name" ]; do
   named_results[$name]=Crate_$name
   if ((size < 400000)); then
     echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
-  elif [[ $split_names == auto || $split_names == rounds ]]; then
-    if [[ $split_names == rounds && ${#crates[@]} -gt 0 ]]; then
+  elif ((automatic_names)); then
+    if ((use_rounds && ${#crates[@]})); then
       rounds_import "$name" "$crate ($(list $parts))" $syntax $parts < /dev/null
     else
       echo "import_crate $crate ($(list $parts))" | auto_named "Imported_$name" $syntax $parts "${crates[@]}"

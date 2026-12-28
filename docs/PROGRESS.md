@@ -439,3 +439,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F174 · 2026-12-28 UTC
 
 [F174](../audits/F174.md) adds opt-in counts of visible Stage 1 memory fallback messages. A bounded seven-crate log yielded two import and one finish message. Its restart selected the same partitions without additional messages. Existing report formats and the compiler comparison are unchanged when the flag is absent.
+
+## F171 · 2026-12-28 UTC
+
+[F169 and F171](../audits/F171.md) add `rounds4` for lower-memory import fallback. The seven-crate layout trial at 2,304 MiB reproduced all 938 ranges, both sampled MIR outputs and the restart. F173 and F176 expose prewarm costs and allow smaller planner groups in the replay tool. Loading one crate per process let both planners reproduce the saved result at 2,304 MiB. The production defaults are unchanged.

@@ -180,7 +180,7 @@ for side in Header First Second Third Fourth; do
 done
 drive split "check-Imported_core check-Crate_core $two check-HeaderImported_std check-FirstImported_std check-SecondImported_std check-ThirdImported_std check-FourthImported_std check-Imported_std check-Crate_std $later check-Imported_other check-Crate_other Ends"
 
-for mode in 0 1 4 auto; do drive retry reject '' "$mode"; done
+for mode in 0 1 4 auto rounds4; do drive retry reject '' "$mode"; done
 mv "retry/$marker" saved
 drive retry reject
 mv saved "retry/$marker"
@@ -190,4 +190,52 @@ mv "retry/$marker" saved
 drive retry reject '' 0
 drive old "$core Part1_std Imported_std" final auto
 drive old reject
+
+# Only rounds4 splits the first import into quarters. Later imports still use rounds.
+four=split-names-rounds4
+suffix="Part1_std $whole Crate_app Ends"
+halves='LeftImported_core check-LeftImported_core RightImported_core check-RightImported_core'
+drive legacy "Imported_core $halves check-Imported_core Crate_core check-Crate_core $suffix" limit-Imported_core
+drive legacy reject '' rounds4
+drive quarters "Imported_core${projections//_std/_core} check-Imported_core Crate_core check-Crate_core $suffix" \
+  limit-Imported_core rounds4
+[[ -d quarters/$four/Imported_core && -d quarters/src/.$four && ! -e quarters/Imported_core ]]
+src=quarters/src
+parts= checks=
+for side in Header First Second Third Fourth; do
+  projection=${side,,}_part
+  if [[ $side = Header ]]; then projection=named_header; fi
+  step "$src/Step${side}Imported_core.antt" "$projection (import_crate *)" Syntax100_core
+  parts+=" ${side}Imported_core"
+  checks+=" check-${side}Imported_core"
+done
+step "$src/Imported_core.antt" 'join_parts *' "${parts# }"
+grep -Fxq "value = join_parts$parts" "$src/Imported_core.antt"
+step "$src/StepImported_std.antt" "$term" "$deps"
+cp "$src/Lib.antt" before
+restart="$two check-Imported_std check-Crate_std $later check-Imported_other check-Crate_other Ends"
+drive quarters "${checks# } check-Imported_core check-Crate_core $restart" '' rounds4
+cmp before "$src/Lib.antt"
+for mode in 0 1 4 auto rounds; do drive quarters reject '' "$mode"; done
+
+# Resume from the split decision alone. A failed part cannot become a cached result.
+mkdir -p partial/$four/Imported_core partial/src/.$four
+drive partial "HeaderImported_core check-HeaderImported_core FirstImported_core check-FirstImported_core SecondImported_core" \
+  limit-SecondImported_core rounds4
+[[ ! -e partial/SecondImported_core && ! -e partial/src/Imported_core.antt ]]
+resume='check-HeaderImported_core check-FirstImported_core SecondImported_core check-SecondImported_core'
+resume+=' ThirdImported_core check-ThirdImported_core FourthImported_core check-FourthImported_core'
+drive partial "$resume check-Imported_core Crate_core ${halves//Imported/Crate} check-Crate_core $suffix" limit-Crate_core rounds4
+step partial/src/StepLeftCrate_core.antt 'left_table (finish_crate * Imported_core)' Imported_core
+step partial/src/StepRightCrate_core.antt 'right_table (finish_crate * Imported_core)' Imported_core
+step partial/src/Crate_core.antt 'join_table *' 'LeftCrate_core RightCrate_core'
+grep -Fxq 'value = join_table LeftCrate_core RightCrate_core' partial/src/Crate_core.antt
+
+# Both decisions exist. Reject a conflicting projection even with intact mode markers.
+for wrong in RightImported_core FourthCrate_core; do
+  touch "partial/src/Step$wrong.antt"
+  drive partial reject '' rounds4
+  rm "partial/src/Step$wrong.antt"
+done
+drive partial "${checks# } check-Imported_core check-LeftCrate_core check-RightCrate_core check-Crate_core $restart" '' rounds4
 echo 'Stage 0 import round checks passed.'

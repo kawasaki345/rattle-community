@@ -15,7 +15,7 @@ cp "$root/bootstrap/modules.sh" bootstrap/
 cp "$root/reference/stage0/group-ends.sh" reference/stage0/
 touch reference/stage0/imports
 
-# Nine crates need two groups and one final concatenation.
+# Nine crates leave a one-crate final group at every supported width.
 original=build/stage1/bootstrap.work
 echo '{"mounts":{}}' > "$original/antt-project.json"
 printf 'lib%d\n' {1..9} > build/stage1/bootstrap.crates
@@ -37,10 +37,18 @@ done
 call=${PWD##*/}/${module##*/}
 echo "$action $call ${caps[*]:-none}" >> "$RATTLE_ROOT/calls"
 [[ -f $module ]]
-if [[ $fault == "$call" ]]; then exit 3; fi
+if [[ $fault == "$call" ]]; then echo "refused $module" >&2; exit 3; fi
 cache=$ANTT_CACHE_DIR/lib.oantt
 if [[ $action == check ]]; then
   [[ ! -e $cache ]]
+  if [[ $module == src/LoadCrate_* ]]; then
+    name=${module#src/Load}
+    name=${name%.antt}
+    grep -Fxq "pub mod Load$name" src/Lib.antt
+    [[ $(<"$module") = "from Build.$name use value as $name" ]]
+    if [[ $fault != "missing-$name" ]]; then echo ready > "$ANTT_CACHE_DIR/Build.$name.oantt"; fi
+    exit 0
+  fi
   cmp "$RATTLE_ROOT/build/stage1/bootstrap.work/src/Crate_lib1.antt" src/Crate_lib1.antt
   if [[ -s src/Crate_lib1.antt ]]; then
     for half in LeftCrate_lib1 RightCrate_lib1; do
@@ -63,6 +71,9 @@ case $call in
   *) [[ $(< "$cache") == used ]] ;;
 esac
 [[ $(< ../seed/lib.oantt) == seed ]]
+if [[ $call == grouped/* ]]; then
+  sed -n '/^from Build\./p; /^value = /p' "$module" >> "$RATTLE_ROOT/layout"
+fi
 if [[ $fault == "change-$call" ]]; then echo '(1 ∷ 3 ∷ [])'; else echo '(1 ∷ 2 ∷ [])'; fi
 SH
 chmod +x build/cargo/release/antt
@@ -71,6 +82,7 @@ run() {
   local problem=$1
   shift
   : > calls
+  : > layout
   status=0
   fault=$problem bash "$tests/bootstrap_batches.sh" "$@" > result 2> errors || status=$?
 }
@@ -81,16 +93,50 @@ fail() {
   exit 1
 }
 
+# Compare generated imports and expressions as well as the call order.
+expected_groups() {
+  local width=$1 cap=$2 i first every final part parts=() joined=
+  for i in {1..9}; do
+    if (((i - 1) % width == 0)); then
+      first=$i
+      every='(λ _. no_item)'
+    fi
+    echo "from Build.Crate_lib$i use value as Crate_lib$i"
+    every="(then_named $every Crate_lib$i)"
+    if ((i % width == 0 || i == 9)); then
+      final=false
+      if ((i == 9)); then final=true; fi
+      echo "value = group_ends 6000 Crate_lib$first $final (items_of $every Crate_lib$i)"
+      parts+=("GroupEnds${#parts[@]}")
+    fi
+  done
+  for part in "${parts[@]}"; do
+    echo "nf grouped/Step$part.antt $cap" >> expected
+    echo "from Build.$part use value as $part"
+    joined+="$part ++ "
+  done
+  echo "nf grouped/StepEnds.antt $cap" >> expected
+  echo "value = ${joined}[]"
+}
+
 accepted() {
-  local mode=$1 cap=$2
-  shift 2
+  local mode=$1 cap=$2 width=$3 i
+  shift 3
   run ok "$@"
   [[ $status == 0 ]] || fail "$@"
-  echo "check project/Every.antt $cap" > expected
+  : > expected
+  if [[ " $* " == *" --prewarm crate "* ]]; then
+    for i in {1..9}; do echo "check project/LoadCrate_lib$i.antt $cap" >> expected; done
+    [[ $(grep -c '^src/LoadCrate_.*\.antt 0 ' result) = 9 ]] || fail "$@"
+  fi
+  echo "check project/Every.antt $cap" >> expected
   if [[ $mode != grouped ]]; then echo "nf whole/StepEnds.antt $cap" >> expected; fi
   if [[ $mode != whole ]]; then
-    printf "nf grouped/Step%s.antt $cap\n" GroupEnds0 GroupEnds1 Ends >> expected
+    expected_groups "$width" "$cap" > expected-layout
+    diff -u expected-layout layout || fail "$@"
   fi
+  [[ $(grep -Ec '^src/Every\.antt 0 [0-9]+ [0-9.]+$' result) = 1 ]] || fail "$@"
+  [[ $(grep -c '^src/Step' result) = $(grep -c '^nf ' expected) ]] || fail "$@"
   diff -u expected calls || fail "$@"
   if [[ $mode == both ]]; then
     grep -Fxq 'Both plans match the saved normal form.' result || fail "$@"
@@ -100,12 +146,17 @@ accepted() {
   fi
 }
 
-accepted grouped 4GiB --planner grouped --process-memory 4GiB
-accepted whole 1024MiB --process-memory 1024MiB --planner whole
-accepted both none
-accepted both 1GiB --process-memory 1GiB
-accepted whole none --planner whole
-accepted grouped none --planner grouped
+accepted grouped 4GiB 8 --planner grouped --process-memory 4GiB
+accepted whole 1024MiB 8 --process-memory 1024MiB --planner whole
+accepted both none 8
+accepted both 1GiB 8 --process-memory 1GiB
+accepted whole none 8 --planner whole
+accepted grouped none 8 --planner grouped
+accepted both 1GiB 1 --group-width 1 --process-memory 1GiB
+accepted grouped none 2 --planner grouped --group-width 2
+accepted grouped 4GiB 4 --group-width 4 --process-memory 4GiB --planner grouped
+accepted both none 8 --group-width 8 --prewarm all
+accepted both 2304MiB 4 --prewarm crate --group-width 4 --process-memory 2304MiB
 
 rejected() {
   local problem=$1 count=$2
@@ -116,12 +167,26 @@ rejected() {
 }
 
 rejected project/Every.antt 1
+grep -Eq '^src/Every\.antt 3 [0-9]+ [0-9.]+$' errors || fail prewarm
 rejected empty 1
+rejected project/LoadCrate_lib4.antt 4 --prewarm crate
+rejected missing-Crate_lib3 3 --prewarm crate
+rejected project/Every.antt 10 --prewarm crate
 rejected whole/StepEnds.antt 2
 rejected grouped/StepGroupEnds1.antt 3 --planner grouped --process-memory 1GiB
 rejected grouped/StepEnds.antt 4 --planner grouped
 rejected change-whole/StepEnds.antt 2 --planner whole
 rejected change-grouped/StepEnds.antt 5
+rejected grouped/StepGroupEnds3.antt 5 --planner grouped --group-width 2
+# evaluate reports 255 to its caller. Keep the checker status on the row.
+[[ $status == 255 ]] || fail planner-status
+grep -Fxq 'refused src/StepGroupEnds3.antt' errors || fail planner-diagnostic
+for i in 0 1 2; do
+  [[ $(grep -Ec "^src/StepGroupEnds$i\\.antt 0 [0-9]+ [0-9.]+$" result) == 1 ]] || fail missing-row "$i"
+done
+[[ $(grep -Ec '^src/StepGroupEnds3\.antt 3 [0-9]+ [0-9.]+$' errors) == 1 ]] || fail failed-row
+[[ $(grep -c '^src/Step' result) == 3 && $(grep -c '^src/Step' errors) == 1 ]] || fail extra-row
+rejected change-grouped/StepEnds.antt 6 --group-width 4
 
 invalid() {
   rejected ok 0 "$@"
@@ -129,10 +194,22 @@ invalid() {
 }
 
 invalid --unknown 4GiB
+invalid --prewarm
+invalid --prewarm ''
+invalid --prewarm crates
+invalid --prewarm all --prewarm crate
 invalid --planner grouped trailing
 invalid --planner
 invalid --planner both
 invalid --planner whole --planner grouped
+invalid --group-width
+invalid --group-width 4 --group-width 4
+invalid --group-width 1 --group-width 2
+invalid --planner whole --group-width 8
+invalid --group-width 1 --planner whole
+for width in '' 0 3 5 16 01 -1 +2 ' 4' '8 ' 1.0; do
+  invalid --group-width "$width"
+done
 invalid --process-memory
 invalid --process-memory 4GiB --process-memory 4GiB
 for cap in '' 0MiB 0GiB 01MiB -1GiB +1GiB 1.5GiB 1024 1KiB 4GB 4gib '4 GiB'; do
@@ -158,7 +235,7 @@ ANTT
 touch "$original"/src/{Left,Right}Crate_lib2.antt
 echo left > "$original/src/LeftCrate_lib1.antt"
 echo right > "$original/src/RightCrate_lib1.antt"
-accepted both none
+accepted both none 8 --prewarm crate
 rm "$original/src/RightCrate_lib1.antt"
 rejected ok 0
 echo right > "$original/src/RightCrate_lib1.antt"

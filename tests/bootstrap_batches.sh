@@ -1,14 +1,15 @@
 #!/bin/bash
 # Compare the plans on trusted stage 1 outputs without rebuilding the compiler.
+# Modified by Rattle Community to measure prewarming and compare group widths.
 set -euo pipefail
 export LC_ALL=C
 
 usage() {
-  echo "usage: $0 [--planner whole|grouped] [--process-memory NMiB|NGiB]" >&2
+  echo "usage: $0 [--planner whole|grouped] [--prewarm all|crate] [--group-width 1|2|4|8] [--process-memory NMiB|NGiB]" >&2
   exit 2
 }
 
-planner=
+planner= width= prewarm=
 # modules.sh passes room to nf before the module and value name. Ignore
 # inherited limits so only an explicit option changes this replay.
 unset room
@@ -18,6 +19,12 @@ while (($#)); do
     --planner)
       [[ -z $planner && ( $2 = whole || $2 = grouped ) ]] || usage
       planner=$2 ;;
+    --prewarm)
+      [[ -z $prewarm && ( $2 = all || $2 = crate ) ]] || usage
+      prewarm=$2 ;;
+    --group-width)
+      [[ -z $width && $2 =~ ^[1248]$ ]] || usage
+      width=$2 ;;
     --process-memory)
       [[ ! -v room && $2 =~ ^[1-9][0-9]*(MiB|GiB)$ ]] || usage
       room=$2 ;;
@@ -25,6 +32,8 @@ while (($#)); do
   esac
   shift 2
 done
+[[ $planner != whole || -z $width ]] || usage
+width=${width:-8}
 
 root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
 here=$(realpath "$root/reference/stage0")
@@ -43,14 +52,25 @@ import subprocess
 import sys
 import time
 
+args = sys.argv[1:]
+prewarm = args[1] == "check"
+module = args[-1] if prewarm else args[-2]
+if not prewarm:
+    args.extend(["-j", "1"])
 start = time.monotonic()
-result = subprocess.run([*sys.argv[1:], "-j", "1"], stdin=subprocess.DEVNULL)
-row = (sys.argv[-2], result.returncode, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
+result = subprocess.run(args, stdin=subprocess.DEVNULL)
+row = (module, result.returncode, resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
        round(time.monotonic() - start, 3))
-with open("measurements", "a") as log:
-    print(*row, file=log)
-if result.returncode:
-    print(*row, file=sys.stderr)
+if prewarm:
+    print(*row, file=sys.stderr if result.returncode else sys.stdout)
+else:
+    with open("measurements", "a") as log:
+        print(*row, file=log)
+    if result.returncode:
+        print(*row, file=sys.stderr)
+    else:
+        with open(3, "w", closefd=False) as report:
+            print(*row, file=report)
 sys.exit(result.returncode)
 PY
 }
@@ -95,13 +115,32 @@ for module in "${crates[@]}" Every; do
   fi
 done
 
-# Warm the named imports once, outside the timed calls. Neither planner can
-# change the starting cache of the other.
-ANTT_CACHE_DIR=$work/seed "$ANTT" check -j 1 --step-limit 400000000000 --memory-limit 256GiB \
-  ${room:+--process-memory "$room"} src/Every.antt
+# Measure the common seed separately. Checking a crate as the main file
+# need not cache its compiled module, so load it as an import instead.
+warm_named_module() {
+  ANTT_CACHE_DIR=$work/seed measure "$ANTT" check -j 1 --step-limit 400000000000 --memory-limit 256GiB \
+    ${room:+--process-memory "$room"} "src/$1.antt"
+}
+
+echo "prewarm (module, exit status, max RSS in KiB, wall seconds)"
+if [[ $prewarm == crate ]]; then
+  for module in "${crates[@]}"; do
+    echo "from Build.$module use value as $module" > "src/Load$module.antt"
+    echo "pub mod Load$module" >> src/Lib.antt
+    warm_named_module "Load$module"
+    if [[ ! -s $work/seed/Build.$module.oantt ]]; then
+      echo "error: prewarming did not cache $module" >&2
+      exit 1
+    fi
+  done
+fi
+warm_named_module Every
 artifact=$(find "$work/seed" -type f -name '*.oantt' -size +0c -print -quit)
 [[ -n $artifact ]] || { echo "error: prewarming produced no checked module" >&2; exit 1; }
 
+# run_nf redirects both standard streams. Preserve each completed row even
+# when a later evaluation exits before the invocation count check.
+exec 3>&1
 for mode in whole grouped; do
   [[ -z $planner || $mode = "$planner" ]] || continue
   cp -a --reflink=auto "$work/project" "$work/$mode"
@@ -113,10 +152,9 @@ for mode in whole grouped; do
     expected=1
     echo "batch_ends ${SOURCE_BYTES:-6000} Every" | evaluate Ends 'List ℕ' Every
   else
-    expected=$(( (${#crates[@]} + 7) / 8 + 1 ))
-    grouped_ends "${SOURCE_BYTES:-6000}" "${crates[@]}"
+    expected=$(( (${#crates[@]} + width - 1) / width + 1 ))
+    grouped_ends_with_width "$width" "${SOURCE_BYTES:-6000}" "${crates[@]}"
   fi
-  cat measurements
   [[ $(wc -l < measurements) -eq $expected ]] || { echo "error: wrong $mode invocation count" >&2; exit 1; }
   cmp "$original/Ends" Ends
 done
