@@ -411,3 +411,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F153 · 2026-12-28 UTC
 
 [F145 and F153](../audits/F153.md) preserve syntax error spans and check adjacency before diagnosing an ellipsis or raw name. The first raw-name change failed an existing Rust dialect test. Looking ahead across input pieces restored the report and passed all 78 boundary cases, 286 original reports and three syntax proof actions.
+
+## F119 · 2026-12-28 UTC
+
+[F119](../audits/F116.md#f119--complete-reference-run-with-grouped-translation) passed all 255 reference cases on bb45ac3cf. Independent replay confirmed all 108 program outputs including the keyword fixture. All 147 verdict modules matched the source bytes and ran once. Grouping covered 1,024 contiguous MIR ranges in 261 calls at 3,072 MiB per process.

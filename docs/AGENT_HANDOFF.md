@@ -450,3 +450,7 @@ Use a compiler with its matching interface pairs and seven library objects. Run 
 ## F153 handoff · 2026-12-28 UTC
 
 Run `bash tests/native_token_boundaries.sh new` and `python3 -B -m unittest discover -s tests -p native_rattle.py -v` with matching Linux artifacts. See [F153](../audits/F153.md) for the two diagnostic builds and the original regression. The separate grammar experiment has no role in this change. For the next reference suite check the 109 programs, 148 verdicts and the new statement example independently. Proof Lab inputs and verification rules are unchanged.
+
+## F119 handoff · 2026-12-28 UTC
+
+To repeat the F116 suite use the [F114 procedure](../audits/F114.md#full-program-and-verdict-run-at-3072-mib) at bb45ac3cf with `export RATTLE_BOOTSTRAP_MIR_GROUP=4` before `bash reference/tests/run.sh`. Keep this evidence separate from the F120 compiler bootstrap and F157 suite with newer reference sources. Check each process status, skipped items and actual translation ranges before using those results. No Proof Lab data was exchanged.
