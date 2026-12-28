@@ -1,6 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
--- Modified by Rattle Community to check the arrow of each visited macro rule.
+-- Modified by Rattle Community to check rule arrows and group negative literal receivers.
 
 -- The text that a macro writes for a call. Start with `output_of`, at the end.
 
@@ -147,6 +147,12 @@ binds_literal name (variable it kind rest) =
     if same_text it name then spells "literal" kind else binds_literal name rest
 
 abbrev group_receiver : Pieces → Captures → Pieces → Pieces
+-- Leading opening brackets preserve the expression position. Stop before
+-- any other word, including a macro name that introduces a token tree.
+group_receiver matcher captures (word delimiter rest) =
+    word delimiter (
+      if spells "(" delimiter || spells "[" delimiter || spells "{" delimiter
+      then group_receiver matcher captures rest else rest)
 group_receiver matcher captures (variable name kind (word dot rest)) =
     let tail = word dot rest in
     let negative : Bool = elim (find (λ it. same_text it.0 name) captures) [

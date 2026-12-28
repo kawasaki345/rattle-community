@@ -1169,3 +1169,19 @@ F180-L · lead owns one independent F157 copy with the two verified core finish 
 ## F181 · Measure a fixed layout for import rounds
 
 F181-L · lead owns a new isolated seven-crate project with the existing import rounds, a header and quarters for large imports and two halves for large finishes from the start. Compare against F169 including both normal forms, every planned interval, restart and all process peaks at 2,304 MiB. F181-N · native evaluates how to avoid a new mode while protecting the lower budget. F181-M · metrics reviews how to handle verdict headroom for F172. Both reviews are read only. Keep automatic fallback behavior and running workspaces unchanged.
+
+## F182 · Select a fixed layout without a failed attempt
+
+F182-L · lead owns the Stage 0 driver, helper validation, import and finish selections, option tests and documentation. Try an explicit fixed-rounds layout that keeps the import round algorithm, checks five projections per large import and two per large finish from the start. Keep existing modes independent. Preserve all checks and require an identifiable workspace on restart. F182-H · host owns a separate copy of tests/bootstrap_rounds.sh for fixed selection, interrupted work and cross-mode rejection. F182-D · diagnostics reviews the preflight and marker behavior read only. Compare the prototype against the independent F181 trial before recommending a production profile.
+
+## F183 · Validate the fixed mode against nine reference crates
+
+F183-L · lead owns a fresh project using the F182 candidate and retained, trusted F172 syntax and part values. Recheck the selected imports, per-crate starting items and full translation plan. Compare all checked projection inputs with their previous definitions, normalize the newly split std module separately, and judge the first case at 2,304 MiB. Do not take a verdict cache from another test or write to the original project. F183-N · native reviews which raw inputs may be safely reused. F183-B · bench reviews the coverage checks and worker isolation. Both reviews are read only.
+
+## F184 · Negative literal receivers inside leading groups
+
+F184-L · lead owns isolated reference transcriber and AST tests. Reproduce sign placement when opening delimiters precede the receiver. Keep forwarding, ranges, repetition and item expansions unchanged. F184-H · host owns a separate program fixture and comparison plan for the current main compiler and Rust. F184-N · native reviews the delimiter boundary and lookalikes read only. F184-B · bench checks the effect of reference-only changes on cached proof inputs read only. Keep all trials separate from F120, F172, F181 and F183.
+
+## F185 · Recover a local MIR inventory after dispatch
+
+F185-L · lead owns a read-only Python command for trusted, stationary Stage 0 workspaces and its documentation. Reproduce the overwritten dispatch file in a completed run. Check the original endpoints, crate boundaries, leaf step arguments, published modules and registrations. Report aggregate counts without names or paths. Report structural evidence only. F185-H · host owns the unit tests in a separate working copy. F185-B · bench reviews corner cases using completed retained runs. F185-D · diagnostics checks privacy and failure behavior. Both reviews are read only. Do not execute generated code or change the driver.

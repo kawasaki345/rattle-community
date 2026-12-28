@@ -441,6 +441,18 @@ This option selects schema 3 and adds `memory_events` to a readable report. Its 
 
 These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. A worker can write to a separate log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting the flag keeps the existing schema and fields.
 
+#### Checking a saved MIR plan
+
+After the driver stops, use a trusted local project and its matching crate manifest. For example, run
+
+```bash
+python3 -B -m app.bootstrap_ranges rattle/build/stage1/bootstrap.work rattle/build/stage1/bootstrap.crates
+```
+
+For a [retained reference test](../rattle/reference/tests/README.md#keeping-a-run), use its `work` and `crates` paths. Keep the matching Stage 0 imports in the checkout. The command reads one range at a time and never runs a generated program. It ignores `calls`, which later stages can overwrite.
+
+Exit 0 reports `consistent` with the crate count, range count and exclusive final endpoint. An unreadable, incomplete or inconsistent inventory returns 2 and reports `invalid`. Both JSON results use schema 1. The [inventory](../audits/F185.md) checks module structure. It cannot recover retries, identify the original compiler or tell whether verification succeeded.
+
 ### Planning MIR batches in smaller groups
 
 Before starting MIR translation, Stage 0 matches each crate's starting

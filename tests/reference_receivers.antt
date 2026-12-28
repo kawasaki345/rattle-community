@@ -9,7 +9,7 @@ from RattleReference.Macros.Expansion use output_of
 from RattleReference.Names.Items use no_item
 from RattleReference.Prelude use
     Bool, List, Option, Result, String, Text, [], accepted, false, none, refused, some, spells,
-    text, ◌&&◌
+    text, not, ◌&&◌
 
 abbrev expand : Option (List Text) → String → String → Result Text
 expand locals rules input =
@@ -78,5 +78,31 @@ later =
     writes (in_body "{ ($x:literal) => { $x.abs() + inner!($x) }; }" "-3i8")
       "( -3i8 ) . abs ( ) + inner ! ( -3i8 ) "
 
+-- Require the whole expression to parse as well as checking the exact grouping.
+abbrev grouped : String → String → Bool
+grouped rules expected =
+    let action = in_body rules "-3i8" in
+    writes action expected && expression action (λ _. not false)
+
+abbrev pub brackets : Bool
+brackets =
+    expression (in_body "{ ($x:literal) => { (($x.abs())) }; }" "-3i8") negative_receiver
+    && grouped "{ ($x:literal) => { [$x.abs(), $x] }; }" "[ ( -3i8 ) . abs ( ) , -3i8 ] "
+    && grouped "{ ($x:literal) => { { $x /* gap */ .abs() } }; }" "{ ( -3i8 ) . abs ( ) } "
+    && grouped "{ ($x:literal) => { { [ ($x.abs()) ] } }; }" "{ [ ( ( -3i8 ) . abs ( ) ) ] } "
+    && grouped "{ ($x:literal) => { ($x.abs() + inner!($x)) }; }"
+      "( ( -3i8 ) . abs ( ) + inner ! ( -3i8 ) ) "
+
+abbrev pub boundaries : Bool
+boundaries =
+    writes (in_body "{ ($x:literal) => { (inner!($x.abs())) }; }" "-3i8") "( inner ! ( -3i8 . abs ( ) ) ) "
+    && writes (in_body "{ ($x:literal) => { ($x, $x.abs()) }; }" "-3i8") "( -3i8 , -3i8 . abs ( ) ) "
+    && writes (in_body "{ ($x:literal) => { ($x..=2) }; }" "-3i8") "( -3i8 ..= 2 ) "
+    && writes (in_body "{ ($x:literal) => { [$x.abs()] }; }" "3i8") "[ 3i8 . abs ( ) ] "
+    && writes (in_body "{ ($x:tt) => { ($x.abs()) }; }" "-") "( - . abs ( ) ) "
+    && writes (in_body "{ ($($x:literal),*) => { [$(($x.abs())),*] }; }" "-3i8,4i8")
+      "[ ( -3i8 . abs ( ) ) , ( 4i8 . abs ( ) ) ] "
+    && writes (expand none "{ ($x:literal) => { ($x.abs()) }; }" "-3i8") "( -3i8 . abs ( ) ) "
+
 abbrev pub value : Bool
-value = controls && unchanged && leading && later
+value = controls && unchanged && leading && later && brackets && boundaries

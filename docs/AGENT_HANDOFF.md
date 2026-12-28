@@ -486,3 +486,7 @@ Start with `bash tests/bootstrap_rounds.sh` and `bash tests/bootstrap_replay.sh`
 ## F179 handoff · 2026-12-28 UTC
 
 Base 0d8e55196. Run `python3 -B -W error tests/bootstrap_reference.py -v` and the [F175 comparison](../audits/F175.md) on trusted inputs. Keep F172 separate from the F157 replay. Check whether its std finish is whole when judging the first case. Compare F181 against F169 before selecting a fixed layout. Keep F120 and the delayed main compiler proofs on their own inputs. No new Proof Lab exchange or release.
+
+## F185 handoff · 2026-12-28 UTC
+
+Base 17dc51d1d. Run `bash tests/reference_receivers.sh` with a matching AnTT and `python3 -B -m app.bootstrap_ranges WORK MANIFEST` on stationary data. The F172 build predates F184. Compare its verdict and full inventory after termination. Continue F181 and F183 before recommending a fixed layout. F120 and delayed main compiler proofs use separate builds. No change to Proof Lab exchange or releases.

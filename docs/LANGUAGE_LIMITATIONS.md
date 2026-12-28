@@ -54,12 +54,14 @@ continues to use its ASCII word rules.
 
 With `($x:literal) => { $x.abs() }` and the argument `-3i8`, the old
 reference parsed a negated call, `-(3i8.abs())`. A body expansion now
-groups a leading negative literal before the dot. This only covers a
-variable bound outside a repetition, in the first position of the
-template. Use `($x).abs()` explicitly in a larger expression or block.
-Other substitutions keep the captured text so a forwarded literal
-can still match a literal rule. Fragments remain transparent to
-other matchers in the reference.
+groups a negative literal followed by a dot at the start of the
+template or just inside leading parentheses, brackets or braces. This
+covers templates such as `{ [$x.abs()] }` and `{ { $x.abs() } }`. The
+search stops at the first other token. It skips repeated bindings and
+leaves later substitutions alone. Use `($x).abs()` explicitly after a
+prefix such as `1 +`. Forwarded literals keep their captured text.
+Fragments remain transparent to other matchers in the reference.
+See the [grouped receiver comparison](../audits/F184.md).
 
 In a complete Linux checkout with the standalone AnTT executable from
 bootstrap, run `bash tests/reference_receivers.sh` from the repository

@@ -447,3 +447,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F179 · 2026-12-28 UTC
 
 [F175, F177, F178 and F180](../audits/F175.md) retain the failed F157 first verdict. The retry on a copy passed 109 programs and 148 verdicts. Replacing both large finishes with checked halves let the first verdict run at 2,304 MiB. A separate core-only split still hit that limit. [F179](../audits/F179.md) distinguishes direct runner failures from normal return bytes. The revised loop passed all 109 retained program inputs.
+
+## F185 · 2026-12-28 UTC
+
+[F184](../audits/F184.md) groups a captured negative literal before a dot inside leading parentheses, arrays and blocks. The reference checks, bootstrap proof and six probes passed. [F185](../audits/F185.md) checks a retained MIR plan independently of the dispatch file. Three inventories matched, including 2,679 ranges from F82.
