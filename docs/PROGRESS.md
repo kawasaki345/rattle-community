@@ -347,3 +347,7 @@ Under the same 3072 MiB process setting, automatic naming kept both elaborate st
 ## F129 · 2026-12-28 UTC
 
 A partial second read of the call table lock generated 23 of 27 source files and changed the library digest without failing. The generator now builds the index in order from a single read and checks an unterminated final entry. [F129](../audits/F129.md) compares the full mount trees and all 37 lines of logic hashes on d41e97b4d.
+
+## F127 · 2026-12-28 UTC
+
+[Seven-library replay](../audits/F127.md) of the F126 and F128 driver under 3072 MiB per process. The core and std imports retried as projections. All finished crate values, the 938 planned ranges and both selected translations matched F14. A second run performed 140 checks with no new normalization. The peak successful check used 3,091,056 KiB.

@@ -386,3 +386,7 @@ On d41e97b4d the driver, assembly, option tests and CI cover optional automatic 
 ## F129 handoff · 2026-12-28 UTC
 
 From ae047c7f9 the call table change affects bootstrap/steps.sh, the new Bash fixture and Linux CI. Run `bash tests/bootstrap_call_table.sh` from the root. The mount generator and hash_logic produced matching normal outputs. Keep this evidence separate from the F82 and F120 builds of earlier revisions. No compiler proof or Proof Lab protocol changed. Continue the seven-crate driver check with the F128 registration helper and record retries separately.
+
+## F127 handoff · 2026-12-28 UTC
+
+From 88a1e775c, run `bash tests/bootstrap_auto_names.sh` for driver controls and follow [F127](../audits/F127.md) for the prepared seven-library replay. Both runs stopped deliberately before Mir78. The F130 isolated comparison changes only the import strategy between its two std runs. Validate its remaining checks before integrating F132. F131 is testing expression traversal separately. No Proof Lab protocol changed.
