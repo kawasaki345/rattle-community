@@ -642,3 +642,7 @@ bash tests/native_concat.sh
 ```
 
 The first script exercises 48 object cases. It distinguishes the statement and fallback arms using their return types. The second needs the core, os, access, heap, global, alloc and std object files in the stage directory in addition to both interfaces and codegen interfaces for core and std. It links 16 trusted examples with `--unproved`, runs them with a timeout and compares the output bytes. It also checks 24 exact refusals. Both scripts cover .rt and .rs. They exercise the main compiler.
+
+### Token boundaries in syntax diagnostics
+
+Run `bash tests/native_token_boundaries.sh new` with the matching compiler and stage directory. Use `old` with the [F135 compiler](../audits/F135.md) for comparison. The 78 checks cover Rust and Rattle input, comments and gaps on both sides of the hash, lifetimes, raw names, contract words, dots and macro examples. Each refusal must have the expected full report and leave no object. The [F153 audit](../audits/F153.md) describes the original raw_names.rs regression and the lexer lookahead that fixed it.

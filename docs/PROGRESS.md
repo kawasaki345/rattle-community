@@ -407,3 +407,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F135 · 2026-12-28 UTC
 
 [F134 and F135](../audits/F135.md) preserve leading zeroes on decimal f32 and f64 tokens in concat and require an upper bound for a leading inclusive range in a let statement fragment. Both input modes passed 40 concat and 48 statement cases combined. Rebuilt expansion and resolve actions succeeded. The last two builds matched across 839 files.
+
+## F153 · 2026-12-28 UTC
+
+[F145 and F153](../audits/F153.md) preserve syntax error spans and check adjacency before diagnosing an ellipsis or raw name. The first raw-name change failed an existing Rust dialect test. Looking ahead across input pieces restored the report and passed all 78 boundary cases, 286 original reports and three syntax proof actions.

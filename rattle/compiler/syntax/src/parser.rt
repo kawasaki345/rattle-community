@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community for token boundaries in syntax diagnostics.
 
 //! A top-down parser, with a function for each rule of the grammar.
 //!
@@ -517,10 +518,20 @@ impl<'src> Parser<'src> {
     }
 
     fn here(&self, error: Error) -> (Span, Error) {
-        (
-            self.tokens.span(),
-            error.at_token(self.peek(), self.tokens.before(), self.tokens.front()),
-        )
+        let span = self.tokens.span();
+        let touches = self.tokens.previous_end() == span.start();
+        // A contract word in a Rust file can be a separate input piece. Looking
+        // ahead crosses the piece boundary and also skips trivia, so check the gap.
+        let found = self.peek();
+        let word_after_hash = if found == TokenKind::Pound && touches {
+            let mut ahead = self.tokens.checkpoint();
+            ahead.advance(ahead.token_len());
+            ahead.previous_end() == ahead.position() && scan::is_word(ahead.first_byte())
+        } else {
+            false
+        };
+        let error = error.at_token(found, self.tokens.before(), self.tokens.front(), touches, word_after_hash);
+        (span, error)
     }
 
     #[cold]

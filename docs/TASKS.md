@@ -1069,3 +1069,7 @@ F155-L · lead owns the private, bounded seven-crate replay using the integrated
 ## F156 · Reference macro statement fragments
 
 F156-L · lead owns a private comparison of the missing stmt reader in the reference matcher. Reproduce fallback arm selection, distinguish semicolons on expressions and let bindings from those on items, and compare valid examples with the main compiler and Rust. F156-N · native owns an isolated draft of the reader at work/native/match156.antt. F156-D · diagnostics owns a separate AnTT regression candidate in work/native/cases156.antt. F156-H · host owns a small executable reference example at work/native/stmt156.rt. Each agent uses the matching project skills. Keep fixtures independent, preserve the parser grammar and do not modify any active suite or publish a partial result.
+
+## F157 · Run the reference suite with import rounds
+
+F157-L · lead owns a fresh full reference suite in isolation, with the F156 statement reader, the F132 import driver and the F152 recovery rules. Use one 3,072 MiB checker at a time. Retain generated cases, compare individual program outputs, check skipped items and confirm all verdict inputs against the original files. Coordinate with the separate compiler bootstrap and keep its inputs unchanged. F157-M · metrics reviews the worker schedule and resource limits read only. No release or change to the default profile.

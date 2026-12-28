@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community for token boundaries in syntax diagnostics.
 
 //! Syntax errors.
 
@@ -51,8 +52,16 @@ pub enum Feature {
 
 impl Error {
     /// Some tokens are wrong wherever they stand, which says more than what was expected.
-    /// `before` ends with the previous token, and `rest` starts with this one.
-    pub(crate) fn at_token(self, found: TokenKind, before: &[u8], rest: &[u8]) -> Error {
+    /// `before` ends with the previous token, and `rest` starts with this one. `touches` says
+    /// whether nothing lies between the two. A name after `#` can start in the next input piece.
+    pub(crate) fn at_token(
+        self,
+        found: TokenKind,
+        before: &[u8],
+        rest: &[u8],
+        touches: bool,
+        word_after_hash: bool,
+    ) -> Error {
         use TokenKind::{Dot, DotDot, Reserved, SlashStar, Unknown};
 
         Error::Unsupported(match (self, found) {
@@ -68,11 +77,11 @@ impl Error {
             }
 
             (_, DotDot) if rest.starts_with(b"...") => Feature::Ellipsis,
-            (_, Dot) if before.ends_with(b"..") => Feature::Ellipsis,
+            (_, Dot) if touches && before.ends_with(b"..") => Feature::Ellipsis,
             (Error::Expected(_), TokenKind::Identifier) if ends_with_union(before) =>
                 Feature::Union,
             (Error::ExpectedItem, _) if rest.starts_with(b"union ") => Feature::Union,
-            (_, TokenKind::Pound) if before.ends_with(b"r") => Feature::RawName,
+            (_, TokenKind::Pound) if touches && word_after_hash && raw_prefix(before) => Feature::RawName,
 
             _ => return self,
         })
@@ -86,6 +95,15 @@ impl Error {
                 | Error::ExpectedPattern
                 | Error::ExpectedType
         )
+    }
+}
+
+// A longer identifier or a lifetime ending in r is not a raw-name prefix.
+fn raw_prefix(before: &[u8]) -> bool {
+    match before.strip_suffix(b"r") {
+        Some([.., last]) => !crate::scan::is_word(*last) && *last != b'\'',
+        Some([]) => true,
+        None => false,
     }
 }
 

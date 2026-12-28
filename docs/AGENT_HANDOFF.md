@@ -446,3 +446,7 @@ Use `bash tests/bootstrap_rounds.sh` and, with AnTT available on Linux, `bash te
 ## F135 handoff · 2026-12-28 UTC
 
 Use a compiler with its matching interface pairs and seven library objects. Run `bash tests/native_statement_ranges.sh` and `bash tests/native_concat.sh`. See [F135](../audits/F135.md) for the independent compiler checks, diagnostic controls and remaining limitations. Retain the original raw_names.rs report when testing the separate lexer change. The seven proof actions leave the compiler verdict open. The Proof Lab exchange is unchanged.
+
+## F153 handoff · 2026-12-28 UTC
+
+Run `bash tests/native_token_boundaries.sh new` and `python3 -B -m unittest discover -s tests -p native_rattle.py -v` with matching Linux artifacts. See [F153](../audits/F153.md) for the two diagnostic builds and the original regression. The separate grammar experiment has no role in this change. For the next reference suite check the 109 programs, 148 verdicts and the new statement example independently. Proof Lab inputs and verification rules are unchanged.
