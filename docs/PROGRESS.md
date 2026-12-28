@@ -331,3 +331,7 @@ The strict restart reader rejected the [F117 worker notice](../audits/F124.md) a
 ## F121 · 2026-12-28 UTC
 
 The main expander now marks `->` or `=` between otherwise well-delimited rule groups. The v1 adapter recognizes the exact parse heading. Three optimized builds agreed. Linux passed 62 fragment and 28 span cases and seven expansion and resolve checks. See [F121](../audits/F121.md) for the baseline, further tests and proof scope.
+
+## F123 · 2026-12-28 UTC
+
+The main compiler now accepts boolean literal values in inert attributes and rejects incomplete or prefixed literals. The [Open Rattle port](../audits/F123.md) passed 88 object tests, three direct examples, three matching optimized builds and seven expansion and resolve checks. The earlier compiler failed 35 of the 88 cases.

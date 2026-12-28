@@ -370,3 +370,7 @@ Base 779b463f4. Run `python3 -B -W error -m unittest discover -s tests -p test_b
 ## F121 handoff · 2026-12-28 UTC
 
 From 698541dc9 the main changes cover expansion rules and errors, the diagnostic adapter and both script and host fixtures. With matching interfaces run `bash tests/native_fragments.sh` and `bash tests/native_fragment_spans.sh`. The trusted rebuild and F12 action replay passed. No exchange schema or Proof Lab data changed. Keep the [F122](../audits/F122.md) reference verdict separate. Complete the inert attribute checks before replacing the local compiler. The F82 and F120 source trials use older trees.
+
+## F123 handoff · 2026-12-28 UTC
+
+From dd54fd38c the production changes are in the attribute eraser and the shared fragment predicate. Run `bash tests/native_attributes.sh` with matching compiler and interfaces. Linux and WSL passed all 88 cases. The F12 action replay and trusted rebuild are separate from bootstrap. The v1 projection and Proof Lab exchange are unchanged. Verify the local compiler and interfaces together after installation. Continue the isolated comparison of large name resolution steps under a 3072 MiB process setting.

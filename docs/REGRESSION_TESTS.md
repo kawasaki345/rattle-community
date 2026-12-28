@@ -585,3 +585,7 @@ bazel test //compiler:proved //compiler:verdicts
 ```
 
 Keep the last proof targets separate and mandatory. Recheck affected backend claims via [AnTT](../rattle/bootstrap/recheck/README.md). Record the revision, tool versions, stage comparison, binary digest, elapsed time, peak RSS and failures. The bootstrap script replaces build outputs. Never run it on a workspace containing irreplaceable build artifacts.
+
+### Boolean values in inert attributes
+
+Run `bash tests/native_attributes.sh` from the repository root with a matching main compiler and core and std interfaces. The script accepts the same RATTLE_ROOT, RATTLE and RATTLE_STAGE overrides as the fragment tests. It checks 32 object builds and 56 exact refusals across .rs and .rt. It also checks attributes emitted by a macro and which field documentation a derive receives. The [F123 comparison](../audits/F123.md) covers literal recognition and malformed tails. Erasing a well-formed inert attribute does not validate its meaning in rustc.
