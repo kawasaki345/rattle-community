@@ -375,3 +375,7 @@ An unrelated cgroup v2 mount could hide the automatic Stage 1 worker ceiling. Ma
 ## F131 · 2026-12-28 UTC
 
 The resolver now finds constant references in additional expression children, including assignment places and repeat counts. The new expectations reproduced 30 failures with the prior compiler. The candidate passed all 72 cases and three unfiltered resolver actions. See [F131](../audits/F131.md) for the scope and build comparison.
+
+## F82 · 2026-12-28 UTC
+
+The recovered source build at f2fa3e0ec finished. Stages 4 and 5 matched across 837 files and the compiler passed 286 upstream refusal cases. The largest sampled worker high-water mark was 8,136,692 KiB in Stage 2 rustc. The build had one Stage 1 restart and large wall-clock gaps. See [F82](../audits/F82.md).

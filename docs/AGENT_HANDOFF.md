@@ -414,3 +414,7 @@ From 2475ee994 run `python3 -B -W error -m unittest tests.test_bootstrap_resourc
 ## F131 handoff · 2026-12-28 UTC
 
 From c7de8dfa6 use `bash tests/native_cycles.sh old` with F123 and `bash tests/native_cycles.sh` with the F131 compiler and matching interfaces. The change leaves generic arguments, types, blocks with items and closure bodies outside the walk. Keep the F135 macro build and its seven proof actions separate. F82 tests an earlier source revision. No Proof Lab exchange changed.
+
+## F82 handoff · 2026-12-28 UTC
+
+From 33630e0a0 see [F82](../audits/F82.md) for the earlier build, including the exact options and comparison commands. Use `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 1` with the combined log and append `--exit-code 0` only for an observed zero status. F89 can now run its separate Bazel checks. The clean F120 trial still depends on the other runs. F131 is installed locally with matching interfaces and its previous installation backed up. No Proof Lab exchange changed.
