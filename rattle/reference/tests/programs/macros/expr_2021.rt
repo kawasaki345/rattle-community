@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//= returns 117
+
+#![dialect(Rust)]
+
+macro_rules! legacy {
+    ($e:expr_2021) => { 1u8 };
+    ($($rest:tt)*) => { 0u8 };
+}
+
+macro_rules! modern {
+    ($e:expr) => { 1u8 };
+    ($($rest:tt)*) => { 0u8 };
+}
+
+fn main() -> u8 {
+    // Each bit records whether the first arm matched.
+    legacy!(1 + 2)
+        + 2 * legacy!(_)
+        + 4 * legacy!((_))
+        + 8 * legacy!(const { 3 })
+        + 16 * legacy!((const { 3 }))
+        + 32 * modern!(_)
+        + 64 * modern!(const { 3 })
+}

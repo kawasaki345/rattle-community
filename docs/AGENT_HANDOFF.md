@@ -338,3 +338,7 @@ Base c7a27dada. Run `bash tests/bootstrap_starts.sh` and `bash tests/bootstrap_c
 ## F111 and F112 handoff · 2026-12-28 UTC
 
 Base d843105e8. Run `python3 -B tests/test_bootstrap_named.py` and follow [F112](../audits/F112.md) for the comparison. Use separate trusted work directories and caches. The F82 container stopped after 2519 MIR modules. The same source and workload resumed with a separate log and one recorded Stage 1 restart. F89 waits on this resumed build. F114 checks explicit macro expression fragments. Proof Lab exchange is unchanged.
+
+## F114 handoff · 2026-12-28 UTC
+
+Base c4869f0c4. Run `ANTT="$PWD/rattle/build/cargo/release/antt" bash tests/reference_receivers.sh` and `rattle/reference/check.sh` with ANTT set. The full reference run is underway on the isolated F114 sources. F82 resumed its Stage 1 workload separately. Follow the interrupted module reproduction and grouped MIR limit test. The final F112 replay matched all nine previous outputs. Proof Lab exchange unchanged.

@@ -1,0 +1,63 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Normalize value to check rule selection and the text of a substitution.
+
+from Rattle.syntax.specs.Ast use Ast
+from Rattle.syntax.specs.Input use from_source
+from RattleReference.Macros.Expansion use output_of
+from RattleReference.Names.Items use no_item
+from RattleReference.Prelude use
+    Bool, String, [], accepted, false, refused, some, spells, text, ◌&&◌
+
+abbrev writes : String → String → String → Bool
+writes rules input expected =
+    let macro = record no_item { syntax = Ast.macro_rules (text "m") (from_source (text rules)); } in
+    let action = output_of macro (record { input = text input; is_derive = false; locals = some []; }) in
+    elim (action tt) [
+      | refused _ ↦ false
+      | accepted (out, _) ↦ spells expected out
+    ]
+
+abbrev legacy : String
+legacy = "{ ($x:expr_2021) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev ordinary : String
+ordinary = "{ ($x:expr) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev pub controls : Bool
+controls =
+    writes ordinary "_" "1 "
+    && writes ordinary "const { 1 }" "1 "
+    && writes ordinary "1 2" "2 "
+    && writes legacy "_" "2 "
+    && writes legacy "const { 1 }" "2 "
+    && writes legacy "1 2" "2 "
+
+-- Only the first token of each expression is restricted.
+abbrev pub expressions : Bool
+expressions =
+    writes legacy "1 + 2" "1 "
+    && writes legacy "(_)" "1 "
+    && writes legacy "(const { 1 })" "1 "
+    && writes legacy "f(_, const { 1 })" "1 "
+    && writes legacy "r#const" "1 "
+    && writes legacy "constant" "1 "
+    && writes legacy "_name" "1 "
+
+abbrev repeated : String
+repeated = "{ ($($x:expr_2021),+) => { 1 }; ($($rest:tt)*) => { 2 }; }"
+
+abbrev pub repetitions : Bool
+repetitions =
+    writes repeated "1, (_), (const { 2 })" "1 "
+    && writes repeated "1, _" "2 "
+    && writes repeated "1, const { 2 }" "2 "
+
+-- A substitution keeps the original spacing inside a multi-token expression.
+abbrev pub grouping : Bool
+grouping =
+    writes "{ ($x:expr) => { $x * 3 }; }" "1 + 2" "(1 + 2) * 3 "
+    && writes "{ ($x:expr_2021) => { $x * 3 }; }" "1 + 2" "(1 + 2) * 3 "
+    && writes "{ ($x:expr_2021) => { $x * 3 }; }" "(1 + 2)" "(1 + 2) * 3 "
+
+abbrev pub value : Bool
+value = controls && expressions && repetitions && grouping

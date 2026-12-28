@@ -299,3 +299,7 @@ The [native workflow](../audits/F109.md) now runs the reference receiver fixture
 ## F111 and F112 · 2026-12-28 UTC
 
 [Cold seven-crate naming](../audits/F112.md) reproduced all 171 syntax and part results with an empty AnTT cache. The highest of 335 checker peaks was 3,047,156 KiB. Nine reloaded name tables matched across two projects. The original unsplit core import check needed a higher ceiling.
+
+## F114 · 2026-12-28 UTC
+
+The reference matcher recognizes explicit expr_2021 captures. The [focused comparisons](../audits/F114.md) cover 19 assertions and seven executable arm choices. Both main compiler extensions and Rust 2024 returned 117. The reference, bootstrap proof and Stage 0 checks passed. The full reference test run is separate.

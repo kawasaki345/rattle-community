@@ -9,7 +9,6 @@ work=$(mktemp -d)
 trap 'rm -rf -- "$work"' EXIT
 mkdir "$work/src"
 ln -s "$root/reference" "$work/reference"
-cp "$here/reference_receivers.antt" "$work/src/Lib.antt"
 cat > "$work/antt-project.json" <<'JSON'
 {
   "name": "Probe",
@@ -22,7 +21,11 @@ cat > "$work/antt-project.json" <<'JSON'
 }
 JSON
 
-export ANTT_CACHE_DIR="$work/cache"
-"$antt" check -j 1 "$work/src/Lib.antt"
-"$antt" nf -j 1 --whole "$work/src/Lib.antt" value > "$work/result"
-diff -u <(printf 'RattleReference.Prelude.true\n') "$work/result"
+for fixture in reference_receivers reference_expr2021; do
+  echo "Checking $fixture" >&2
+  export ANTT_CACHE_DIR="$work/$fixture-cache"
+  cp "$here/$fixture.antt" "$work/src/Lib.antt"
+  "$antt" check -j 1 "$work/src/Lib.antt"
+  "$antt" nf -j 1 --whole "$work/src/Lib.antt" value > "$work/result"
+  diff -u <(printf 'RattleReference.Prelude.true\n') "$work/result"
+done

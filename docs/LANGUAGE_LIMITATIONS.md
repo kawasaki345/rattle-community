@@ -32,8 +32,11 @@ Both scripts check object compilation in `.rs` and `.rt` files. Expect
 ## Reference front end
 
 The bootstrap front end has its own [matcher](../rattle/reference/src/Macros/Matching.antt).
-Inspect `readers` and its lookup in `match_then`. The table includes `expr`
-and has no entry for `expr_2021`. The [known faults](../rattle/reference/README.md#known-faults)
+The explicit `expr_2021` reader skips a leading underscore token or
+`const` keyword. A grouped or nested expression still uses the ordinary
+expression grammar. The reference forwards text, so a bare underscore
+passed through another macro can still select a different arm from the
+main compiler. The [known faults](../rattle/reference/README.md#known-faults)
 also record different arm choices for two `takes_block!` calls and one
 `is_dollar_crate!` call in the [macro rules fixture](../rattle/tests/language/macros/rules/src/main.rt).
 These observations come from source and documentation. The scripts above

@@ -885,3 +885,19 @@ F113-L · lead owns Stage 0 integration and native plan comparisons. F113-H · h
 ## F114 · Check explicit expr_2021 matching in the reference
 
 F114-L · lead owns rattle/reference/src/Macros/Matching.antt, the runner, native checks, docs and CI. F114-N · native owns tests/reference_expr2021.antt for arm selection, grouping, token boundaries and fallback. F114-D · diagnostics owns rattle/reference/tests/programs/macros/expr_2021.rt for a small executable comparison. F114-B · bench reviews syntax and compatibility boundaries read-only. Require a failed original probe and ordinary expr controls. Mirror the existing explicit main compiler rule without changing edition defaults or claiming opaque fragments.
+
+## F115 · Recover unregistered Stage 0 inputs on restart
+
+F115-L · lead owns the Stage 0 implementation, independent native reproduction, documentation and integration. F115-B · bench inspects the interrupted module writes and compatibility read-only. F115-H · host owns tests/bootstrap_names.sh for missing registrations after a successful write, idempotence and failed reads. F115-M · metrics assesses additional memory constraints and bounded experiments read-only. Keep the raw checks and the existing bulk validation of MIR modules.
+
+## F116 · Investigate another reference compatibility boundary
+
+F116-N · native compares the reference and main macro readers against existing examples read-only. F116-L · lead checks the feasibility of a bounded reproduction. Do not assume that a suspected difference is a bug.
+
+## F117 · Keep grouped MIR within the original worker budget on refusal
+
+F117-L · lead owns rattle/bootstrap/modules.sh, rattle/reference/stage0/translate-groups.sh, live comparison and documentation. F117-B · bench owns tests/bootstrap_mir_groups.py. F117-M · metrics checks diagnostic specificity and the replay plan read-only. Retry the same individual ranges with their existing settings only after an explicit AnTT process memory refusal on a combined call. Keep unrelated errors, ordinary scheduling, range checks and result checks intact.
+
+## F116 · Keyword capture tests
+
+F116-N · native owns tests/reference_ident.antt. F116-D · diagnostics owns rattle/reference/tests/programs/macros/ident_keyword.rt. F116-L · lead owns Matching.antt after F114, the runner, CI, docs and comparison. Check keywords and raw identifiers alongside non-word tokens and underscore. Preserve the ordinary grammar for names.

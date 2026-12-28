@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by Rattle Community for explicit expr_2021 macro fragments.
 
 -- Matching a call's input against a rule. It backtracks, so it accepts ambiguous input.
 --
@@ -54,10 +55,20 @@ one_tree source =
     only_if (not (is_empty source || is_closer (first_byte source)))
       (take (tree_len source) source, after_tree source)
 
+-- Only the leading token of each capture is restricted. The normal
+-- expression reader handles nested expressions and substitution grouping.
+abbrev expr_2021 : Reader
+expr_2021 source =
+    let input = from_source source in
+    if at TokenKind.Underscore input || at TokenKind.Const input
+    then none
+    else grouped (by_rule Grammar.expr) source
+
 abbrev readers : List (String × Reader)
 readers = [
   ("tt", one_tree),
   ("expr", grouped (by_rule Grammar.expr)),
+  ("expr_2021", expr_2021),
   ("ident", by_rule Grammar.name),
   ("ty", by_rule Grammar.type),
   ("literal", by_rule Grammar.literal_pat),
