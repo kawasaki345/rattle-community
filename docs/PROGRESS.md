@@ -371,3 +371,7 @@ The std import trial used three rounds. Its highest successful child RSS fell fr
 ## F140 · 2026-12-28 UTC
 
 An unrelated cgroup v2 mount could hide the automatic Stage 1 worker ceiling. Match the process by path components and reject ambiguous or overlapping views. With an injected 14 GiB parent the driver selected three workers instead of seven. An explicit count was unchanged. See [F140](../audits/F140.md).
+
+## F131 · 2026-12-28 UTC
+
+The resolver now finds constant references in additional expression children, including assignment places and repeat counts. The new expectations reproduced 30 failures with the prior compiler. The candidate passed all 72 cases and three unfiltered resolver actions. See [F131](../audits/F131.md) for the scope and build comparison.

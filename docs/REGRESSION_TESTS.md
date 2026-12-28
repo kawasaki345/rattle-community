@@ -619,3 +619,9 @@ Keep the last proof targets separate and mandatory. Recheck affected backend cla
 ### Boolean values in inert attributes
 
 Run `bash tests/native_attributes.sh` from the repository root with a matching main compiler and core and std interfaces. The script accepts the same RATTLE_ROOT, RATTLE and RATTLE_STAGE overrides as the fragment tests. It checks 32 object builds and 56 exact refusals across .rs and .rt. It also checks attributes emitted by a macro and which field documentation a derive receives. The [F123 comparison](../audits/F123.md) covers literal recognition and malformed tails. Erasing a well-formed inert attribute does not validate its meaning in rustc.
+
+### Constant cycles inside expressions
+
+From the repository root run `bash tests/native_cycles.sh` with the matching compiler and interfaces. The same RATTLE_ROOT, RATTLE and RATTLE_STAGE overrides apply. For a comparison using the [F123 compiler](../audits/F123.md) and its interfaces, use `bash tests/native_cycles.sh old`.
+
+The [F131 checks](../audits/F131.md) compare complete diagnostics in both .rt and .rs, including the highlighted item. Some expressions such as a return or await in a constant would fail a later check as well. The test checks which error is reported first. Successful controls require a nonempty object. The walk still excludes closures and blocks containing items, and does not traverse types or generic arguments.

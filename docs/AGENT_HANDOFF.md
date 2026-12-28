@@ -410,3 +410,7 @@ From 2204ef33e see [F130](../audits/F130.md) for the isolated adaptation and use
 ## F140 handoff · 2026-12-28 UTC
 
 From 2475ee994 run `python3 -B -W error -m unittest tests.test_bootstrap_resources` and `python3 -B -W error tests/bootstrap_jobs.py`. A visible limit can bound the driver even with a partial advisory report. The F82 build uses explicit jobs. Its restored Stage 1 and later clock gap still preclude an uninterrupted timing comparison. F138 has separate image inputs prepared. No Proof Lab exchange changed.
+
+## F131 handoff · 2026-12-28 UTC
+
+From c7de8dfa6 use `bash tests/native_cycles.sh old` with F123 and `bash tests/native_cycles.sh` with the F131 compiler and matching interfaces. The change leaves generic arguments, types, blocks with items and closure bodies outside the walk. Keep the F135 macro build and its seven proof actions separate. F82 tests an earlier source revision. No Proof Lab exchange changed.

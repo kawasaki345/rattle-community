@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Rattle Community adapted expression traversal from AlxcBTW's Open Rattle PR 1054.
 
 //! Constants that are defined in terms of themselves.
 
@@ -89,22 +90,33 @@ type Inner<'a> = SmallVec<Expr<'a>>;
 fn inside<'a>(expr: Expr<'a>) -> Inner<'a> {
     let mut inner = SmallVec::new();
     match expr.kind() {
-        ExprKind::Deref(operand) => inner.push(operand),
+        ExprKind::Deref(operand) | ExprKind::Try(operand) | ExprKind::Await(operand) => {
+            inner.push(operand);
+        }
         ExprKind::Unary { operand, .. } => inner.push(operand),
         ExprKind::Cast { operand, .. } => inner.push(operand),
         ExprKind::Field { operand, .. } => inner.push(operand),
-        ExprKind::Borrow { place, .. } => inner.push(place),
-        ExprKind::Repeat { value, .. } => inner.push(value),
+        ExprKind::Borrow { place, .. } | ExprKind::RawBorrow { place, .. } => inner.push(place),
+        ExprKind::Repeat { value, count } => inner.extend_from_slice(&[value, count]),
         ExprKind::Let { value, .. } => inner.push(value),
-        ExprKind::Assign { value, .. } => inner.push(value),
-        ExprKind::Break { value, .. } => push_optional(value, &mut inner),
+        ExprKind::Assign { place, value, .. } => inner.extend_from_slice(&[place, value]),
+        ExprKind::Break { value, .. } | ExprKind::Return(value) => {
+            push_optional(value, &mut inner);
+        }
+        ExprKind::Range { start, end, .. } => {
+            push_optional(start, &mut inner);
+            push_optional(end, &mut inner);
+        }
 
         ExprKind::Binary { left, right, .. } => inner.extend_from_slice(&[left, right]),
         ExprKind::Index { operand, index } => inner.extend_from_slice(&[operand, index]),
 
         ExprKind::Tuple(fields) => push_all(fields, &mut inner),
         ExprKind::Array(elements) => push_all(elements, &mut inner),
-        ExprKind::Call { arguments, .. } => push_all(arguments, &mut inner),
+        ExprKind::Call { callee, arguments } => {
+            inner.push(callee);
+            push_all(arguments, &mut inner);
+        }
         ExprKind::MethodCall {
             receiver,
             arguments,
@@ -113,10 +125,11 @@ fn inside<'a>(expr: Expr<'a>) -> Inner<'a> {
             inner.push(receiver);
             push_all(arguments, &mut inner);
         }
-        ExprKind::Struct { fields, .. } => {
+        ExprKind::Struct { fields, base, .. } => {
             for index in 0..fields.len() {
                 inner.push(fields.element(index).value());
             }
+            push_optional(base, &mut inner);
         }
         _ => push_inside_control(expr, &mut inner),
     }
@@ -127,6 +140,10 @@ fn push_inside_control<'a>(expr: Expr<'a>, inner: &mut Inner<'a>) {
     match expr.kind() {
         ExprKind::Block { block, .. } => push_block(block, inner),
         ExprKind::Unsafe(block) | ExprKind::Const(block) => push_block(block, inner),
+        ExprKind::DoFinally { body, cleanup } => {
+            push_block(body, inner);
+            push_block(cleanup, inner);
+        }
         ExprKind::Loop { body, .. } => push_block(body, inner),
         ExprKind::While {
             condition,
@@ -134,6 +151,12 @@ fn push_inside_control<'a>(expr: Expr<'a>, inner: &mut Inner<'a>) {
             ..
         } => {
             inner.push(condition);
+            push_block(body, inner);
+        }
+        ExprKind::For {
+            iterator, body, ..
+        } => {
+            inner.push(iterator);
             push_block(body, inner);
         }
         ExprKind::If {
