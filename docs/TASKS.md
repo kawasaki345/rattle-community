@@ -991,3 +991,13 @@ F134-D · diagnostics owns work/native/concat134.sh for exact output of trusted 
 ## F136 · Preserve reference test evidence on request
 
 F136-L · lead owns rattle/reference/tests/run.sh, its local README and the audit. Let RATTLE_REFERENCE_WORK name a new directory to retain a single invocation after success or failure. Keep the current temporary default and all comparison and verdict checks. Do not resume from an existing directory. F136-H · host owns a test patch for tests/bootstrap_reference.py prepared outside the checkout. Cover default cleanup, success, compiler and verdict failure, collision with an existing directory or link and an unset versus empty path. F136-B · bench checks the interface read only. Motivated by the lost first failure in F92 and the extra retention wrapper in F114. Keep unproved executables, caches and diagnostic logs outside version control.
+
+## F137 and F138 · Locate the next memory peaks
+
+F137-L · lead owns a private investigation of smaller budgets for checking Named modules. F137-N · native examines the projection and join code read only for ways to lower the peak while preserving every check. F137-B · bench looks for concrete restart or refusal handling problems in the automatic mode and proposes fault cases read only. The separate F133 run keeps its original parameters.
+
+F138-L · lead owns isolation and comparison of Stage 2 image trials. F138-M · metrics reviews earlier image measurements and possible experiments for the remaining peak read only. F138-H · host checks build configuration, linking and safety constraints read only. Keep the release defaults, arithmetic checks, proof checks and trusted inputs unchanged. No public option until the measurements and compatibility tests justify one.
+
+## F139 · Keep invalid projections out of restart inputs
+
+F139-L · lead owns rattle/reference/stage0/split-names.sh and integration. Check newly normalized projections before publishing their raw records, including agreement with earlier counts. Reject invalid retained inputs and preserve them. F139-B · bench owns the candidate tests/bootstrap_auto_names.sh changes in work/native/auto139.sh outside the checkout. Reproduce the failed retry on the old code and include clean restart, count mismatch and malformed first record. Keep whole records and all final checks intact.

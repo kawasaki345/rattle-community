@@ -72,6 +72,7 @@ case $FAULT in
   "wrong-$name") touch injected; refusal 17 ;;
   "error-$name") touch injected; echo 'memory limit exceeded' >&2; exit 3 ;;
   "invalid-$name") touch injected; count=00 ;;
+  "mismatch-$name") touch injected; count=9 ;;
   "failed-$name") touch injected; echo 'record {failures = 1 ∷ []; count = 0; own = empty}'; exit 0 ;;
 esac
 echo "record {failures = []; count = $count; own = λ x. empty; indexes = λ x. no_items}"
@@ -113,6 +114,28 @@ whole='Imported_core Crate_core Imported_std Crate_std'
 tail='Crate_app Ends Mir0 Mir7 Mir12 BuiltIn'
 parts='FirstImported_std SecondImported_std ThirdImported_std FourthImported_std'
 marker=split-names-auto
+
+# A malformed first half must not block a clean retry of the same split.
+drive half 'Imported_core LeftImported_core' Imported_core invalid-LeftImported_core
+[[ -d half/$marker/Imported_core && ! -e half/LeftImported_core && ! -e half/src/LeftImported_core.antt ]]
+drive half "LeftImported_core RightImported_core Crate_core Imported_std Crate_std $tail"
+checked half $whole LeftImported_core RightImported_core
+
+# Keep the checked prefix. A count mismatch must leave the quarter unpublished.
+drive quarter 'Imported_core Crate_core Imported_std HeaderImported_std FirstImported_std SecondImported_std' \
+  Imported_std mismatch-SecondImported_std
+[[ -s quarter/FirstImported_std && ! -e quarter/SecondImported_std &&
+   ! -e quarter/src/SecondImported_std.antt && ! -e quarter/src/Imported_std.antt ]]
+drive quarter "SecondImported_std ThirdImported_std FourthImported_std Crate_std $tail"
+checked quarter $whole HeaderImported_std $parts
+
+# Preserve a malformed retained input for inspection. Never silently recompute it.
+echo malformed > half/LeftImported_core
+cp half/LeftImported_core retained
+drive half ''
+[[ ! -e half/ran-nf && ! -s half/checks ]]
+cmp retained half/LeftImported_core
+
 drive full "$whole $tail"
 [[ -d full/$marker ]]
 checked full $whole

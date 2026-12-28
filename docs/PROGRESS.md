@@ -359,3 +359,7 @@ The [F114 program and verdict suite](../audits/F114.md) passed 254 cases under a
 ## F136 · 2026-12-28 UTC
 
 [Reference run retention](../audits/F136.md) adds an opt-in new directory and corrects relative TMPDIR cleanup. Eleven harness tests passed on two Linux environments. An actual 32 MiB checker refusal retained its project and log, refused reuse and cleaned up in default mode. No proof limits or comparisons changed.
+
+## F139 · 2026-12-28 UTC
+
+After an invalid naming projection, the automatic retry could reuse a malformed record indefinitely. Validate new counts before publication. The failed two-way retry recovered, the five-piece retry kept its valid prefix and an existing corrupt record was refused. Real AnTT reassembled the same 838,941 bytes four times. See [F139](../audits/F139.md).

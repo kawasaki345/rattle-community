@@ -398,3 +398,7 @@ From 7a8d6ac74, follow the Bash command in [F114](../audits/F114.md) at a0849721
 ## F136 handoff · 2026-12-28 UTC
 
 From c7381cf54, run `python3 -B -W error tests/bootstrap_reference.py -v` and see the reference tests README for RATTLE_REFERENCE_WORK. Existing projects cannot be supplied for reuse. F131 still needs the separate resolver proof replay. F134 and F135 are isolated compiler trials. F132 and F133 measure reference memory independently of this change. No Proof Lab artifact was exchanged.
+
+## F139 handoff · 2026-12-28 UTC
+
+From 1028a1484 run `bash tests/bootstrap_auto_names.sh` and `bash tests/bootstrap_quarters.sh`. For the separate real check see [F139](../audits/F139.md). F132 and F133 were prepared with the prior projection publication order. Recheck their combined driver on integration. F131 needs its resolver proof actions before publication. No Proof Lab exchange changed.

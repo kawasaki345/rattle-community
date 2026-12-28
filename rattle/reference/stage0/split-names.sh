@@ -67,7 +67,7 @@ auto_named() {
 }
 
 split_named() {
-  local name=$1 side part projection term current count=
+  local name=$1 side part projection term current raw count=
   local sides=(Left Right) parts=() suffix=table join=join_table
   local symbols='left_table, right_table, join_table'
   shift
@@ -83,12 +83,20 @@ split_named() {
     part=$side$name
     parts+=("$part")
     if [[ $side == Header ]]; then projection=named_header; else projection=${side,,}_$suffix; fi
-    printf '%s (%s)\n' "$projection" "$term" | evaluate "$part" Named "$@"
-    current=$(named_count "$part")
+    # Only a complete projection with the expected count may be reused.
+    raw=$part
+    if [[ ! -e $part ]]; then
+      printf '%s (%s)\n' "$projection" "$term" | define "Step$part" Named "$@"
+      run_nf "$part" || { cat "$part.log" >&2; exit 255; }
+      raw=$part.out
+    fi
+    check_evaluation "$raw"
+    current=$(named_count "$raw")
     if [[ -n $count && $count != "$current" ]]; then
       echo "error: inconsistent counts for $name" >&2
       return 1
     fi
+    if [[ $raw != "$part" ]]; then mv "$raw" "$part"; fi
     count=$current
     publish_named "$part"
   done
