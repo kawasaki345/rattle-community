@@ -354,3 +354,7 @@ Base 3903efeda. Run `bash tests/reference_receivers.sh` with ANTT set and `rattl
 ## F117 handoff · 2026-12-28 UTC
 
 Base 75ea47454. Run `python3 -B tests/bootstrap_mir_groups.py` and `python3 -B tests/bootstrap_jobs.py`. The fallback requires the explicit process memory message and status 3. Full bootstrap behavior with grouped MIR remains open. Continue measuring the later resolve import under a 3072 MiB cap and monitor the independent Stage 1 run. No Proof Lab changes.
+
+## F118 handoff · 2026-12-28 UTC
+
+Base bb45ac3cf. Follow the reproduction in [F118](../audits/F118.md) and run `bash tests/bootstrap_quarters.sh`. F114 and F119 are separate reference suites. F120 passed preflight for a fresh source build and is queued behind the active experiments. F121 tests rule arrow locations, F122 tests visited rules. No Proof Lab exchange change.

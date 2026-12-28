@@ -114,7 +114,8 @@ tree. Each of the next four stores part of the tree with empty indexes.
 All five carry failures and the starting ID. The driver checks all five
 modules and their join. The first manifest entry and all finish steps
 follow mode 1. Small crates stay on the ordinary route in both modes.
-See [the seven-crate test](../audits/F110.md) for costs and scope.
+See [the seven-crate test](../audits/F110.md) and the
+[resolve import and finish](../audits/F118.md) for costs and scope.
 
 Use a fresh WORK when changing modes and keep inputs, compiler, options
 and cache fixed on a retry. A completed raw part can be reused. Keep

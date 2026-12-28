@@ -905,3 +905,27 @@ F116-N · native owns tests/reference_ident.antt. F116-D · diagnostics owns rat
 ## F115 · Include the retained MIR module path
 
 F115-L · lead also owns rattle/reference/stage0/group-ends.sh and tests/bootstrap_cuts.sh. Check both live and dangling module links before translation. A restart must never count a missing source as a completed batch.
+
+## F118 · Check a later compiler crate under the same name budget
+
+F118-L · lead owns the isolated Linux reproduction of the retained F14 resolve import, its split projections, CPU and memory accounting and exact output comparison. F118-M · metrics examines the interpretation of the Stage 1 samples read-only. Use fresh copies of trusted projects and caches and the same 3072 MiB checker limit for both routes. Distinguish measured calls from skipped or refused calls. Keep the running bootstrap separate.
+
+## F119 · Combined reference suite
+
+F119-L · lead owns a fresh run with the F116 ident fixture, F115 recovery checks and F117 grouped translation. F119-B · bench checks readiness of the suite and the omitted-item criteria read-only. Preserve all program and verdict checks and record any restart or changed limit.
+
+## F120 · Exercise the combined settings in a fresh source build
+
+F120-L · lead owns Linux setup, private measurement logs, isolated caches and full verification. Use the public bb45ac3cf tree, one Cargo worker, at most two reference workers, a 3072 MiB AnTT process setting and the split elaborator. Keep all five stages, both omission checks, equality checks and native tests. Defer heavy work until the previous bootstrap, reference tests and queued proof experiments release the builder. F120-M · metrics independently evaluates the proposed process measurements read-only.
+
+## F121 · Reproduce a remaining source diagnostic gap
+
+F121-D · diagnostics inspects the main compiler's syntax diagnostics and checked fixtures for a narrow incorrect primary or missing precise location, with paired controls in both modes. F121-N · native independently examines reference syntax for the same comparison, including any deliberate difference in error reporting. F121-L · lead owns reproduction and scope. Read only until a concrete failure is established.
+
+## F121 · Locate a mistyped macro rule arrow
+
+F121-L · lead owns rattle/compiler/syntax/expand/src/{rules,lib}.rt, rebuild, native checks and verification. F121-D · diagnostics owns tests/native_fragments.sh. F121-X · exchange owns integration/adapters/compiler_diagnostics.py and integration/tests/test_compiler_diagnostics.py. F121-H · host inspects the implications for script counts and existing assertions read-only. Limit the exact diagnostic to a single -> or = between two valid groups with a valid rule boundary. Keep all other malformed rules on their existing path. Exercise both file modes, primary spans and the v1 projection.
+
+## F122 · Reject an invalid separator in a visited reference macro rule
+
+F122-L · lead owns rattle/reference/src/Macros/Expansion.antt, the runner, CI and native checks. F122-N · native owns tests/reference_rule_arrow.antt. F122-B · bench reviews malformed input and fallback boundaries read-only. Require the actual => token before trying the arm. Do not introduce eager definition validation or change ordinary arrows inside a template or matcher.
