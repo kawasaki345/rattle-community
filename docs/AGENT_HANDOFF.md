@@ -390,3 +390,7 @@ From ae047c7f9 the call table change affects bootstrap/steps.sh, the new Bash fi
 ## F127 handoff · 2026-12-28 UTC
 
 From 88a1e775c, run `bash tests/bootstrap_auto_names.sh` for driver controls and follow [F127](../audits/F127.md) for the prepared seven-library replay. Both runs stopped deliberately before Mir78. The F130 isolated comparison changes only the import strategy between its two std runs. Validate its remaining checks before integrating F132. F131 is testing expression traversal separately. No Proof Lab protocol changed.
+
+## F114 full suite handoff · 2026-12-28 UTC
+
+From 7a8d6ac74, follow the Bash command in [F114](../audits/F114.md) at a0849721e to test the 254-case revision. F119 adds the keyword program and grouped MIR checks on a different tree. In the paired F130 comparison both std routes reloaded byte-identical results. Its reference proof checks and F132 integrated run are separate gates. F133 tests a lower cap after that replay. No change to Proof Lab exchange.
