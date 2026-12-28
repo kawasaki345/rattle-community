@@ -1,5 +1,6 @@
 -- Copyright 2026 Anthropic PBC
 -- SPDX-License-Identifier: Apache-2.0
+-- Modified by Rattle Community to check the arrow of each visited macro rule.
 
 -- The text that a macro writes for a call. Start with `output_of`, at the end.
 
@@ -181,7 +182,10 @@ abbrev first_rule : (fuel crate : ℕ) → Call → (rules : Text) → Result Te
 first_rule (suc fuel) crate call (first ∷ rest) =
     let is_derive = at_word (text "derive") (first ∷ rest) in
     let matcher = if is_derive then after_tree (after_token (first ∷ rest)) else first ∷ rest in
-    let template = after_token (after_tree matcher) in
+    let separator = after_tree matcher in
+    if not (next "=>" separator) then invalid "expected => between a macro matcher and its body"
+    else
+    let template = after_token separator in
     let applies : Bool = if is_derive then call.is_derive else not call.is_derive in
     elim (if applies then by_rule crate call (inside matcher) (inside template) else none) [
       | some output ↦ output

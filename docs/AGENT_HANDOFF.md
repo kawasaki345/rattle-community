@@ -358,3 +358,7 @@ Base 75ea47454. Run `python3 -B tests/bootstrap_mir_groups.py` and `python3 -B t
 ## F118 handoff · 2026-12-28 UTC
 
 Base bb45ac3cf. Follow the reproduction in [F118](../audits/F118.md) and run `bash tests/bootstrap_quarters.sh`. F114 and F119 are separate reference suites. F120 passed preflight for a fresh source build and is queued behind the active experiments. F121 tests rule arrow locations, F122 tests visited rules. No Proof Lab exchange change.
+
+## F122 handoff · 2026-12-28 UTC
+
+Base 3e81ec969. Run `bash tests/reference_receivers.sh` with ANTT set and follow the F122 verdict procedure. F119 has the earlier 255 cases. The current tree adds one verdict. The F121 compiler candidate passed the initial 62 fragment and 28 position tests with matching interfaces. Repeated builds and proof checks remain separate. F123 begins with a compiler comparison for inert attributes. Proof Lab exchange unchanged.

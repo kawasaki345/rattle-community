@@ -319,3 +319,7 @@ A grouped MIR process that reaches its memory limit can now retry the original r
 ## F118 · 2026-12-28 UTC
 
 The original resolve import exceeded 3072 MiB in an isolated replay. The [split replay](../audits/F118.md) completed all 18 measured calls under that setting. Both reloaded results matched F14. The F82 run completed 2,679 MIR batches with the same 146 skipped lines as F14 and reached backend surveys.
+
+## F122 · 2026-12-28 UTC
+
+The reference now rejects a mistyped arrow when visiting a macro rule. The [same program](../audits/F122.md) changed from valid to the expected invalid verdict. Fresh-cache probe checks, the reference check and the separate bootstrap proof check passed.

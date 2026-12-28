@@ -1,0 +1,50 @@
+-- SPDX-License-Identifier: Apache-2.0
+-- Only the separator between the matcher and template of a visited rule is checked.
+
+from Rattle.syntax.specs.Ast use Ast
+from Rattle.syntax.specs.Input use from_source
+from RattleReference.Macros.Expansion use output_of
+from RattleReference.Names.Items use no_item
+from RattleReference.Prelude use
+    Bool, Result, String, Text, [], accepted, false, refused, some, spells, text, ◌&&◌
+from RattleReference.Prelude.Failures use invalid
+
+abbrev expand : String → String → Result Text
+expand rules input =
+    output_of (record no_item { syntax = Ast.macro_rules (text "m") (from_source (text rules)); })
+      (record { input = text input; is_derive = false; locals = some []; })
+
+abbrev bad_arrow : String → String → Bool
+bad_arrow rules input = elim (expand rules input tt) [
+  | refused (invalid reason) ↦ spells "expected => between a macro matcher and its body" (text reason)
+  | _ ↦ false
+]
+
+abbrev writes : String → String → String → Bool
+writes rules input expected = elim (expand rules input tt) [
+  | refused _ ↦ false
+  | accepted (out, _) ↦ spells expected out
+]
+
+abbrev pub separators : Bool
+separators =
+    bad_arrow "{ ($x:expr) -> { 7u8 }; }" "1"
+    && bad_arrow "{ ($x:expr) = { 7u8 }; }" "1"
+    && bad_arrow "{ (a) -> { 1 }; (b) => { 2 }; }" "b"
+
+-- The same second rule is reached only when the first matcher fails.
+abbrev later : String
+later = "{ (a) => { 1 }; (b) -> { 2 }; }"
+
+abbrev pub visited : Bool
+visited = writes later "a" "1 " && bad_arrow later "b"
+
+abbrev pub controls : Bool
+controls =
+    writes "{ ($x:expr) /* gap */ => { $x }; }" "7u8" "7u8 "
+    && writes "{ (a) => { 1 }; (b) => { 2 }; }" "b" "2 "
+    && writes "{ (->) => { fn f() -> u8 { 7 } }; }" "->" "fn f ( ) -> u8 { 7 } "
+    && writes "{ () => { match 0 { _ => 7 } }; }" "" "match 0 { _ => 7 } "
+
+abbrev pub value : Bool
+value = controls && separators && visited

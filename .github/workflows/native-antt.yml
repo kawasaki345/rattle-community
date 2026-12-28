@@ -16,6 +16,7 @@ on:
       - 'tests/reference_receivers.antt'
       - 'tests/reference_expr2021.antt'
       - 'tests/reference_ident.antt'
+      - 'tests/reference_rule_arrow.antt'
       - 'tests/reference_receivers.sh'
       - 'rattle/reference/antt-project.json'
       - 'rattle/reference/src/**'
@@ -52,7 +53,7 @@ jobs:
         run: |
           rustc -Vv
           cargo build --locked -p antt -p antt-core
-      - name: Check reference macro receivers and fragment matching with fresh caches
+      - name: Check reference macro expansion with fresh caches
         run: ANTT="$PWD/antt/target/debug/antt" bash tests/reference_receivers.sh
       - name: Test term traces and resource handling
         working-directory: antt

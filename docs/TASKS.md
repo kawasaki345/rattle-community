@@ -929,3 +929,11 @@ F121-L · lead owns rattle/compiler/syntax/expand/src/{rules,lib}.rt, rebuild, n
 ## F122 · Reject an invalid separator in a visited reference macro rule
 
 F122-L · lead owns rattle/reference/src/Macros/Expansion.antt, the runner, CI and native checks. F122-N · native owns tests/reference_rule_arrow.antt. F122-B · bench reviews malformed input and fallback boundaries read-only. Require the actual => token before trying the arm. Do not introduce eager definition validation or change ordinary arrows inside a template or matcher.
+
+## F121 and F122 · Diagnostic controls
+
+F121-L · lead also owns tests/native_fragment_spans.sh for comments, local rules and generated definitions. F122-L · lead also owns rattle/reference/tests/verdicts/names/macro_rule_arrow.rt for a full reference verdict with an invoked malformed rule. Compare the actual before and after verdicts on the same retained library inputs. Neither fixture changes the ongoing F114 and F119 workloads.
+
+## F123 · Port boolean values in inert attributes
+
+F123-L · lead owns rattle/compiler/syntax/expand/src/erase/attribute.rt and fragment.rt, provenance, native rebuild, proof replay and docs. Adapt mcaxtr's merged Open Rattle PR 345 after reproducing Anthropic issue 145 on this fork. F123-D · diagnostics owns tests/native_attributes.sh for .rs and .rt acceptance and exact refusals. F123-N · native inspects macro, token and cfg_attr boundaries read-only. F123-B · bench identifies a bounded route to run the expansion crate's tests read-only. F123-X · exchange assesses v1 projection compatibility read-only. Accept only a complete literal in the literal branch. Keep quote-only documentation for derives and all checks on trailing tokens and contracts.

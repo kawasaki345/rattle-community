@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: Apache-2.0
+
+//= invalid: expected => between a macro matcher and its body
+
+macro_rules! pick { () -> { 7u8 }; }
+
+fn main() -> u8 { pick!() }

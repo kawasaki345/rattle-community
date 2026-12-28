@@ -21,7 +21,7 @@ cat > "$work/antt-project.json" <<'JSON'
 }
 JSON
 
-for fixture in reference_receivers reference_expr2021 reference_ident; do
+for fixture in reference_receivers reference_expr2021 reference_ident reference_rule_arrow; do
   echo "Checking $fixture" >&2
   export ANTT_CACHE_DIR="$work/$fixture-cache"
   cp "$here/$fixture.antt" "$work/src/Lib.antt"
