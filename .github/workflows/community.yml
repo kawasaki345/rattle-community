@@ -29,6 +29,8 @@ jobs:
       - run: python -B tests/bootstrap_mir_groups.py -v
       - run: bash tests/bootstrap_evaluate.sh
       - run: bash tests/bootstrap_sources.sh
+      - run: bash tests/bootstrap_syntax_batches.sh
+      - run: bash tests/bootstrap_syntax_limits.sh
       - run: bash tests/bootstrap_names.sh
       - run: bash tests/bootstrap_quarters.sh
       - run: bash tests/bootstrap_render.sh

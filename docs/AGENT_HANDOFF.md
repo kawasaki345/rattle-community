@@ -418,3 +418,7 @@ From c7de8dfa6 use `bash tests/native_cycles.sh old` with F123 and `bash tests/n
 ## F82 handoff · 2026-12-28 UTC
 
 From 33630e0a0 see [F82](../audits/F82.md) for the earlier build, including the exact options and comparison commands. Use `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 1` with the combined log and append `--exit-code 0` only for an observed zero status. F89 can now run its separate Bazel checks. The clean F120 trial still depends on the other runs. F131 is installed locally with matching interfaces and its previous installation backed up. No Proof Lab exchange changed.
+
+## F142 and F143 handoff · 2026-12-28 UTC
+
+From `4f5f65f3b`, the reference Stage 0 script, its README, two Bash tests and the community workflow changed. Run `bash tests/bootstrap_syntax_batches.sh`, `bash tests/bootstrap_syntax_limits.sh` and `python3 -B tests/bootstrap_jobs.py`. Both fixtures and 22 job tests passed on WSL. See [F142](../audits/F142.md) for migration and the real one-job check. No Proof Lab protocol change. Use fresh work for older four-digit batches. Keep the F132 replay on its recorded sources and reapply these fixes during integration. F135 still needs proof replay. F144 is a separate parser investigation.

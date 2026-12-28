@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community for input, crate boundary and omission checks, name splitting, grouped planning and module recovery.
+# Modified by Rattle Community for per-job checks, complete syntax batches, input, crate boundary and omission checks, name splitting, grouped planning and module recovery.
 
 # stage0.sh --unproved CRATES OUTPUT: compiles crates to an executable, with nothing but antt.
 #
@@ -70,6 +70,15 @@ if [[ $split_names == 4 && ! -d split-names-4 ]]; then mkdir split-names-4; fi
 if [[ $split_names == auto && ! -d split-names-auto ]]; then
   mkdir split-names-auto src/.split-names-auto
 fi
+# Older drivers parsed four-digit batches but omitted them when naming
+# a crate. Never reuse their later results, even after a full syntax retry.
+for wide in Syntax1000_*.list; do
+  [[ -e $wide || -L $wide ]] || continue
+  if [[ ! -d .syntax-wide || -L .syntax-wide ]]; then
+    echo 'error: use a fresh WORK for crates with more than 900 syntax batches' >&2
+    exit 2
+  fi
+done
 rm -f "$output"
 
 sed "s|: \"\\([.m]\\)|: \"$here/../\\1|; s|\"RattleReference\"|\"Build\"|
@@ -169,14 +178,25 @@ pieces() {
 
 # Syntax, in batches of a crate's files.
 mkdir -p pieces
+declare -A syntax_for
 while read -r name root _ || [ "$name" ]; do
-  batch=100 size=0
-  : > "Syntax${batch}_$name.list"
-  pieces "$name" "$root" | while read -r piece module; do
-    ((size < 30000)) || { batch=$((batch + 1)) size=0; : > "Syntax${batch}_$name.list"; }
-    size=$((size + $(wc -c < "$piece")))
-    echo "$piece $module" >> "Syntax${batch}_$name.list"
-  done
+  # Record the exact names in creation order. A glob with a fixed width
+  # drops Syntax1000, and a wildcard can mix core with extra_core.
+  syntax_for[$name]=$(
+    batch=100 size=0
+    : > "Syntax${batch}_$name.list"
+    echo "Syntax${batch}_$name"
+    pieces "$name" "$root" | while read -r piece module; do
+      if ((size >= 30000)); then
+        batch=$((batch + 1)) size=0
+        if ((batch == 1000)); then mkdir -p .syntax-wide; fi
+        : > "Syntax${batch}_$name.list"
+        echo "Syntax${batch}_$name"
+      fi
+      size=$((size + $(wc -c < "$piece")))
+      echo "$piece $module" >> "Syntax${batch}_$name.list"
+    done
+  )
 done < "$manifest"
 
 parse() {
@@ -189,7 +209,7 @@ parse() {
     echo "($path, $data)," || exit 1
   done < "$1.list") || return 1
   echo "parse_pieces [ $sources ]" | step "$1" Parsed
-  "$ANTT" check --step-limit 400000000000 "src/$1.antt" > "$1.log" 2>&1 || { cat "$1.log" >&2; exit 255; }
+  "$ANTT" check --step-limit 400000000000 ${room:+--process-memory "$room"} "src/$1.antt" > "$1.log" 2>&1 || { cat "$1.log" >&2; exit 255; }
 }
 export -f with_strings step bytes texts parse
 echo "syntax: $(ls Syntax*.list | wc -l) batches" >&2
@@ -203,7 +223,7 @@ effort="(record { search_depth = ${SEARCH_DEPTH:-DEFAULT_SEARCH_DEPTH};
 every='(λ _. no_item)' items="(no_items $limits $effort)" crates=()
 while read -r name root dependencies || [ "$name" ]; do
   echo "names: $name" >&2
-  syntax=$(ls Syntax???_"$name".list | sed 's/\.list$//') parts=
+  syntax=${syntax_for[$name]} parts=
   crate="$items (record { name = text \"$name\"; dependencies = $(texts $dependencies); files = [] })
     (files_of ($(list $syntax)))"
 

@@ -1005,3 +1005,19 @@ F139-L · lead owns rattle/reference/stage0/split-names.sh and integration. Chec
 ## F140 · Preserve worker limits with unrelated cgroup mounts
 
 F140-L · lead owns app/bootstrap_resources.py, integration and the audit. Reproduce a missing reference ceiling when one cgroup v2 mount covers the running process and another exposes an unrelated subtree. Match roots by complete path components. Preserve conservative handling of zero or multiple covering views, malformed mounts, hidden parents and unknown host information. F140-H · host owns a proposed test file in work/native/resources140.py based on tests/test_bootstrap_resources.py. F140-M · metrics examines mount ambiguity and path handling read only. F140-B · bench checks the automatic worker path and options read only. No new public setting or change to explicit jobs.
+
+## F141 · Test rounds on the resolver's 118 import dependencies
+
+F141-L · lead owns the isolated paired import and finish trial for resolve. Use the F118 inputs with the F132 definitions and driver including F139 publication and the standard input correction. Compare both reloads with F14 at 3072 MiB, validate argument order, check every generated module and keep refused attempts in the measured totals. Use separate matched cache copies and a single checker process at a time. F141-M · metrics reviews comparison scope and F118 differences read only. F141-N · native checks driver and import ordering assumptions read only. Do not contend with the Bazel pilots or the resolver theorem step.
+
+## F142 · Keep the 901st syntax batch in the crate
+
+F142-L · lead owns the reference stage0.sh fix, ordering, integration, audit and CI. Reproduce a crate with Syntax100 through Syntax1000 and check the exact arguments to the next phase. Keep all existing three-digit batch inputs and order. F142-B · bench owns an isolated regression candidate in work/native/syntax142.sh. Exercise the real driver with inexpensive stand-ins and check module registration, numeric order and crate isolation. F142-N · native reviews downstream count and batch assumptions in the reference driver read only. Avoid running large builds.
+
+## F143 · Inspect limits during parallel syntax checks
+
+F143-L · lead owns integration and analysis of the per-job allowance inherited by the syntax check after nf. F143-H · host reproduces the direct reference driver's effective arguments with a small stand-in in work/native/check143.sh and checks explicit and implicit limits. F143-M · metrics reviews the existing worker limits and tests read only. Distinguish the outer bootstrap cap, direct reference runs and serial retries. Do not change defaults without evidence.
+
+## F144 · Check optional operands in the main parser
+
+F144-L · lead owns integration, an isolated comparison of the parser sources and any private proof replay. Assess anthropics/rattle issues 245 and 246, PR 311 and openrattleorg/rattle PR 1664. Keep the grammar, production compiler and proofs unchanged in the public tree during evaluation. F144-D · diagnostics owns a small paired native regression candidate in work/native/optional144.sh covering diagnostics and positive controls. F144-N · native reviews parser semantics and operator ambiguities read only. F144-M · metrics examines proof boundaries and needed rechecks read only. Check both dialects and separate parser acceptance from later refusal.

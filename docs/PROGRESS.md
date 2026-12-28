@@ -379,3 +379,7 @@ The resolver now finds constant references in additional expression children, in
 ## F82 · 2026-12-28 UTC
 
 The recovered source build at f2fa3e0ec finished. Stages 4 and 5 matched across 837 files and the compiler passed 286 upstream refusal cases. The largest sampled worker high-water mark was 8,136,692 KiB in Stage 2 rustc. The build had one Stage 1 restart and large wall-clock gaps. See [F82](../audits/F82.md).
+
+## F142 and F143 · 2026-12-28 UTC
+
+[F142 and F143](../audits/F142.md) corrected a missing syntax import at batch 1000 and applied the parallel normalization budget to each syntax check. A real core replay reproduced 60 manifests and byte-matched one raw syntax result and both generated modules. Both new driver tests passed on Linux and WSL. The two tests now run in CI.

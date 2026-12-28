@@ -35,3 +35,9 @@ A function with over 500 variables isn't checked after elaboration, so a bug of 
 Lowering's time and memory grow with the square of a function's length, and elaboration's with the product of a guarded pattern's alternatives. In a generic function, a constant array is built again each time that it is indexed.
 
 It is only for programs that the compiler accepts and that don't panic. It checks no borrows, contracts, impl headers, exhaustiveness, `Send` or `Sync`, and an operator that overflows has no defined result, even in the Rust dialect. `bootstrap/README.md` lists what the backend leaves out.
+
+## Community driver changes
+
+The first syntax batch is numbered 100. This driver passes every batch to name resolution in source order, including 1000 and above. If a previous version created `Syntax1000_*.list`, start with a fresh `WORK`. Old naming results can omit part of the crate even when parsing succeeded. Keep the new driver's `.syntax-wide` directory with the rest of the work files.
+
+Parallel syntax workers use the same process allowance for normalization and the subsequent module check. Each retry halves the worker count (rounding down) and doubles the allowance while workers still run in parallel. A completed normalization can be reused, but the worker checks the module again. The serial attempt, including a run with `JOBS=1`, has no per-round limit from `JOB_MEMORY`. The outer bootstrap driver can still enforce its own [AnTT cap](../../../docs/REGRESSION_TESTS.md).
