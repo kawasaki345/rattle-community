@@ -422,3 +422,7 @@ From 33630e0a0 see [F82](../audits/F82.md) for the earlier build, including the 
 ## F142 and F143 handoff · 2026-12-28 UTC
 
 From `4f5f65f3b`, the reference Stage 0 script, its README, two Bash tests and the community workflow changed. Run `bash tests/bootstrap_syntax_batches.sh`, `bash tests/bootstrap_syntax_limits.sh` and `python3 -B tests/bootstrap_jobs.py`. Both fixtures and 22 job tests passed on WSL. See [F142](../audits/F142.md) for migration and the real one-job check. No Proof Lab protocol change. Use fresh work for older four-digit batches. Keep the F132 replay on its recorded sources and reapply these fixes during integration. F135 still needs proof replay. F144 is a separate parser investigation.
+
+## F148 and F150 handoff · 2026-12-28 UTC
+
+Run `bash tests/native_syntax.sh` from a Linux checkout with a trusted local compiler and working symlinks. Use `bash tests/native_syntax.sh short` for the smaller selection. This harness uses an unproved link. WSL discovery passed 154 host and 49 integration tests. Windows discovery ran the same totals with 24 and 1 skipped respectively. Both workflows parsed. The bootstrap, syntax proofs and isolated Proof Lab work remain separate. Continue with `python3 -B -m unittest discover -s tests -p 'test_bootstrap*.py'` for the memory observer.

@@ -1021,3 +1021,31 @@ F143-L · lead owns integration and analysis of the per-job allowance inherited 
 ## F144 · Check optional operands in the main parser
 
 F144-L · lead owns integration, an isolated comparison of the parser sources and any private proof replay. Assess anthropics/rattle issues 245 and 246, PR 311 and openrattleorg/rattle PR 1664. Keep the grammar, production compiler and proofs unchanged in the public tree during evaluation. F144-D · diagnostics owns a small paired native regression candidate in work/native/optional144.sh covering diagnostics and positive controls. F144-N · native reviews parser semantics and operator ambiguities read only. F144-M · metrics examines proof boundaries and needed rechecks read only. Check both dialects and separate parser acceptance from later refusal.
+
+## F145 · Stop inferring unsupported syntax across token boundaries
+
+F145-L · lead owns the isolated trial, implementation and integration for the main parser's error selection in error.rt and parser.rt. Check the adjacent-dot diagnostic from anthropics/rattle PR 311 independently of its grammar change. Reproduce a second problem with identifiers ending in r before a hash. Keep genuine ellipsis and raw-name refusals, the original token locations and every parsing decision. F145-D · diagnostics owns work/native/boundary145.sh for both source modes with exact location controls. F145-N · native reviews scanner boundaries and false positive cases read only. Leave optional operands and the grammar out of this trial.
+
+## F146 · Check the parser library independently of the compiler image
+
+F146-L · lead owns a private direct run of the syntax crate's own test harness with one build worker. Compare the F135 baseline, the F144 community patch trial and the F145 diagnostic-only variant. Check the test inventory before running selected cases, report any filtering and isolate large list and depth tests from memory-intensive proof actions. Preserve all assertions. Keep unproved harness execution separate from parser proofs and the Bazel test verdict. F146-H · host reviews test selection, exit and memory boundaries read only.
+
+## F147 · Isolate missing operands after control flow
+
+F147-L · lead owns a private parser experiment derived from F144. Keep the original rule for ranges and test the optional operand after break and return separately. Rebuild and exercise the parser library directly, preserve the community trial and its failing precedence test unchanged as a comparison, and use syntax tree assertions that distinguish prefix operands from operators. F147-N · native reviews the minimum grammar and implementation changes read only. F147-D · diagnostics proposes discriminating cases for prefixes, labels and suffixes read only. No grammar publication or change to compiler defaults during this experiment.
+
+## F148 · Reproduce the parser unit tests from a local compiler
+
+F148-L · lead owns tests/native_syntax.sh and its documentation. Use a temporary output tree, the real syntax dependency graph, test-enabled crate, generated test list and plain harness. Run tests separately with the upstream exit protocol, preserve all assertions and state the selection explicitly. Keep large list and depth jobs away from high-memory proofs. F148-B · bench reviews failure handling and initialization read only. F148-H · host checks the test and build invocation against Bazel read only. No new default build settings, CI downloads or claim of Bazel proof coverage.
+
+## F149 · Locate the memory cost of naming a small dependent crate
+
+F149-L · lead owns isolated checks of the os step after core, with the same inputs, dependencies and process cap as the lower-budget trials. Separate the cost of loading an earlier module from producing a new result. Test cache dependence, preserved raw and reconstructed records, compare with F14 and keep mandatory checks and retries intact. F149-N · native examines the AnTT paths and projection costs read only. F149-M · metrics reviews cache controls, measurements and possible confounders read only. The independent F133 and F137 runs keep their parameters.
+
+## F150 · Check the native syntax runner in host CI
+
+F150-H · host owns a small Linux-only regression candidate in work/native/test_native_syntax150.py for tests/test_native_syntax.py. Use temporary fixtures and a stand-in compiler to exercise the F148 script and real plain-test protocol. Cover the default and short selections, malformed test inventories, non-passing exit statuses, compiler failure and cleanup with a relative temporary path. Do not compile Rattle in this test. F150-L · lead integrates and checks the result on both hosts. Distinguish protocol tests from native execution.
+
+## F151 · Measure swapped memory alongside resident memory
+
+F151-L · lead owns app/bootstrap_proc.py, app/bootstrap_watch.py, CLI integration and a live Linux measurement. Add opt-in --swap reporting. Keep the existing reports unchanged without it, handle missing counters conservatively and use a single process snapshot for RSS and swap. F151-B · bench owns work/native/test_swap151.py, a candidate host regression file. F151-M · metrics reviews interpretation, schema compatibility and real-sample boundaries read only. Report peak swap sums and simultaneous RSS plus swap separately. Keep the command read only and exclude personal data and command lines.

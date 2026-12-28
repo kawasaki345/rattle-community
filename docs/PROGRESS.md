@@ -383,3 +383,7 @@ The recovered source build at f2fa3e0ec finished. Stages 4 and 5 matched across 
 ## F142 and F143 · 2026-12-28 UTC
 
 [F142 and F143](../audits/F142.md) corrected a missing syntax import at batch 1000 and applied the parallel normalization budget to each syntax check. A real core replay reproduced 60 manifests and byte-matched one raw syntax result and both generated modules. Both new driver tests passed on Linux and WSL. The two tests now run in CI.
+
+## F148 and F150 · 2026-12-28 UTC
+
+Added the native parser test runner and four host protocol regressions. On Linux and WSL the short selection passed 36 of 48 with 12 explicit exclusions. On WSL the full suite passed 47 of 48 at a 2 GiB per-process address space limit and 48 of 48 at 4 GiB. See [F148](../audits/F148.md) for the large input measurement and reproduction commands.
