@@ -442,3 +442,7 @@ Use the pinned F80 inputs and [Bazel commands](../audits/F89.md#reproduction). R
 ## F132 handoff · 2026-12-28 UTC
 
 Use `bash tests/bootstrap_rounds.sh` and, with AnTT available on Linux, `bash tests/reference_receivers.sh`. For a new run start with a fresh work directory and `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds`. Verify the ordered import lists, split markers, final checks and MIR outputs as in [F132](../audits/F132.md). The 2,944 MiB integrated trial and the earlier reference suite have separate workspaces. Neither is a result of the seven-crate comparison. No Proof Lab interface or checker setting changed.
+
+## F135 handoff · 2026-12-28 UTC
+
+Use a compiler with its matching interface pairs and seven library objects. Run `bash tests/native_statement_ranges.sh` and `bash tests/native_concat.sh`. See [F135](../audits/F135.md) for the independent compiler checks, diagnostic controls and remaining limitations. Retain the original raw_names.rs report when testing the separate lexer change. The seven proof actions leave the compiler verdict open. The Proof Lab exchange is unchanged.

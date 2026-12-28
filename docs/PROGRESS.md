@@ -403,3 +403,7 @@ The one-worker Linux Bazel whole_file verdict test passed and the names.proved b
 ## F132 · 2026-12-28 UTC
 
 [F132 and F154](../audits/F132.md) add opt-in import rounds and a checked replay fixture. At 3,072 MiB per AnTT process a seven-crate trial completed naming with one split and three std rounds. Its restart, 938 planned ranges and two sampled MIR outputs matched. The additional dump of the joined core import needed a larger cap. This experiment stops before a complete MIR build.
+
+## F135 · 2026-12-28 UTC
+
+[F134 and F135](../audits/F135.md) preserve leading zeroes on decimal f32 and f64 tokens in concat and require an upper bound for a leading inclusive range in a let statement fragment. Both input modes passed 40 concat and 48 statement cases combined. Rebuilt expansion and resolve actions succeeded. The last two builds matched across 839 files.

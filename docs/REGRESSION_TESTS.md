@@ -631,3 +631,14 @@ Run `bash tests/native_attributes.sh` from the repository root with a matching m
 From the repository root run `bash tests/native_cycles.sh` with the matching compiler and interfaces. The same RATTLE_ROOT, RATTLE and RATTLE_STAGE overrides apply. For a comparison using the [F123 compiler](../audits/F123.md) and its interfaces, use `bash tests/native_cycles.sh old`.
 
 The [F131 checks](../audits/F131.md) compare complete diagnostics in both .rt and .rs, including the highlighted item. Some expressions such as a return or await in a constant would fail a later check as well. The test checks which error is reported first. Successful controls require a nonempty object. The walk still excludes closures and blocks containing items, and does not traverse types or generic arguments.
+
+### Inclusive ranges in let statements and decimal suffixes in concat!
+
+Use a matching Linux compiler and stage directory. The [F135 comparison](../audits/F135.md) uses the same RATTLE_ROOT, RATTLE and RATTLE_STAGE overrides as the other native scripts.
+
+```bash
+bash tests/native_statement_ranges.sh
+bash tests/native_concat.sh
+```
+
+The first script exercises 48 object cases. It distinguishes the statement and fallback arms using their return types. The second needs the core, os, access, heap, global, alloc and std object files in the stage directory in addition to both interfaces and codegen interfaces for core and std. It links 16 trusted examples with `--unproved`, runs them with a timeout and compares the output bytes. It also checks 24 exact refusals. Both scripts cover .rt and .rs. They exercise the main compiler.
