@@ -483,3 +483,7 @@ The [continued bootstrap](../audits/F194.md) from bb45ac3cf passed the 286 nativ
 ## F202 · 2026-12-29 UTC
 
 Fixed silent omissions in the [stub and path projections](../audits/F202.md). The prior driver published a simulated program in 25 negative cases. All are now refused. Five retained request and output pairs still match byte for byte. The full bootstrap in F194 predates this change.
+
+## F133 and F204 · 2026-12-29 UTC
+
+Added [streaming comparison of two-way Named projections](../audits/F204.md). The F133 restart passed all 143 checker calls but an additional whole import print exceeded the process setting. With the existing F14 results, all eleven byte comparisons passed under a 64 MiB Python address limit. Production checks and budgets are unchanged.

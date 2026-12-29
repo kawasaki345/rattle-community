@@ -197,6 +197,27 @@ checker failure stderr may include local paths. The byte count and
 digest refer to the reloaded value, which can differ in spelling from
 the original raw evaluation. See [the native replay](../audits/F112.md).
 
+### Comparing a saved two-way name table
+
+For a [bounded comparison](../audits/F204.md), use the raw normal forms of
+one name table and its two projections from trusted, stationary builds.
+
+```bash
+python3 -B -m app.bootstrap_join "$BASE/Crate_core" \
+  "$WORK/LeftCrate_core" "$WORK/RightCrate_core"
+```
+
+Use the same inputs for all three files. The reader expects regular files
+with the single-line AnTT spelling of Named, an empty failure list, a header
+ending in `own = λ x. ` within 128 bytes, one indexes field and a final LF.
+It accepts the two-way split only. The five-part header and quarters need
+a different comparison. Avoid rendered modules and partial checker output.
+
+Exit 0 returns schema 1 with status `equal`, the byte count and SHA-256 of
+the matching result. A mismatch, unsupported format or read failure returns
+2 with status `invalid`. Keep the original checker verdicts. This command
+cannot reconstruct missing evaluations or validate a cache.
+
 ### Grouping consecutive MIR translations
 
 The experimental `RATTLE_BOOTSTRAP_MIR_GROUP` accepts 1 (default), 2 or 4.
