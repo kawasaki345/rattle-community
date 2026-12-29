@@ -20,24 +20,7 @@ image=build/cargo/$musl/release/image
 # The stage 1 driver launches independent processes, including through xargs.
 # Give each its own single AnTT worker instead of multiplying the two pools.
 bootstrap_antt() {
-  local args=("$@") i mib limit=${RATTLE_BOOTSTRAP_ANTT_MIB:-}
-  if [[ -n $limit ]]; then
-    # modules.sh supplies a process size for parallel nf jobs. Keep a
-    # smaller size, but cap the larger retries and cover serial calls too.
-    for ((i = 0; i < ${#args[@]}; i++)); do
-      [[ ${args[i]} = --process-memory ]] || continue
-      if [[ ! ${args[i+1]-} =~ ^([1-9][0-9]{0,9})(MiB|GiB)$ ]]; then
-        echo "error: invalid AnTT process size in bootstrap job" >&2
-        return 2
-      fi
-      mib=${BASH_REMATCH[1]}
-      if [[ ${BASH_REMATCH[2]} = GiB ]]; then mib=$((mib * 1024)); fi
-      if ((mib > limit)); then args[i+1]=${limit}MiB; fi
-      break
-    done
-    if ((i == ${#args[@]})); then args+=(--process-memory "${limit}MiB"); fi
-  fi
-  command antt "${args[@]}" -j 1
+  run_antt_worker "${RATTLE_BOOTSTRAP_ANTT_MIB:-}" '' "$@"
 }
 
 # Other tools source these functions without opting into bootstrap settings.
@@ -46,12 +29,12 @@ antt_driver=
 cargo_jobs=()
 prepare_jobs() {
   [[ -v RATTLE_BOOTSTRAP_JOBS || -v RATTLE_BOOTSTRAP_ANTT_MIB ]] || return 0
-  if [[ -v RATTLE_BOOTSTRAP_ANTT_MIB && ! $RATTLE_BOOTSTRAP_ANTT_MIB =~ ^[1-9][0-9]{0,5}$ ]]; then
-    echo "error: RATTLE_BOOTSTRAP_ANTT_MIB must be an integer from 1 to 999999 without leading zeros" >&2
-    return 2
+  source bootstrap/antt-worker.sh
+  if [[ -v RATTLE_BOOTSTRAP_ANTT_MIB ]]; then
+    check_antt_mib RATTLE_BOOTSTRAP_ANTT_MIB "$RATTLE_BOOTSTRAP_ANTT_MIB" || return 2
   fi
   antt_driver=bootstrap_antt
-  export -f bootstrap_antt
+  export -f bootstrap_antt run_antt_worker
   [[ -v RATTLE_BOOTSTRAP_JOBS ]] || return 0
   local var cap
   for var in RATTLE_BOOTSTRAP_JOBS JOBS CARGO_BUILD_JOBS; do

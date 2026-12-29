@@ -31,7 +31,7 @@ class BootstrapJobs(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "rattle"
-        for file in ("bootstrap.sh", "bootstrap/steps.sh", "bazel/rust.bzl",
+        for file in ("bootstrap.sh", "bootstrap/steps.sh", "bootstrap/antt-worker.sh", "bazel/rust.bzl",
                      "bootstrap/assembly-limits.sh", "bootstrap/assemble.sh", "bootstrap/modules.sh",
                      "bootstrap/recheck/recheck.sh", "compiler/antt-facade/src/lib.rs",
                      "bootstrap/image/allocator.rs",

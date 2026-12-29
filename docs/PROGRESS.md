@@ -467,3 +467,7 @@ The [union field correction](../audits/F189.md) passed 26 focused cases, 78 toke
 ## F195 and F196 · 2026-12-29 UTC
 
 [Survey discovery](../audits/F195.md) now reads the most recent round and checks all expected files at merge. Two replays cut discovery input by 96.12% and 93.76%. An independent native reassembly matched the recovered reference binary and all 109 program outcomes. The control stopped on the first separate verdict. [Single pieces](../audits/F196.md) now reject octal-looking words, missing LF and terminal NUL. Replaying 419 and 27 saved pieces reproduced both executables. WSL passed seven piece, 16 survey and 22 job tests and the bootstrap step checks.
+
+## F198 · 2026-12-29 UTC
+
+[Reference worker limits](../audits/F198.md) now cover serial and parallel calls, including verdicts, when requested. The harness and scheduling tests passed, as did the graph, recheck, native syntax fixtures, call table and bootstrap step checks. WSL also passed 170 host and 49 integration tests. Direct and wrapped AnTT agreed on the receiver probe and an unknown name. A 1 MiB negative control returned 3 with no value.

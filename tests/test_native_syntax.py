@@ -56,7 +56,7 @@ class NativeSyntax(unittest.TestCase):
         self.root = Path(tmp.name)
         self.scratch = self.root / "relative temp"
         self.scratch.mkdir()
-        for file in ("bootstrap/steps.sh", "bazel/rust.bzl", "bazel/run_tests.sh"):
+        for file in ("bootstrap/steps.sh", "bootstrap/antt-worker.sh", "bazel/rust.bzl", "bazel/run_tests.sh"):
             dest = self.root / file
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(SCRIPT.parents[1] / "rattle" / file, dest)

@@ -28,3 +28,17 @@ RATTLE_REFERENCE_WORK="$HOME/rattle-run-1" reference/tests/run.sh
 The parent must exist. The driver creates the directory with mode 700 and refuses an empty path or an existing entry. A relative path starts at the caller's working directory. The driver never resumes from the directory. Choose a new one for each invocation.
 
 The directory retains what the run produced before it stopped. Look for cases/, crates, the Stage 0 project in work/, the unproved program and the comparison results in failures. When the verdict checker exits nonzero, its Case files ending in .out and .err are retained. When it exits zero, the driver removes those files and records any difference from the expected answer in failures. The driver still reports failures and returns a nonzero status. Keep generated source, binaries and diagnostics local. A complete run may consume several GiB.
+
+## Limiting checker memory
+
+Rattle Community added `RATTLE_REFERENCE_ANTT_MIB` for this suite. Set it to a positive decimal number of MiB from 1 to 999999 without leading zeros. For example, with AnTT on PATH and a suitable runner in `RUN_UNDER`, run the following from `rattle/` in a fresh workspace.
+
+```sh
+JOBS=1 RATTLE_REFERENCE_ANTT_MIB=2304 \
+RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-rounds RATTLE_BOOTSTRAP_SPLIT_MIR=1 \
+reference/tests/run.sh
+```
+
+This sets one worker per AnTT process and supplies an explicit process limit, including for the serial attempts and verdicts. A smaller explicit worker limit is preserved. An explicit limit replaces AnTT's automatic allowance. Choose it to fit your host. The checker polls memory usage and can exceed the number briefly. A refusal stops that attempt. The process count is a separate setting. Use `JOBS=1` to avoid simultaneous checker processes.
+
+Leave the option unset to retain the existing invocation. Use an absolute path if selecting an executable with `ANTT`. This setting does not control an independent invocation of Stage 0 or the compiler bootstrap. The [worker tests](../../../audits/F198.md) exercise both paths. The example does not guarantee a complete suite at this size.

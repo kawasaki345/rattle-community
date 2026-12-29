@@ -1,7 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to distinguish runner failures, propagate read errors and retain test evidence.
+# Modified by Rattle Community to distinguish runner failures, propagate read errors, retain evidence and bound AnTT workers.
 
 # Checks each case against its "//=" lines. README.md says how to run this.
 
@@ -15,6 +15,17 @@ fi
 here=$(dirname "$(realpath "$0")")
 # Keep temporary files and the cleanup path valid after changing directories.
 if [[ -n ${TMPDIR:-} && $TMPDIR != /* ]]; then export TMPDIR=$PWD/$TMPDIR; fi
+if [[ -v RATTLE_REFERENCE_ANTT_MIB ]]; then
+  worker=$(realpath -e "$here/../../bootstrap/antt-worker.sh")
+  source "$worker"
+  check_antt_mib RATTLE_REFERENCE_ANTT_MIB "$RATTLE_REFERENCE_ANTT_MIB"
+  if [[ ! -x $worker || $worker -ef $ANTT ]]; then
+    echo "error: expected an executable worker distinct from ANTT" >&2
+    exit 2
+  fi
+  export RATTLE_REFERENCE_CHECKER=$ANTT
+  export ANTT=$worker
+fi
 if [[ -v RATTLE_REFERENCE_WORK ]]; then
   scratch=$RATTLE_REFERENCE_WORK
   if [[ -z $scratch ]]; then

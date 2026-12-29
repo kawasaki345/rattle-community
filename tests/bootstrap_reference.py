@@ -1,5 +1,6 @@
 """Exercise the Linux reference harness with a substitute builder and checker."""
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -14,6 +15,11 @@ set -eu
 [[ $* == "--unproved crates program" ]]
 if [[ $MODE == blocked || $MODE == blank ]]; then echo stage >> "$TRACE"; fi
 mkdir -p "$WORK/src"
+if [[ $MODE == limits || $MODE == check_failure ]]; then
+  "$ANTT" check --step-limit 400000000000 "src/My Proof.antt"
+  bash -eu -c '"$ANTT" nf --whole --process-memory 1GiB src/Small.antt value'
+  bash -eu -c 'env "$ANTT" nf --whole --process-memory 4GiB src/Large.antt value'
+fi
 case $MODE in
   stage) echo 'partial build' > "$WORK/progress"; exit 19 ;;
   missing) ;;
@@ -47,17 +53,26 @@ if [[ $MODE != noexec ]]; then chmod +x program; fi
 """
 
 CHECKER = r"""#!/usr/bin/env python3
+import json
 import os
 from pathlib import Path
 import sys
 
-assert sys.argv[1] == "nf" and sys.argv[-1] == "value"
+mode = os.environ["MODE"]
+args = sys.argv[1:]
+if args[0] == "check" or args[1] == "--whole":
+    with open(os.environ["TRACE"], "a") as log:
+        print(json.dumps(args), file=log)
+    sys.exit(17 if mode == "check_failure" else 0)
+cap = os.environ.get("EXPECT_MIB")
+suffix = ["--process-memory", cap + "MiB", "-j", "1"] if cap else []
+assert args[:5] == ["nf", "--step-limit", "10000000000", "--memory-limit", "256GiB"]
+assert args[6:] == ["value", *suffix]
 # Identify the case from the source bytes emitted by the harness.
-data = Path(sys.argv[-2]).read_text().split("value = verdict [ ")[1]
+data = Path(args[5]).read_text().split("value = verdict [ ")[1]
 source = bytes(int(n) for n in data.split("]")[0].split(",") if n.strip())
 case = source.splitlines()[0].decode().removeprefix("// ")
 answers = {"serial": "valid", "worker": "invalid: wrong type", "other": "valid"}
-mode = os.environ["MODE"]
 answer = "valid" if mode == "wrong_verdict" and case == "worker" else answers[case]
 print(f'"{answer}"', flush=True)
 with open(os.environ["TRACE"], "a") as log:
@@ -85,7 +100,7 @@ fi
 
 
 class BootstrapReference(unittest.TestCase):
-    def run_harness(self, mode, *, work=None, relative=False, expected=7):
+    def run_harness(self, mode, *, work=None, relative=False, expected=7, mib=None):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             tests = root / "reference/tests"
@@ -95,7 +110,7 @@ class BootstrapReference(unittest.TestCase):
             output = "" if mode in ("launch", "absent", "noexec") else "//= program output\n"
             for path, content in (
                 (root / "reference/stage0/stage0.sh", STAGE),
-                (root / "antt", CHECKER),
+                (root / "chosen checker", CHECKER),
                 (root / "od", OD),
                 (tests / "programs/example/return.rt", output + f"//= returns {expected}\n"),
                 (tests / "verdicts/example/a.rt", "// serial\n//= valid\n"),
@@ -112,7 +127,13 @@ class BootstrapReference(unittest.TestCase):
             scratch.mkdir()
             env = {"PATH": f"{root}:{os.environ['PATH']}", "TMPDIR": scratch.name if relative else str(scratch),
                    "RUN_UNDER": "env", "JOBS": "2",
-                   "ANTT": str(root / "antt"), "TRACE": str(trace), "MODE": mode, "REAL_OD": shutil.which("od")}
+                   "ANTT": str(root / "chosen checker"), "TRACE": str(trace), "MODE": mode, "REAL_OD": shutil.which("od")}
+            if mib is not None:
+                (root / "bootstrap").mkdir()
+                worker = root / "bootstrap/antt-worker.sh"
+                shutil.copyfile(HARNESS.parents[2] / "bootstrap/antt-worker.sh", worker)
+                worker.chmod(0o755)
+                env.update(RATTLE_REFERENCE_ANTT_MIB=mib, EXPECT_MIB=mib)
             if mode == "launch":
                 env["RUN_UNDER"] = str(root / "absent-runner")
             elif mode == "blank":
@@ -137,6 +158,43 @@ class BootstrapReference(unittest.TestCase):
                 self.assertIn("program timed out", result.stderr)
             self.assertEqual(list(scratch.iterdir()), [])
             return result, trace.read_text().splitlines()
+
+    def test_checker_limits_in_stage_and_verdict_workers(self):
+        for cap, small, large in ((None, "1GiB", "4GiB"), ("2304", "1GiB", "2304MiB"),
+                                  ("1", "1MiB", "1MiB"), ("999999", "1GiB", "4GiB")):
+            with self.subTest(cap=cap):
+                result, calls = self.run_harness("limits", mib=cap)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                jobs = ["-j", "1"] if cap else []
+                limit = ["--process-memory", cap + "MiB"] if cap else []
+                self.assertEqual([json.loads(line) for line in calls[:3]], [
+                    ["check", "--step-limit", "400000000000", "src/My Proof.antt", *limit, *jobs],
+                    ["nf", "--whole", "--process-memory", small, "src/Small.antt", "value", *jobs],
+                    ["nf", "--whole", "--process-memory", large, "src/Large.antt", "value", *jobs],
+                ])
+                self.assertEqual(calls[3], "serial")
+                self.assertCountEqual(calls[4:], ["worker", "other"])
+
+    def test_checker_limit_preserves_failures(self):
+        result, calls = self.run_harness("check_failure", mib="2304")
+        self.assertEqual(result.returncode, 17)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(json.loads(calls[0])[-4:], ["--process-memory", "2304MiB", "-j", "1"])
+        for mode in ("serial", "worker"):
+            with self.subTest(mode=mode):
+                result, calls = self.run_harness(mode, mib="2304")
+                self.assertIn(mode, calls)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("checker exited 17", result.stderr)
+
+    def test_invalid_checker_limit_before_scratch(self):
+        for cap in ("", "0", "01", "-1", "+1", "1 ", "1GiB", "1000000"):
+            with self.subTest(cap=cap), tempfile.TemporaryDirectory() as tmp:
+                work = Path(tmp) / "unused"
+                result, calls = self.run_harness("blocked", mib=cap, work=work)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(work.exists())
+                self.assertEqual(calls, [])
 
     def test_relative_tmpdir_cleanup(self):
         for mode, status in (("normal", 0), ("stage", 19), ("diagnostic", 3)):
