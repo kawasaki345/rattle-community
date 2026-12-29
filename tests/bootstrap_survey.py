@@ -13,6 +13,23 @@ set -eu
 printf '%s\n' "$*" >> trace
 if [[ $1 = check ]]; then exit 0; fi
 [[ $1 = nf && ${!#} = value ]]
+if [[ $TARGET = graph && ${@: -2:1} = src/StepSurvey* ]]; then
+  case "${@: -2:1}" in
+    src/StepSurveyRuntime.antt) echo '"code 1 8 8 0 runtime;needs root"' ;;
+    src/StepSurveyMain.antt)
+      printf '"code 2 8 8 0 main;needs root'
+      printf ';needs seed%d' {138..100}
+      echo '"' ;;
+    src/StepSurvey_1000_aa.antt) echo '"code 3 8 8 0 root;needs common;needs alpha"' ;;
+    src/StepSurvey_1000_ab.antt) echo '"data 4 8 8 0 static_item 12;needs beta;needs common"' ;;
+    src/StepSurvey_1001_aa.antt)
+      if [[ ${LOSE:-0} = 1 ]]; then mv Survey_1000_aa.lines saved; fi
+      echo '"code 5 8 8 0 common;needs root;needs empty;needs static_item 12"' ;;
+    src/StepSurvey_1002_aa.antt) echo '[]' ;;
+    *) exit 19 ;;
+  esac
+  exit 0
+fi
 case "${@: -2:1}" in
   src/StepSurveyRuntime.antt)
     if [[ $EMPTY = SurveyRuntime ]]; then echo '[]'; else echo '"code 1 8 8 0 runtime"'; fi ;;
@@ -70,6 +87,14 @@ esac
 FAULT = r"""#!/bin/bash
 set -eu
 case "${0##*/}" in
+  sed)
+    if [[ $1 = -n && $2 = 's/^needs //p' ]]; then
+      printf '%s\n' "${@:3}" >> faults
+      if [[ $FAIL = read && $* = *Survey_1000_ab.lines* ]]; then
+        "$REAL_TOOL" "$@"
+        exit 17
+      fi
+    fi ;;
   paste)
     if [[ $* = '-sd, _1000_aa' ]]; then
       echo paste >> faults
@@ -102,7 +127,12 @@ case "${0##*/}" in
       exit 2
     fi ;;
   cat)
-    if [[ ${1:-} = statics ]]; then
+    if [[ $TARGET = graph && ${1:-} = -- ]]; then shift; fi
+    if [[ $TARGET = graph && ${1:-} = Survey*.lines ]]; then
+      printf '%s\n' "$@" >> faults
+      exec "$REAL_TOOL" "$@"
+    fi
+    if [[ $TARGET = statics && ${1:-} = statics ]]; then
       echo cat >> faults
       head -n 1 statics
       exit 17
@@ -237,6 +267,51 @@ class BootstrapSurvey(unittest.TestCase):
                 self.assertEqual((self.work / f"{empty}.lines").read_bytes(), b"")
                 self.assertEqual((self.work / "items").read_text(), kept + "\n")
                 self.assertFalse(any("StepSurvey_" in call for call in self.calls))
+
+    def test_discovery_reads_each_round_once_and_keeps_all_items(self):
+        # Two workers share a dependency. The next round points back to both roots.
+        first = ["root", *(f"seed{i}" for i in range(100, 139))]
+        batches = {"1000_aa": first, "1000_ab": ["static_item 12"],
+                   "1001_aa": ["alpha", "beta", "common"], "1002_aa": ["empty"]}
+        files = ["SurveyRuntime.lines", "SurveyMain.lines", "SurveyStatics.lines",
+                 *(f"Survey_{batch}.lines" for batch in batches)]
+        for tool in ("sed", "cat"):
+            with self.subTest(tool=tool):
+                result = self.assemble(target="graph", statics="12\n", jobs=2, tool=tool, fail="none")
+                self.assert_program(result)
+                self.assertCountEqual(self.attempts, files)
+                self.assertEqual([s for s in result.stderr.splitlines() if s.startswith("survey:")],
+                                 ["survey: 41 items", "survey: 3 items", "survey: 1 items"])
+                for batch, requests in batches.items():
+                    module = self.work / f"src/StepSurvey_{batch}.antt"
+                    self.assertEqual(module.read_text().splitlines()[-1],
+                                     "value = survey Whole [ " + ",".join(requests) + " ]")
+                self.assertEqual((self.work / "Survey_1002_aa.lines").read_bytes(), b"")
+                self.assertEqual((self.work / "seen").read_text().splitlines(),
+                                 sorted(request for group in batches.values() for request in group))
+                self.assertEqual((self.work / "items").read_text().splitlines(), [
+                    "code 1 8 8 0 runtime", "code 2 8 8 0 main", "code 3 8 8 0 root",
+                    "data 4 8 8 0 static_item 12", "code 5 8 8 0 common",
+                ])
+
+    def test_failed_discovery_read_after_complete_rows(self):
+        result = self.assemble(target="graph", statics="12\n", jobs=2, tool="sed", fail="read")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Survey_1000_ab.lines", self.attempts)
+        self.assertFalse(os.path.lexists(self.output))
+        self.assertFalse((self.work / "items").exists())
+        self.assertCountEqual([call.split()[-2] for call in self.calls], [
+            "src/StepSurveyRuntime.antt", "src/StepSurveyMain.antt",
+            "src/StepSurvey_1000_aa.antt", "src/StepSurvey_1000_ab.antt",
+        ])
+
+    def test_final_merge_requires_already_scanned_files(self):
+        result = self.assemble(target="graph", statics="12\n", jobs=2, tool="cat", LOSE="1")
+        self.assertTrue((self.work / "saved").is_file())
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Survey_1000_aa.lines", self.attempts)
+        self.assertFalse(os.path.lexists(self.output))
+        self.assertTrue(all("src/StepSurvey" in call for call in self.calls))
 
     def survey_batches(self, sizes, **settings):
         requests = [f"req{i}" for i in range(100, 100 + sum(sizes))]

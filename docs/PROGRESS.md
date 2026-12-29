@@ -463,3 +463,7 @@ The [full-size translation](../audits/F186.md) completed 2,679 intervals at 3,07
 ## F189 and F192 · 2026-12-28 UTC
 
 The [union field correction](../audits/F189.md) passed 26 focused cases, 78 token checks, 286 upstream error reports and three checked syntax actions. Three profiled binaries agreed. The [parallel retry change](../audits/F192.md) makes the driver log count actual grouped refusals across attempts. Nine grouping tests and seventeen evidence tests passed. The [F181 restart](../audits/F182.md#f181--restart-and-std-control) matched its original plan and modules. WSL passed 170 host and 49 integration tests. Windows ran those totals with 25 and one skipped.
+
+## F195 and F196 · 2026-12-29 UTC
+
+[Survey discovery](../audits/F195.md) now reads the most recent round and checks all expected files at merge. Two replays cut discovery input by 96.12% and 93.76%. An independent native reassembly matched the recovered reference binary and all 109 program outcomes. The control stopped on the first separate verdict. [Single pieces](../audits/F196.md) now reject octal-looking words, missing LF and terminal NUL. Replaying 419 and 27 saved pieces reproduced both executables. WSL passed seven piece, 16 survey and 22 job tests and the bootstrap step checks.

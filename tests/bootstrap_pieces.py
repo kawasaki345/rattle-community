@@ -70,11 +70,11 @@ class BootstrapPieces(unittest.TestCase):
             (self.answers / f"Piece{index}").write_text(piece(words) + "\n", encoding="utf-8")
 
     def assemble(self, size, count, memory=None, *, jobs=1, bad=None, fail="", invalid_count=None,
-                 registry_error=None):
+                 grep_fault=None, bad_start=4):
         env = {"PATH": os.environ["PATH"], "ANTT": str(self.antt), "COUNT": str(count),
                "JOBS": str(jobs), "FAIL": fail}
-        if registry_error:
-            env.update(PATH=f"{self.work}:{env['PATH']}", FAULT=registry_error)
+        if grep_fault:
+            env.update(PATH=f"{self.work}:{env['PATH']}", FAULT=grep_fault)
         if invalid_count is not None:
             env.update(COUNT=invalid_count, FORBID_PIECES="1", PATH=f"{self.work}:{env['PATH']}")
         if size is not None:
@@ -84,7 +84,7 @@ class BootstrapPieces(unittest.TestCase):
         if size in (2, 4):
             for start in range(0, count, size):
                 contents = group(map(piece, WORDS[start:min(start + size, count)]))
-                if bad is not None and start == 4:
+                if bad is not None and start == bad_start:
                     contents = bad
                 (self.answers / f"PieceGroup{start}").write_text(contents, encoding="utf-8")
         self.trace.write_text("")
@@ -150,7 +150,7 @@ exec /usr/bin/grep "$@"
                 original = self.output.read_bytes()
                 injected = self.work / "injected"
                 injected.write_text("")
-                result = self.assemble(None, 1, registry_error=name)
+                result = self.assemble(None, 1, grep_fault=name)
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(injected.read_text(), name + "\n")
                 self.assertFalse(self.output.exists())
@@ -180,6 +180,70 @@ exec /usr/bin/grep "$@"
                     self.assertIn("src/StepCount.antt value", calls)
                     self.assertNotIn("unexpected seq", calls)
                     self.assertNotIn("src/StepPiece", calls)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(os.path.lexists(self.output))
+
+    def one_piece(self, size, answer):
+        self.output.write_bytes(b"old executable")
+        (self.answers / "Piece0").write_bytes(answer.encode())
+        result = self.assemble(size, 1, bad=answer, bad_start=0)
+        name = "Piece0" if size is None else "PieceGroup0"
+        self.assertIn(f"src/Step{name}.antt value", self.trace.read_text())
+        return result
+
+    def test_decimal_words_in_both_decoders(self):
+        words = (0, 10, 2**63, 2**64 - 1)
+        expected = b"".join(n.to_bytes(8, "little") for n in words)
+        for size, answer in ((None, piece(words) + "\n"), (2, group([piece(words)]))):
+            with self.subTest(size=size):
+                result = self.one_piece(size, answer)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.output.read_bytes(), expected)
+
+    def test_reject_malformed_words_in_both_decoders(self):
+        valid = piece([10])
+        for size in (None, 2):
+            def render(value):
+                return value + "\n" if size is None else group([value])
+
+            line = render(valid)
+            for label, answer in (
+                ("octal", render(piece(["010"]))),
+                ("unclosed", render(valid[:-1])),
+                ("no final LF", line[:-1]),
+                ("NUL instead of LF", line[:-1] + "\0"),
+                ("second line", line + line),
+                ("unfinished tail", line + "some ("),
+                ("embedded NUL", render(valid + "\0junk")),
+                ("overflow", render(piece([2**64]))),
+            ):
+                with self.subTest(size=size, case=label):
+                    result = self.one_piece(size, answer)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(os.path.lexists(self.output))
+
+    def test_later_piece_cannot_mask_a_failed_decode(self):
+        grep = self.work / "grep"
+        grep.write_text(r"""#!/bin/bash
+if [[ ${!#} = Piece1 && ${2:-} = '[0-9]+' ]]; then
+    /usr/bin/grep "$@"
+    touch injected
+    exit 2
+fi
+exec /usr/bin/grep "$@"
+""")
+        grep.chmod(0o755)
+        injected = self.work / "injected"
+        for size in (None, 2):
+            for fault in ("overflow", "read"):
+                with self.subTest(size=size, fault=fault):
+                    injected.unlink(missing_ok=True)
+                    words = (WORDS[0], (2**64 if fault == "overflow" else 10,), WORDS[2])
+                    (self.answers / "Piece1").write_text(piece(words[1]) + "\n")
+                    self.output.write_bytes(b"old executable")
+                    result = self.assemble(size, 3, bad=group(map(piece, words[:2])), bad_start=0,
+                                           grep_fault="decode" if fault == "read" else None)
+                    self.assertEqual(injected.exists(), fault == "read")
                     self.assertNotEqual(result.returncode, 0)
                     self.assertFalse(os.path.lexists(self.output))
 

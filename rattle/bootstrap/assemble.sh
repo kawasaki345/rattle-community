@@ -37,21 +37,32 @@ rm -f _* Survey* Entries* Piece* Count src/{StepSurvey,StepPiece,Entries}*
 sed -Ei '/Survey|Piece|Entries|Compiled/d' src/Lib.antt
 survey SurveyRuntime "survey_runtime"
 survey SurveyMain "first_need Whole" Whole
-[ ! -e statics ] || sed 's/^/needs static_item /' statics > SurveyStatics.lines
+pending=(SurveyMain.lines SurveyRuntime.lines)
+if [[ -e statics ]]; then
+  sed 's/^/needs static_item /' statics > SurveyStatics.lines
+  pending+=(SurveyStatics.lines)
+fi
+survey_rows=("${pending[@]}")
 : > seen
 for ((round = 1000; ; round++)); do
-  sed -n 's/^needs //p' Survey*.lines | sort -u | comm -23 - seen > new
+  # Earlier requests are already in seen. Only the last completed round
+  # can add work. Keep the exact file list so a missing result fails the read.
+  sed -n 's/^needs //p' "${pending[@]}" | sort -u | comm -23 - seen > new
   [ -s new ] || break
   count=$(wc -l < new)
   echo "survey: $count items" >&2
   sort -o seen seen new
   lines=$(((count + JOBS - 1) / JOBS))
   split --lines=$((lines < 40 ? 40 : lines > survey_batch_size ? survey_batch_size : lines)) new "_${round}_"
-  printf '%s\n' "_${round}_"* | each survey_batch
+  batches=("_${round}_"*)
+  printf '%s\n' "${batches[@]}" | each survey_batch
+  pending=()
+  for batch in "${batches[@]}"; do pending+=("Survey$batch.lines"); done
+  survey_rows+=("${pending[@]}")
 done
 
 # Each line has an item's kind, hash, size, alignment and count of pointers, and then the item.
-cat Survey*.lines | grep -v '^needs' | sort -u | sort -s -k2,2n > items
+cat "${survey_rows[@]}" | grep -v '^needs' | sort -u | sort -s -k2,2n > items
 # Only an empty diagnostic stream succeeds. Keep both pipelines outside
 # conditionals so pipefail also stops assembly on a failed producer.
 reject_diagnostics() {
@@ -127,7 +138,9 @@ register_module Compiled
 # The executable. The backend's theorem is about these pieces, in order, if each has a value.
 piece() {
   echo "piece Whole Statics Layout $1" | evaluate "Piece$1" 'Option (List ℕ)' Whole Statics Layout
-  [ "$(grep -c '' "Piece$1")" = 1 ] && grep -qxE 'some (\[\]|\(([0-9]+ ∷ )+\[\]\))' "Piece$1" ||
+  # GNU printf reads a leading zero as octal. Accept the same decimal
+  # words as grouped results and compare the complete row, including LF.
+  grep -a -m1 -xE 'some (\[\]|\(((0|[1-9][0-9]*) ∷ )+\[\]\))' "Piece$1" | cmp -s - "Piece$1" ||
     { echo "error: piece $1 has no value" >&2; return 1; }
 }
 export -f piece

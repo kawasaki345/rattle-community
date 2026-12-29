@@ -270,6 +270,12 @@ may save process starts but raise the peak memory of a single worker.
 Retries reduce parallelism without subdividing the failed batch. If it
 still exceeds the limits, retry with fewer requests in a fresh work directory.
 
+Each round reads just the last completed batch results to find new
+dependencies. Earlier requests are already recorded in `seen`. The final
+layout merge reads every expected result, including empty files. A missing
+result must stop assembly. Run `python3 -B tests/bootstrap_survey.py` to
+check the [multi-round discovery cases](../audits/F195.md).
+
 ### Serial groups of backend pieces
 
 For a source bootstrap in a disposable checkout, try
@@ -285,7 +291,7 @@ The option trades higher memory per invocation for fewer simultaneous loads of t
 
 Both schedules require a single positive piece count in canonical decimal form with a final newline and within the signed 64-bit shell range. A zero count would bypass the completeness check in piece zero.
 
-Run `python3 -B tests/bootstrap_pieces.py -v` at the repository root for a small Linux assembly fixture with an AnTT stand-in. This tests word order, exact group boundaries and failure handling. It cannot establish proof or bootstrap success.
+Run `python3 -B tests/bootstrap_pieces.py -v` at the repository root for a small Linux assembly fixture with an AnTT stand-in. This tests word order, exact group boundaries and failure handling. Both grouped and single pieces must use [complete decimal word lists](../audits/F196.md) with a final LF. Even a failed read or an overflowing word in a middle piece must prevent publication. It cannot establish proof or bootstrap success.
 
 Run `python3 -B tests/bootstrap_survey.py -v` to exercise the survey phase.
 A batch read that fails after returning a prefix must be retried from the

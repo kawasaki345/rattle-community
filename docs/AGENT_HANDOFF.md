@@ -502,3 +502,7 @@ Base 5d927addb. Run `bash rattle/reference/check.sh` and `bash tests/reference_r
 ## F189 and F192 handoff · 2026-12-28 UTC
 
 Base 4603d9729. Run `bash tests/native_union.sh new` with the F189 compiler and matching interfaces. WSL also passed boundary, concat, cycle, fragment, span, binding, repetition and attribute checks. The old installed compiler remains separate pending the statement proof trial. Run `python3 -B tests/bootstrap_mir_groups.py` for parallel reporting. No scheduling option changed. F120 reached survey after 2,679 translations. Verify F172 and F183 separately at 2,304 MiB and compare all five F188 recovery costs before selecting any new retry strategy. The exchange format and proof permissions remain unchanged.
+
+## F195 and F196 handoff · 2026-12-29 UTC
+
+Base 7b8070c89. Run `python3 -B tests/bootstrap_survey.py` and `python3 -B tests/bootstrap_pieces.py` on Linux. F194 resumed the earlier F120 Stage 1 after a host interruption. Count one restart and keep its original inputs. F183 reproduced the first verdict with fixed projections under 2,304 MiB. Inspect all 148 results before making a broader claim. F193 repeated compiler builds matched, but check the remaining F164 proof actions before installation. No change to the proof exchange.
