@@ -77,7 +77,7 @@ Categories depend on exact heading patterns. The placeholders `T`, `U` and
 | Category | Recognized headings |
 | --- | --- |
 | `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing, calls on non-callable values and unsatisfied trait requirements described below |
-| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers, duplicate macro variable bindings, missing matcher repetition operators, mistyped rule arrows and the exact errors expecting a colon, closing brace or end of body |
+| `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers, duplicate macro variable bindings, missing upper bounds in macro range patterns, missing matcher repetition operators, mistyped rule arrows and the exact errors expecting a colon, closing brace or end of body |
 | `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
 | `limit` | A complete message reporting a definite configurable budget overrun, including any advice |
 | `other` | Every other heading in a valid report |
@@ -114,6 +114,13 @@ The exact heading `` expected `=>` between a macro matcher and its body ``
 identifies `->` or `=` between two groups with a valid rule boundary. The
 [span tests](../tests/native_fragment_spans.sh) include earlier arrows, a
 multibyte comment and macro name locations for local and generated rules.
+
+The exact heading `an inclusive range pattern needs an upper bound` identifies
+a missing endpoint found by the macro fragment reader. It maps to `parse` at
+the reported invocation. The adapter preserves this location when a capture
+is forwarded. A generic unsupported input or an unmatched rule stays `other`.
+See [the comparison in both file modes](../audits/F213.md).
+
 An ambiguous call stays `other`. The matcher can encounter multiple choices
 before any of them has matched the full input. A generic malformed rule or a call with no matching
 arm still maps to `other`. Use [the position tests](../tests/native_fragment_spans.sh)

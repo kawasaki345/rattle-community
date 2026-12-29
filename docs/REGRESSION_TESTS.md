@@ -775,7 +775,7 @@ bash tests/native_statement_ranges.sh
 bash tests/native_concat.sh
 ```
 
-The first script exercises [312 main-compiler cases](../audits/F201.md), including incomplete inclusive patterns in discarded fragments. It distinguishes the chosen arm by its return type and checks exact refusals. A deferred body must parse before the reader can inspect its patterns. The second needs the core, os, access, heap, global, alloc and std object files in the stage directory in addition to both interfaces and codegen interfaces for core and std. It links 16 trusted examples with `--unproved`, runs them with a timeout and compares the output bytes. It also checks 24 exact refusals. Both scripts cover .rt and .rs. They exercise the main compiler.
+The first script exercises [324 main-compiler cases](../audits/F213.md), including [incomplete inclusive patterns](../audits/F201.md) in discarded fragments. It distinguishes the chosen arm by its return type and checks exact refusals, including the missing upper bound message. A deferred body must parse before the reader can inspect its patterns. The second needs the core, os, access, heap, global, alloc and std object files in the stage directory in addition to both interfaces and codegen interfaces for core and std. It links 16 trusted examples with `--unproved`, runs them with a timeout and compares the output bytes. It also checks 24 exact refusals. Both scripts cover .rt and .rs. They exercise the main compiler.
 
 ### Token boundaries in syntax diagnostics
 

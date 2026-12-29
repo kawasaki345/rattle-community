@@ -566,3 +566,7 @@ From d104735ec, use `python3 -B -W error -m unittest discover -s tests -p test_b
 ## F206 handoff · 2026-12-29 UTC
 
 Use [the fresh reference result](../audits/F206.md) at 55ab7c6af as the fixed-rounds control for the lower setting. Compare `python3 -B -m app.bootstrap_pieces "$base/suite/work" "$base/suite/program"` on each stationary output. This evidence covers the reference tests only. No exchange changes.
+
+## F213 handoff · 2026-12-29 UTC
+
+From 58def91a9, use matching interfaces and `bash tests/native_statement_ranges.sh` to check [the new diagnostic](../audits/F213.md). The public expansion error enum gained a variant. Rebuild proof dependents together. Invocation locations, matcher acceptance and v1 shape remain unchanged. F222 and F223 register separate assembly experiments. No exchange data sent.

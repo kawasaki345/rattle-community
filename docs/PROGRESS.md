@@ -527,3 +527,7 @@ Added [native expansion tests](../audits/F220.md) and stricter test list validat
 ## F206 · 2026-12-29 UTC
 
 [Verified the reference worker at 2,304 MiB](../audits/F206.md) without an external argument override. All 257 cases and 818 checker calls passed. All program pieces and verdicts matched F197. The highest child RSS was 2,347,304 KiB.
+
+## F213 · 2026-12-29 UTC
+
+[Diagnosed missing inclusive range bounds](../audits/F213.md) in macro patterns and classified that exact title in the v1 adapter. The candidate passed all 324 range cases, 286 frontend diagnostics and seven fresh targeted actions. Linux passed 211 + 50 host and integration tests, Windows skipped 40 + 1.

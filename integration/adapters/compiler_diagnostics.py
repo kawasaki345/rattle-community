@@ -16,7 +16,8 @@ _SYNTAX = {
     "expected `}`",
     "no token starts with this character",
     "a source file can't hold this character",
-    # compiler/syntax/expand/src/lib.rt reports these in macro definitions.
+    # compiler/syntax/expand/src/lib.rt reports these in macro definitions and calls.
+    "an inclusive range pattern needs an upper bound",
     "expected a macro fragment specifier after `:`, such as `expr` or `ty`",
     "unknown macro fragment specifier after `:`",
     "this macro variable is already bound in this rule",

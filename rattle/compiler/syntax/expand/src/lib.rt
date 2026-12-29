@@ -100,6 +100,7 @@ pub enum Error {
     MisplacedCondition,
     MisplacedTest,
     ErasedBesideContract,
+    MissingRangeEnd,
 }
 
 impl Error {
@@ -135,6 +136,7 @@ impl Error {
                 "expected `*`, `+` or `?` after a macro repetition",
             Error::UnbalancedBrackets => "a macro's brackets have to match",
             Error::UnsupportedInput => "a macro can't handle these tokens yet",
+            Error::MissingRangeEnd => "an inclusive range pattern needs an upper bound",
             Error::NoRuleMatches => "no rule of the macro matches these arguments",
             Error::AmbiguousMatch => "the macro matcher has more than one choice in this rule",
             Error::MismatchedRepetition => "the macro's variables don't repeat as its body needs",

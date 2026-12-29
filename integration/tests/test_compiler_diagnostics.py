@@ -251,6 +251,20 @@ class CompilerDiagnosticTests(unittest.TestCase):
         expected = [diagnostic("parse", 4, 14), diagnostic("parse", 12, 9)]
         self.assert_atomic_projection(text, expected, report(missing, unknown.replace("^", "")))
 
+    def test_incomplete_range_in_a_macro_call(self):
+        heading = "an inclusive range pattern needs an upper bound"
+        error = block(heading, 1, 11).replace("hiddenSource", 'pick!(let 1..= = "猫")')
+        error = error.replace("^", "^" * len('pick!(let 1..= = "猫")'))
+        previous = block("a macro can't handle these tokens yet")
+        self.assert_atomic_projection(
+            report(error, previous), [diagnostic("parse", 1, 11), diagnostic("other", 7, 3)],
+            report(error.replace("^", "^^"), previous),
+        )
+        nearby = (heading + " here", heading.replace("inclusive", "exclusive"),
+                  "a range with `..=` needs an end", "this range is empty",
+                  "no rule of the macro matches these arguments")
+        self.assert_projection(report(*(block(h) for h in nearby)), [diagnostic("other", 7, 3)] * len(nearby))
+
     def test_duplicate_macro_binding_and_matching_ambiguity(self):
         duplicate = block("this macro variable is already bound in this rule", 3, 18)
         conflict = block("the macro matcher has more than one choice in this rule", 8, 5)

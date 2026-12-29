@@ -577,7 +577,7 @@ fn parsed_len(
         Ok(piece) => {
             if missing_bound(input, arguments.blanked(start, input), &piece) {
                 // parsed_end counts the byte at the error as read.
-                return Err((piece.end().saturating_sub(1), Error::UnsupportedInput));
+                return Err((piece.end().saturating_sub(1), Error::MissingRangeEnd));
             }
             return Ok(piece.end());
         }
@@ -595,7 +595,7 @@ fn parsed_len(
         && follows_ascii(input.as_str(), piece.end() as usize)
     {
         if missing_bound(blanked, None, piece) {
-            return Err((piece.end().saturating_sub(1), Error::UnsupportedInput));
+            return Err((piece.end().saturating_sub(1), Error::MissingRangeEnd));
         }
         return Ok(piece.end());
     }
