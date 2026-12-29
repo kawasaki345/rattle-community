@@ -542,3 +542,7 @@ Use the [range matrix](../audits/F201.md) with the matching interfaces. Preserve
 ## F207 and F208 handoff · 2026-12-29 UTC
 
 The [pair experiment](../audits/F207.md) measures isolated calls. Test lower process limits with the initial refusal included and retain secondary refusals. The installed F201 compiler and matching libraries passed the 312 range cases, the diagnostic suite and the two linked literal controls. The deferred grammar comparison remains isolated. Do not mix contracts across distinct static images.
+
+## F214 handoff · 2026-12-29 UTC
+
+From f47a0e7, see [F214](../audits/F214.md) for the tool, tests and measurements. After a fresh reference run stops, run `python3 -B -m app.bootstrap_pieces "$RUN/work" "$RUN/program"` and compare its digest with the saved program. Keep the checker verdict separate. No exchange changes.

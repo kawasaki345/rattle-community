@@ -503,3 +503,7 @@ Added [streaming comparison of two-way Named projections](../audits/F204.md). Th
 ## F207 and F208 · 2026-12-29 UTC
 
 [Optional pair retries](../audits/F207.md) recovered five four-way process refusals in ten calls at 3,072 MiB. All 32 sampled leaves matched, including three successful four-way controls. Kept the direct fallback by default because the paired retries used more memory. Added strict child checks and preserved the old reader modes. WSL passed 22 scheduling, 15 graph, 17 grouping, 184 host and 49 integration tests, plus the cuts, names, omissions, sources and step checks. Windows ran the host and integration suites with 26 and one skips respectively.
+
+## F214 · 2026-12-29 UTC
+
+Added a read-only [piece comparison](../audits/F214.md). Four saved programs and a single 72 MiB list matched under a 64 MiB virtual address limit. Two wrong-program comparisons and a last-byte mutation failed as expected. Linux passed 192 + 49 tests. Windows skipped 27 + 1 of the same totals.

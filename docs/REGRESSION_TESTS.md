@@ -485,6 +485,16 @@ This option selects schema 3 and adds `memory_events` to a readable report. Its 
 
 These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. [Parallel MIR retries](../audits/F192.md) now reach the main log through the progress pipe. Older drivers can leave them only in the worker log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting the flag keeps the existing schema and fields.
 
+#### Checking program bytes against saved pieces
+
+On a trusted local tree after all writers stop, run
+
+```bash
+python3 -B -m app.bootstrap_pieces rattle/build/stage1/bootstrap.work rattle/build/stage1/bootstrap
+```
+
+For a retained reference run, supply its `work` and `program` paths instead. The command reads the program as data. Exit 0 reports schema 1, status `equal`, the piece and byte counts and the SHA-256 digest. Exit 2 reports schema 1 and status `invalid` for missing inputs, malformed pieces or different bytes. Numeric piece names must cover exactly zero through Count minus one. Logs are ignored. See [F214](../audits/F214.md) for format rules and memory measurements.
+
 #### Checking a saved MIR plan
 
 After the driver stops, use a trusted local project and its matching crate manifest. For example, run
