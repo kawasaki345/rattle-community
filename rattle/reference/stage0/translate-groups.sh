@@ -19,7 +19,14 @@ translation_groups() {
 }
 
 translate_group() {
-  local group=Together$1 crate=$3 i first last id raw terms= cached= starts=() ends=()
+  translate_batches Together "$@"
+}
+
+translate_batches() {
+  local prefix=$1
+  shift
+  local calls=("$@") pairs=
+  local group=$prefix$1 crate=$3 i first last id raw terms= cached= starts=() ends=()
   while (($#)); do
     [[ $3 == "$crate" ]] || return 1
     starts+=("$1")
@@ -28,6 +35,16 @@ translate_group() {
     terms+="translate_batch Seen_$crate $1 $2 ∷ "
     shift 3
   done
+  if [[ ${RATTLE_BOOTSTRAP_MIR_RETRY-single} == pairs ]] && ((${#starts[@]} == 4)); then
+    pairs=1
+    # A parallel attempt can publish only the first half. Retry the
+    # missing half as a pair, even after a non-memory error. A group
+    # file means we were publishing a successful four-way result.
+    if [[ -n $cached && ! -e $group ]]; then
+      translate_pairs "${calls[@]}"
+      return
+    fi
+  fi
   # A previous attempt can have published a prefix. Reuse it through
   # the individual path and leave progress deduplication to report_mir.
   if [[ -z $cached ]] && ((${#starts[@]} > 1)); then
@@ -46,6 +63,11 @@ translate_group() {
       rm -f "$group.out"
       # Parallel workers send stderr to errors. Report every new retry on
       # the same pipe as progress, without counting it as a completed batch.
+      if [[ -n $pairs ]]; then
+        printf 'pairs %s\n' "$group" >&3
+        translate_pairs "${calls[@]}"
+        return
+      fi
       printf 'retry %s\n' "$group" >&3
       for i in "${!starts[@]}"; do translate "${starts[i]}" "${ends[i]}" "$crate"; done
       return
@@ -64,4 +86,9 @@ translate_group() {
   fi
   for i in "${!starts[@]}"; do translate "${starts[i]}" "${ends[i]}" "$crate"; done
 }
-export -f translate_group
+# Two triples per child. Only groups of four can call this function.
+translate_pairs() {
+  translate_batches TogetherPair "${@:1:6}"
+  translate_batches TogetherPair "${@:7:6}"
+}
+export -f translate_group translate_batches translate_pairs

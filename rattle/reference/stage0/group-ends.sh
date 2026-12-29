@@ -19,6 +19,17 @@ check_split_names() {
 }
 
 check_mir_group() {
+  case ${RATTLE_BOOTSTRAP_MIR_RETRY-single} in
+    single) ;;
+    pairs)
+      if [[ ${RATTLE_BOOTSTRAP_MIR_GROUP-1} != 4 ]]; then
+        echo 'error: RATTLE_BOOTSTRAP_MIR_RETRY=pairs requires RATTLE_BOOTSTRAP_MIR_GROUP=4' >&2
+        return 2
+      fi ;;
+    *)
+      echo 'error: RATTLE_BOOTSTRAP_MIR_RETRY must be single, pairs or unset' >&2
+      return 2 ;;
+  esac
   case ${RATTLE_BOOTSTRAP_MIR_GROUP-1} in
     1) return 0 ;;
     2|4)

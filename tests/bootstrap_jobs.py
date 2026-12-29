@@ -44,7 +44,7 @@ class BootstrapJobs(unittest.TestCase):
                         self.root / "bootstrap/image/memory.rs")
         self.env = os.environ.copy()
         for key in ("RATTLE_BOOTSTRAP_JOBS", "JOBS", "CARGO_BUILD_JOBS", "RATTLE_BOOTSTRAP_SPLIT_MIR",
-                    "RATTLE_BOOTSTRAP_MIR_GROUP", "RATTLE_BOOTSTRAP_SPLIT_NAMES",
+                    "RATTLE_BOOTSTRAP_MIR_GROUP", "RATTLE_BOOTSTRAP_MIR_RETRY", "RATTLE_BOOTSTRAP_SPLIT_NAMES",
                     "RATTLE_BOOTSTRAP_LIGHT_ANTT", "RATTLE_BOOTSTRAP_ANTT_MIB",
                     "RATTLE_BOOTSTRAP_TRIM_IMAGE", "RATTLE_BOOTSTRAP_SPLIT_ELAB", "RATTLE_BOOTSTRAP_PIECE_GROUP",
                     "RATTLE_BOOTSTRAP_SURVEY_BATCH", "MALLOC_CONF", "room", "JOB_MEMORY", "BATCH", "BATCH_BYTES"):
@@ -194,7 +194,7 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
                "SKIPPED": "", "UNCOMPILED": "", "ANTT_CORE": "/bin/false", "MIR": ""}
         entries = (["bootstrap.sh"], ["reference/stage0/stage0.sh", "--unproved", "crates", output])
 
-        def check(args, value, expected, minor=10, **settings):
+        def check(args, value, expected, minor=10, diagnostic=key, **settings):
             with self.subTest(entry=args[0], value=value, minor=minor, settings=settings):
                 marker.write_text("stage")
                 output.write_text("installed")
@@ -204,7 +204,7 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
                                         capture_output=True, text=True, timeout=5)
                 self.assertEqual(result.returncode, expected, result.stderr)
                 if expected == 2:
-                    self.assertIn(key, result.stderr)
+                    self.assertIn(diagnostic, result.stderr)
                     self.assertEqual(marker.read_text(), "stage")
                     self.assertEqual(output.read_text(), "installed")
 
@@ -213,13 +213,22 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
         # A supplied compiler and paths starting after translation ignore this setting.
         for args in (["bootstrap.sh", output], ["bootstrap/assemble.sh", output],
                      ["bootstrap/recheck/recheck.sh", "probe", output, "cache"]):
-            check(args, "3", 17, RATTLE_BOOTSTRAP_SPLIT_MIR="1")
+            check(args, "3", 17, RATTLE_BOOTSTRAP_SPLIT_MIR="1", RATTLE_BOOTSTRAP_MIR_RETRY="bad")
 
         helpers = [self.root / "reference/stage0" / name for name in ("translated.py", "translate-groups.sh")]
         for helper in helpers:
             helper.write_text("# present\n")
         for args, value in product(entries, ("", "0", "3", "5", "-2", "+2", "02", " 2", "2 ", "2\n", "2+2")):
             check(args, value, 2)
+        retry = "RATTLE_BOOTSTRAP_MIR_RETRY"
+        for args in entries:
+            for value in (None, "1", "2"):
+                check(args, value, 2, diagnostic=retry, **{retry: "pairs"})
+            for bad in ("", "0", "pair", "pairs ", "pairs\n", "single "):
+                check(args, "4", 2, diagnostic=retry, **{retry: bad})
+            check(args, None, 17, **{retry: "single"})
+            check(args, "4", 17, **{retry: "pairs"})
+            check(args, "4", 2, minor=9, **{retry: "pairs"})
         for args, value in product(entries, ("2", "4")):
             check(args, value, 17)
             check(args, value, 2, minor=9)

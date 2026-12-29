@@ -85,10 +85,29 @@ def _check_leaf(work: Path, header: bytes, name: str, start: int, end: int) -> N
         raise ValueError("translation differs from its module")
 
 
+# Match the process monitor line used in bootstrap/modules.sh. A saved
+# log alone cannot establish the checker exit status or execution history.
+_REFUSAL = re.compile(
+    rb"^antt: out of room: this process holds [0-9]+ MiB of memory, "
+    rb"over its limit of [0-9]+ MiB \(--process-memory SIZE;", re.M
+)
+
+
 def _check_groups(src: Path, header: bytes, cuts: list[int],
-                  starts: dict[int, str], width: int) -> set[str]:
+                  starts: dict[int, str], width: int, retry_pairs: bool) -> tuple[set[str], set[str]]:
     """Reconstruct a fresh dispatch. Groups stop at crate boundaries."""
+    def module(prefix: str, crate: str, intervals: list[tuple[int, int]]) -> str:
+        filename = f"Step{prefix}{intervals[0][0]}.antt"
+        terms = "".join(f"translate_batch Seen_{crate} {a} {b} ∷ " for a, b in intervals)
+        step = (f"from Build.Seen_{crate} use value as Seen_{crate}\n"
+                f"abbrev pub value : List Translated\nvalue = {terms}[]\n")
+        expected = header + step.encode()
+        if _read(src / filename, len(expected) + 1) != expected:
+            raise ValueError("group differs from the plan")
+        return filename
+
     planned = set()
+    pairs = set()
     name = starts[0]
     pending = []
     for first, last in zip(cuts, cuts[1:]):
@@ -97,22 +116,23 @@ def _check_groups(src: Path, header: bytes, cuts: list[int],
         if len(pending) < width and last not in starts and last != cuts[-1]:
             continue
         if len(pending) > 1:
-            filename = f"StepTogether{pending[0][0]}.antt"
-            terms = "".join(f"translate_batch Seen_{name} {a} {b} ∷ " for a, b in pending)
-            step = (f"from Build.Seen_{name} use value as Seen_{name}\n"
-                    f"abbrev pub value : List Translated\nvalue = {terms}[]\n")
-            expected = header + step.encode()
-            if _read(src / filename, len(expected) + 1) != expected:
-                raise ValueError("group differs from the plan")
-            planned.add(filename)
+            planned.add(module("Together", name, pending))
+            if retry_pairs and len(pending) == 4:
+                log = src.parent / f"Together{pending[0][0]}.log"
+                if _REFUSAL.search(_read(log)):
+                    pairs.add(module("TogetherPair", name, pending[:2]))
+                    pairs.add(module("TogetherPair", name, pending[2:]))
         pending.clear()
-    return planned
+    return planned, pairs
 
 
-def inspect_ranges(work: Path, manifest: Path, *, group_width: int | None = None) -> dict:
+def inspect_ranges(work: Path, manifest: Path, *, group_width: int | None = None,
+                   retry_pairs: bool = False) -> dict:
     """Require all leaves and optionally the group modules of a fresh dispatch."""
     if group_width is not None and (type(group_width) is not int or group_width not in (1, 2, 4)):
         raise ValueError("invalid group width")
+    if type(retry_pairs) is not bool or (retry_pairs and group_width != 4):
+        raise ValueError("pair retries require width four")
     src = work / "src"
     if _kind(work) != stat.S_IFDIR or _kind(src) != stat.S_IFDIR:
         raise ValueError("expected a project")
@@ -148,8 +168,8 @@ def inspect_ranges(work: Path, manifest: Path, *, group_width: int | None = None
         raise ValueError("unexpected raw range set")
     prefixes = ("Mir", "StepMir")
     if group_width is not None:
-        groups = _check_groups(src, header, cuts, starts, group_width)
-        planned.update(groups)
+        groups, pairs = _check_groups(src, header, cuts, starts, group_width, retry_pairs)
+        planned.update(groups, pairs)
         prefixes += ("Together", "StepTogether")
     actual = {p.name for p in src.iterdir()
               if p.name.startswith(prefixes) and p.name.endswith(".antt")}
@@ -178,13 +198,20 @@ def inspect_ranges(work: Path, manifest: Path, *, group_width: int | None = None
               "ranges": len(positions), "end": cuts[-1]}
     if group_width is not None:
         result.update(schema=2, group_width=group_width, groups=len(groups))
+    if retry_pairs:
+        result.update(schema=3, pair_groups=len(pairs))
     return result
 
 
 def main() -> int:
     args = sys.argv[1:]
     grouped = "--group-width" in args
+    pairs = "--retry-pairs" in args
     try:
+        if pairs:
+            if args[2:] != ["--group-width", "4", "--retry-pairs"] or args.count("--retry-pairs") != 1:
+                raise ValueError("expected WORK MANIFEST --group-width 4 --retry-pairs")
+            args = args[:-1]
         if grouped:
             work, manifest, option, value = args
             if option != "--group-width" or value not in ("1", "2", "4") or args.count(option) != 1:
@@ -195,9 +222,9 @@ def main() -> int:
             width = None
         if not work or not manifest:
             raise ValueError("empty argument")
-        report = json.dumps(inspect_ranges(Path(work), Path(manifest), group_width=width))
+        report = json.dumps(inspect_ranges(Path(work), Path(manifest), group_width=width, retry_pairs=pairs))
     except (OSError, ValueError, OverflowError):
-        print(json.dumps({"schema": 2 if grouped else 1, "status": "invalid"}))
+        print(json.dumps({"schema": 3 if pairs else 2 if grouped else 1, "status": "invalid"}))
         return 2
     print(report)
     return 0

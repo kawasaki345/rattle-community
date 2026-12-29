@@ -13,6 +13,11 @@ from app.bootstrap_ranges import inspect_ranges
 ROOT = Path(__file__).resolve().parents[1]
 HEADER = (ROOT / "rattle/reference/stage0/imports").read_bytes()
 REPORT = {"schema": 1, "status": "consistent", "crates": 2, "ranges": 3, "end": 9}
+PAIR_REPORT = {**REPORT, "schema": 3, "group_width": 4, "groups": 4,
+               "pair_groups": 0, "ranges": 13, "end": 38}
+# The process monitor rounds to whole MiB, so the reported numbers may be equal.
+REFUSAL = (b"antt: out of room: this process holds 4096 MiB of memory, over its limit of "
+           b"4096 MiB (--process-memory SIZE; by default ...)\n")
 RAW = b"record {failures = []; skipped = []; definitions = []}\n"
 VALUE = b"abbrev pub value : Translated\nvalue = "
 
@@ -61,9 +66,9 @@ class RangeTests(unittest.TestCase):
             entries.append(f"pub mod Step{name}\npub mod {name}\n".encode())
         self.lib.write_bytes(b"".join(reversed(entries)))
 
-    def reject(self, width=None):
+    def reject(self, width=None, **options):
         with self.assertRaises((ValueError, OSError)):
-            inspect_ranges(self.work, self.manifest, group_width=width)
+            inspect_ranges(self.work, self.manifest, group_width=width, **options)
 
     def test_groups_restart_at_each_crate_and_omit_singletons(self):
         self.leaves([0, 3, 7, 9, 12, 15, 16, 19, 22, 28])
@@ -110,6 +115,104 @@ class RangeTests(unittest.TestCase):
         step.write_bytes(valid)
         (self.src / "StepTogether7.antt").write_bytes(together("app", 7, 9))
         self.reject(4)
+
+    def pair_plan(self, *refused):
+        # Two full groups, a short core group and a three-way tail in app.
+        self.leaves([0, 3, 7, 9, 12, 15, 16, 19, 22, 28, 30, 33, 35, 38])
+        (self.src / "StepTogether0.antt").write_bytes(together("core", 0, 3, 7))
+        entries = self.lib.read_bytes()
+
+        def register(prefix, cuts):
+            name = f"StepTogether{prefix}{cuts[0]}"
+            (self.src / f"{name}.antt").write_bytes(together("app", *cuts))
+            return f"pub mod {name}\n".encode()
+
+        for cuts in ((7, 9, 12, 15, 16), (16, 19, 22, 28, 30), (30, 33, 35, 38)):
+            entries += register("", cuts)
+            first = cuts[0]
+            if first in refused:
+                entries += register("Pair", cuts[:3]) + register("Pair", cuts[2:])
+            if len(cuts) == 5:
+                log = b"earlier note\n" + REFUSAL + b"later note\n" if first in refused else b""
+                (self.work / f"Together{first}.log").write_bytes(log)
+        self.lib.write_bytes(entries)
+
+    def test_retry_pairs_only_from_four_way_process_refusals(self):
+        self.pair_plan()
+        (self.work / "Together30.log").write_bytes(REFUSAL)
+        log = self.work / "Together7.log"
+        for message in (b"", b"note: " + REFUSAL, REFUSAL.replace(b"4096", b"4.0"),
+                        REFUSAL.replace(b"SIZE;", b"SIZE:"), REFUSAL.replace(b"--process-", b"--")):
+            with self.subTest(message=message):
+                log.write_bytes(message)
+                self.assertEqual(inspect_ranges(self.work, self.manifest, group_width=4,
+                                                retry_pairs=True), PAIR_REPORT)
+        log.write_bytes(REFUSAL)
+        self.reject(4, retry_pairs=True)
+        log.write_bytes(b"")
+        for first in (7, 16):
+            path = self.work / f"Together{first}.log"
+            path.unlink()
+            self.reject(4, retry_pairs=True)
+            path.write_bytes(b"")
+
+    def test_retry_pairs_check_both_children_and_parent_inventory(self):
+        self.pair_plan(7, 16)
+        self.assertEqual(inspect_ranges(self.work, self.manifest, group_width=4, retry_pairs=True),
+                         {**PAIR_REPORT, "pair_groups": 4})
+        self.reject(4)
+        entries = self.lib.read_bytes()
+        for start in (7, 12, 16, 22):
+            with self.subTest(start=start):
+                step = self.src / f"StepTogetherPair{start}.antt"
+                data = step.read_bytes()
+                step.unlink()
+                self.reject(4, retry_pairs=True)
+                step.write_bytes(data)
+                line = f"pub mod StepTogetherPair{start}\n".encode()
+                for index in (entries.replace(line, b""), entries + line):
+                    self.lib.write_bytes(index)
+                    self.reject(4, retry_pairs=True)
+                self.lib.write_bytes(entries)
+        step = self.src / "StepTogetherPair7.antt"
+        data = step.read_bytes()
+        for wrong in (together("core", 7, 9, 12), together("app", 12, 15, 16),
+                      together("app", 7, 9), data + b"\n",
+                      data.replace(b"9 12", b"7 9").replace(b"7 9", b"9 12", 1)):
+            with self.subTest(tail=wrong[-110:]):
+                step.write_bytes(wrong)
+                self.reject(4, retry_pairs=True)
+        step.write_bytes(data)
+        # Both children are well formed, but their parent no longer calls for a retry.
+        (self.work / "Together16.log").write_bytes(b"")
+        self.reject(4, retry_pairs=True)
+
+    def test_retry_pairs_require_width_four(self):
+        (self.src / "StepTogether0.antt").write_bytes(together("core", 0, 3, 7))
+        for width in (None, 2):
+            self.reject(width, retry_pairs=True)
+        self.lib.write_bytes(self.lib.read_bytes().replace(b"pub mod StepTogether0\n", b""))
+        (self.src / "StepTogether0.antt").unlink()
+        self.reject(1, retry_pairs=True)
+
+    def test_retry_pairs_cli(self):
+        self.pair_plan(16)
+        width = ["--group-width", "4"]
+        retry = ["--retry-pairs"]
+        invalid = {"schema": 3, "status": "invalid"}
+        for args, code, expected in (
+            (width + retry, 0, {**PAIR_REPORT, "pair_groups": 2}),
+            (retry, 2, invalid), (["--group-width", "2"] + retry, 2, invalid),
+            (width + retry * 2, 2, invalid), (retry + width, 2, invalid),
+            (width, 2, {"schema": 2, "status": "invalid"}),
+        ):
+            with self.subTest(args=args):
+                result = subprocess.run(
+                    [sys.executable, "-B", "-m", "app.bootstrap_ranges", self.work, self.manifest, *args],
+                    cwd=ROOT, capture_output=True, timeout=15,
+                )
+                self.assertEqual((result.returncode, result.stderr), (code, b""))
+                self.assertEqual(json.loads(result.stdout), expected)
 
     def test_whole_and_split_with_overwritten_dispatch(self):
         self.assertEqual(inspect_ranges(self.work, self.manifest), REPORT)

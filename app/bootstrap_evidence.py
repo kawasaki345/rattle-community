@@ -16,9 +16,11 @@ from app.bootstrap_artifacts import compare
 
 _EQUAL = b"Stages 4 and 5 are equal. The compiler is build/rattle, and no theorem covers it."
 _LINE_LIMIT = 1 << 20
+# Only the original group can retry in pairs. A refused pair goes to singletons.
 _MIR_RETRY = re.compile(
-    rb"MIR: Together(?:0|[1-9][0-9]*) reached the process memory limit, "
+    rb"MIR: Together(?:Pair)?(?:0|[1-9][0-9]*) reached the process memory limit, "
     rb"retrying individual batches"
+    rb"|MIR: Together(?:0|[1-9][0-9]*) reached the process memory limit, retrying in pairs"
 )
 _SPLIT = re.compile(rb"splitting (Imported|Crate)_([A-Za-z_]\w*) after reaching the process memory limit")
 

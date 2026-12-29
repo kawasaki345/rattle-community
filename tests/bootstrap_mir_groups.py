@@ -13,6 +13,8 @@ import unittest
 RATTLE = Path(__file__).resolve().parents[1] / "rattle"
 RECORD = "record {failures = []; skipped = []; definitions = []}"
 INVALID_GROUPS = ("failed", "truncated", "failure", "missing", "step_limit", "similar", "wrong_status")
+PAIR_RETRY = "MIR: Together0 reached the process memory limit, retrying in pairs"
+SINGLE_RETRY = "MIR: {} reached the process memory limit, retrying individual batches"
 # antt-cli's out_of_room reports whole MiB, so both numbers can be equal.
 OUT_OF_ROOM = (
     "antt: out of room: this process holds 4096 MiB of memory, over its limit of 4096 MiB "
@@ -55,6 +57,14 @@ case $name in
       exit 0
     fi
     tail -n 1 "$module" >> "$name.terms"
+    # Refuse the parent and vary one of its children.
+    if [[ $MODE = pair_* || $MODE = first_failed ]]; then
+      case $name in
+        Together0|Together5) MODE=memory ;;
+        TogetherPair0) if [[ $MODE = first_failed ]]; then MODE=failed; fi ;;
+        TogetherPair2) MODE=${MODE#pair_} ;;
+      esac
+    fi
     case $MODE in
       memory|member_failed|wrong_status)
         printf 'record {failures = []; skipped = [1]; definitions = []} ∷ record {'
@@ -107,14 +117,14 @@ class MirGroups(unittest.TestCase):
             path.write_text(text, encoding="utf-8")
             path.chmod(0o755)
 
-    def drive(self, name, width, *, split=0, count=8, jobs=1, mode="normal"):
+    def drive(self, name, width, *, split=0, count=8, jobs=1, mode="normal", retry=None):
         self.work = work = self.root / name
         work.mkdir(exist_ok=True)
         (work / "trace").write_text("")
         crates = "core core/lib.rt\n" + ("app app/lib.rt core\n" if count > 5 else "")
         (self.root / "crates").write_text(crates)
         # Nonuniform ranges keep a cut ID distinct from its ordinal.
-        cuts = list(range(count + 1)) if count <= 5 else [0, 1, 2, 3, 4, 5, 8, 11, 15]
+        cuts = [0, 1, 2, 3, 4, 5, 8, 11, 15, 17][:count + 1]
         self.ranges = list(zip(cuts, cuts[1:]))
         env = dict(PATH=os.environ["PATH"], ANTT=str(self.root / "antt"), WORK=str(work),
                    JOBS=str(jobs), RATTLE_BOOTSTRAP_SPLIT_MIR=str(split), MODE=mode,
@@ -124,6 +134,10 @@ class MirGroups(unittest.TestCase):
             env["PATH"] = f"{self.root}:{env['PATH']}"
         if width is not None:
             env["RATTLE_BOOTSTRAP_MIR_GROUP"] = str(width)
+        if retry is not None:
+            env["RATTLE_BOOTSTRAP_MIR_RETRY"] = retry
+        if mode == "bad_option":
+            (self.root / "program").write_bytes(b"keep")
         result = subprocess.run(
             ["bash", "reference/stage0/stage0.sh", "--unproved", "crates", "program"],
             cwd=self.root, env=env, capture_output=True, text=True, timeout=20,
@@ -132,6 +146,12 @@ class MirGroups(unittest.TestCase):
         self.stderr = result.stderr
         self.retries = [line for line in result.stderr.splitlines() if line.startswith("MIR: Together")]
         self.calls = (work / "trace").read_text().splitlines()
+        if mode == "bad_option":
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertIn("RATTLE_BOOTSTRAP_MIR_RETRY", result.stderr)
+            self.assertEqual((self.root / "program").read_bytes(), b"keep")
+            self.assertEqual(list(work.iterdir()), [work / "trace"])
+            return
         progress = re.findall(r"^MIR progress: (\d+/\d+) ", result.stderr, re.MULTILINE)
         self.assertFalse((self.root / "program").exists())
         if mode == "late_duplicate":
@@ -139,7 +159,7 @@ class MirGroups(unittest.TestCase):
             self.assertIn("cached StepMir1 is registered twice", self.stderr)
             self.assertNotIn(f"{count}/{count}", progress)
             return
-        if mode in INVALID_GROUPS or mode == "member_failed":
+        if mode in INVALID_GROUPS or mode in ("member_failed", "first_failed"):
             self.assertGreater(result.returncode, 0)
             self.assertNotEqual(result.returncode, 42)
             self.assertEqual(progress, [])
@@ -151,11 +171,21 @@ class MirGroups(unittest.TestCase):
                 self.assertFalse(list(work.glob("Mir[0-9]*")))
             self.assertFalse(list((work / "src").glob("Mir*.antt")))
             return
-        # The substitute assembler is the only command that exits 42.
-        self.assertEqual(result.returncode, 42, result.stderr)
-        self.assertEqual(progress, [f"1/{count}", f"{count}/{count}"])
+        completed = count
+        if mode.startswith("pair_") and mode[5:] in INVALID_GROUPS:
+            self.assertGreater(result.returncode, 0)
+            self.assertNotEqual(result.returncode, 42, self.calls)
+            self.assertNotIn(f"{count}/{count}", progress)
+            completed = 2
+            for i, _ in self.ranges[completed:]:
+                self.assertFalse((work / f"Mir{i}").exists())
+                self.assertFalse((work / f"src/Mir{i}.antt").exists())
+        else:
+            # The substitute assembler is the only command that exits 42.
+            self.assertEqual(result.returncode, 42, result.stderr)
+            self.assertEqual(progress, [f"1/{count}", f"{count}/{count}"])
         self.assertEqual((work / "GroupEnds0").exists(), bool(split))
-        for i, end in self.ranges:
+        for i, end in self.ranges[:completed]:
             crate = "core" if i < 5 else "app"
             term = f"translate_batch Seen_{crate} {i} {end}"
             self.assertEqual((work / f"Mir{i}").read_bytes(), (RECORD + "\n").encode())
@@ -163,11 +193,21 @@ class MirGroups(unittest.TestCase):
                 module = work / f"src/{prefix}{i}.antt"
                 self.assertEqual(module.read_text().splitlines()[-1], f"value = {value}")
 
-    def assert_group(self, start, stop, crate="core", attempts=1):
+    def assert_group(self, start, stop, crate="core", attempts=1, *, pair=False):
         terms = [f"translate_batch Seen_{crate} {i} {end}" for i, end in self.ranges[start:stop]]
         expected = "value = " + " ∷ ".join(terms + ["[]"])
-        path = self.work / f"Together{start}.terms"
+        name = f"Together{'Pair' if pair else ''}{self.ranges[start][0]}"
+        path = self.work / f"{name}.terms"
         self.assertEqual(path.read_text().splitlines(), [expected] * attempts)
+        self.assertEqual((self.work / f"src/Step{name}.antt").read_text().splitlines()[-1], expected)
+
+    def test_retry_option_before_cleanup(self):
+        for width, retry in ((None, "pairs"), (1, "pairs"), (2, "pairs"), (4, ""),
+                             (4, "pair"), (4, "PAIRS"), (4, "single "), (4, "0")):
+            with self.subTest(width=width, retry=retry):
+                self.drive("invalid", width, mode="bad_option", retry=retry)
+        self.drive("single", None, count=2, retry="single")
+        self.assertEqual(self.calls, ["Mir0 serial", "Mir1 serial"])
 
     def test_planners_and_crate_boundaries(self):
         for width, split in ((None, 0), (1, 1), (2, 0), (4, 1)):
@@ -206,19 +246,86 @@ class MirGroups(unittest.TestCase):
                 self.drive(mode, 2, count=2, mode=mode)
                 self.assertEqual(self.calls, ["Together0 serial"])
                 self.assertEqual(self.retries, [])
+        for mode in ("step_limit", "similar", "wrong_status"):
+            with self.subTest(mode=mode, width=4):
+                self.drive("four_" + mode, 4, count=4, mode=mode, retry="pairs")
+                self.assertEqual(self.calls, ["Together0 serial"])
+                self.assertEqual(self.retries, [])
 
     def test_process_memory_refusal_retries_members_in_the_same_worker(self):
-        for width, jobs, cap in ((2, 1, "serial"), (4, 2, "4GiB")):
-            with self.subTest(width=width, jobs=jobs):
-                self.drive(f"memory{jobs}", width, count=width, jobs=jobs, mode="memory")
-                self.assertEqual(self.retries, [
-                    "MIR: Together0 reached the process memory limit, retrying individual batches"
-                ])
-                self.assert_group(0, width)
-                expected = [f"Together0 {cap}"] + [f"Mir{i} {cap}" for i in range(width)]
-                self.assertEqual(self.calls, expected)
-                self.assertFalse((self.work / "Together0").exists())
-                self.assertFalse((self.work / "Together0.out").exists())
+        for width, count, jobs, retry in ((2, 2, 1, None), (4, 4, 2, None),
+                                          (4, 4, 2, "single"), (4, 3, 1, "pairs")):
+            with self.subTest(count=count, retry=retry):
+                self.drive(f"memory{count}-{retry}", width, count=count, jobs=jobs, mode="memory", retry=retry)
+                self.assertEqual(self.retries, [SINGLE_RETRY.format("Together0")])
+                self.assert_group(0, count)
+                cap = "4GiB" if jobs == 2 else "serial"
+                self.assertEqual(self.calls, [f"Together0 {cap}"] + [f"Mir{i} {cap}" for i in range(count)])
+                self.assert_refused("Together0")
+
+    def assert_refused(self, name):
+        self.assertFalse((self.work / name).exists())
+        self.assertFalse((self.work / f"{name}.out").exists())
+        self.assertEqual((self.work / f"{name}.log").read_text(), OUT_OF_ROOM + "\n")
+
+    def test_four_way_refusal_tries_pairs_before_individuals(self):
+        for mode, names in (
+            ("pair_normal", "Together0 TogetherPair0 TogetherPair2"),
+            ("pair_memory", "Together0 TogetherPair0 TogetherPair2 Mir2 Mir3"),
+            ("memory", "Together0 TogetherPair0 Mir0 Mir1 TogetherPair2 Mir2 Mir3"),
+        ):
+            with self.subTest(mode=mode):
+                self.drive(mode, 4, count=4, jobs=2, mode=mode, retry="pairs")
+                self.assertEqual(self.calls, [f"{name} 4GiB" for name in names.split()])
+                self.assert_group(0, 4)
+                self.assert_refused("Together0")
+                messages = [PAIR_RETRY]
+                for start in (0, 2):
+                    self.assert_group(start, start + 2, pair=True)
+                    if f"Mir{start}" in names.split():
+                        self.assert_refused(f"TogetherPair{start}")
+                        messages.append(SINGLE_RETRY.format(f"TogetherPair{start}"))
+                self.assertEqual(self.retries, messages)
+
+    def test_failed_first_pair_cannot_seed_a_restart(self):
+        self.drive("first", 4, count=4, mode="first_failed", retry="pairs")
+        self.assertEqual(self.calls, ["Together0 serial", "TogetherPair0 serial"])
+        self.assertEqual(self.retries, [PAIR_RETRY])
+        self.drive("first", 4, count=4, mode="pair_normal", retry="pairs")
+        self.assertEqual(self.calls, ["Together0 serial", "TogetherPair0 serial", "TogetherPair2 serial"])
+        self.assert_group(0, 2, attempts=2, pair=True)
+        self.assertEqual(self.retries, [PAIR_RETRY])
+
+    def test_pair_names_use_first_item_ids_in_each_crate(self):
+        self.drive("ids", 4, count=9, mode="pair_normal", retry="pairs")
+        self.assertEqual(self.calls, [
+            "Together0 serial", "TogetherPair0 serial", "TogetherPair2 serial", "Mir4 serial",
+            "Together5 serial", "TogetherPair5 serial", "TogetherPair11 serial",
+        ])
+        self.assert_group(5, 7, "app", pair=True)
+        self.assert_group(7, 9, "app", pair=True)
+        self.assertEqual(self.retries, [PAIR_RETRY, PAIR_RETRY.replace("Together0", "Together5")])
+
+    def test_failed_second_pair_keeps_only_the_first(self):
+        for mode in ("pair_truncated", "pair_step_limit", "pair_wrong_status", "pair_failed"):
+            with self.subTest(mode=mode):
+                self.drive(mode, 4, count=4, mode=mode, retry="pairs")
+                self.assertEqual(self.calls, ["Together0 serial", "TogetherPair0 serial", "TogetherPair2 serial"])
+                self.assertEqual(self.retries, [PAIR_RETRY])
+                self.assert_refused("Together0")
+                self.assert_group(2, 4, pair=True)
+                self.drive(mode, 4, count=4, retry="pairs")
+                self.assertEqual(self.calls, ["Together2 serial"])
+                self.assertEqual(self.retries, [])
+                self.assert_group(2, 4)
+
+    def test_worker_retry_cannot_bypass_a_failed_pair(self):
+        self.drive("worker", 4, count=4, jobs=2, mode="pair_failed", retry="pairs")
+        self.assertEqual(self.calls, [
+            "Together0 4GiB", "TogetherPair0 4GiB", "TogetherPair2 4GiB", "TogetherPair2 serial",
+        ])
+        self.assertEqual(self.retries, [PAIR_RETRY])
+        self.assert_group(2, 4, attempts=2, pair=True)
 
     def test_failed_individual_after_memory_refusal_is_not_published(self):
         self.drive("member", 2, count=2, mode="member_failed")

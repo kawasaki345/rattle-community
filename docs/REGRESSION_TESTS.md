@@ -236,14 +236,21 @@ a list. All use the same Seen module. A cached result ends the current
 group. A lone range uses the ordinary call.
 
 Only when AnTT exits 3 with its specific process memory diagnostic, the
-worker discards the combined output and [retries each original range](../audits/F117.md)
+worker discards the combined output and by default [retries each original range](../audits/F117.md)
 in order with the same settings. Check TogetherN.log for the refusal.
 A successful retry can still cost more than starting with width 1.
 Individual failures follow the usual worker retry policy. This fallback
 does not cap the final serial job. Set RATTLE_BOOTSTRAP_ANTT_MIB in
 bootstrap.sh for a ceiling across attempts.
 
-This can reduce repeated imports and **increase peak memory per process**.
+With width 4, set `RATTLE_BOOTSTRAP_MIR_RETRY=pairs` to try two pairs
+after a four-way memory refusal. A refused pair still falls back to
+its individual ranges. Smaller initial groups go directly to singles.
+The [measured retries](../audits/F207.md) saved CPU when both pairs fit
+and used more memory per attempt than individual ranges. Leave the
+option unset or use `single` for the original behavior.
+
+Grouping can reduce repeated imports and **increase peak memory per process**.
 The group shares one normalization budget. The initial parallel process
 budget, retry policy and final serial retry still apply. The progress
 counter measures original ranges. The optional reader checks each record
@@ -474,7 +481,7 @@ Pass `--exit-code` only with the actual final continuation status. The same orde
 python3 -B -m app.bootstrap_evidence build.log rattle/build --memory-events
 ```
 
-This option selects schema 3 and adds `memory_events` to a readable report. Its `imports` and `finishes` fields count automatic split messages for the current crate after the syntax count and before the MIR plan. The `mir_groups` field counts messages announcing a retry of grouped translations as individual batches after planning. Counts span all attempts when used with `--stage1-restarts`. Workload counters still describe the latest attempt.
+This option selects schema 3 and adds `memory_events` to a readable report. Its `imports` and `finishes` fields count automatic split messages for the current crate after the syntax count and before the MIR plan. The `mir_groups` field counts messages announcing a retry of grouped translations in pairs or as individual batches after planning. Each refused pair that triggers another retry contributes its own event. Counts span all attempts when used with `--stage1-restarts`. Workload counters still describe the latest attempt.
 
 These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. [Parallel MIR retries](../audits/F192.md) now reach the main log through the progress pipe. Older drivers can leave them only in the worker log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting the flag keeps the existing schema and fields.
 
@@ -490,7 +497,7 @@ For a [retained reference test](../rattle/reference/tests/README.md#keeping-a-ru
 
 Exit 0 reports `consistent` with the crate count, range count and exclusive final endpoint. An unreadable, incomplete or inconsistent inventory returns 2 and reports `invalid`. Both JSON results use schema 1. The [inventory](../audits/F185.md) checks module structure. It cannot recover retries, identify the original compiler or tell whether verification succeeded.
 
-To check the structure of a fresh dispatch as well, append `--group-width 1`, `--group-width 2` or `--group-width 4` after both paths. Schema 2 adds `group_width` and `groups` on success. Only multi-range StepTogether modules count as groups. Width one requires none. A cache hit can split a group, so a mixed restart can fail this stricter check with valid leaves. See [the retained comparisons](../audits/F199.md).
+To check the structure of a fresh dispatch as well, append `--group-width 1`, `--group-width 2` or `--group-width 4` after both paths. Schema 2 adds `group_width` and `groups` on success. Only multi-range StepTogether modules count as groups. Width one requires none. A cache hit can split a group, so a mixed restart can fail this stricter check with valid leaves. See [the retained comparisons](../audits/F199.md). For a fresh dispatch with pair retries, use `--group-width 4 --retry-pairs`. Schema 3 adds `pair_groups` and checks both child definitions against the four-way refusal logs. See [F207](../audits/F207.md) for the limits of this check.
 
 ### Planning MIR batches in smaller groups
 

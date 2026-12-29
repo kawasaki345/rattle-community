@@ -499,3 +499,7 @@ Added [streaming comparison of two-way Named projections](../audits/F204.md). Th
 ## F201 · 2026-12-29 UTC
 
 [Checked inclusive patterns before expansion](../audits/F201.md) even inside parsed deferred items. The earlier compiler accepted 118 unwanted inputs across both source modes. All 312 range cases and 286 diagnostic fixtures passed on the candidate. Two consecutive optimized trees matched across 839 files. Seven targeted actions completed after resuming at resolve typing. A deferred body that fails parsing still limits this check.
+
+## F207 and F208 · 2026-12-29 UTC
+
+[Optional pair retries](../audits/F207.md) recovered five four-way process refusals in ten calls at 3,072 MiB. All 32 sampled leaves matched, including three successful four-way controls. Kept the direct fallback by default because the paired retries used more memory. Added strict child checks and preserved the old reader modes. WSL passed 22 scheduling, 15 graph, 17 grouping, 184 host and 49 integration tests, plus the cuts, names, omissions, sources and step checks. Windows ran the host and integration suites with 26 and one skips respectively.

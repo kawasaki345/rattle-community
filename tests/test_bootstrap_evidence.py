@@ -138,6 +138,33 @@ class EvidenceTests(unittest.TestCase):
             with self.subTest(attempt=attempt), self.assertRaises(ValueError):
                 inspect_build(self.log, self.build, 0, stage1_restarts=1)
 
+    def test_pair_retries_count_each_refusal_without_changing_the_plan(self):
+        parent = b"MIR: Together0 reached the process memory limit, retrying in pairs\n"
+        child = b"MIR: TogetherPair0 reached the process memory limit, retrying individual batches\n"
+        other = child.replace(b"Pair0", b"Pair65175")
+        attempts = START + ATTEMPT + parent + child + other + ATTEMPT + parent
+        self.log.write_bytes((attempts + FINISH + EQUAL + SUM).replace(b"\n", b"\r\n"))
+        legacy = inspect_build(self.log, self.build, 0, stage1_restarts=1)
+        self.assertEqual(legacy["status"], "resumed_equal")
+        self.assertEqual(legacy["schema"], 2)
+        self.assertEqual(legacy["mir_batches"], 12)
+        self.assertNotIn("memory_events", legacy)
+        self.assertEqual(inspect_build(self.log, self.build, 0, stage1_restarts=1, memory_events=True), {
+            **legacy, "schema": 3, "memory_events": {"imports": 0, "finishes": 0, "mir_groups": 4},
+        })
+
+        for bad in (parent.replace(b"Together0", b"TogetherPair0"),
+                    child.replace(b"Pair0", b"Pair01"), child.replace(b"Pair0", b"Pair"),
+                    parent.replace(b"pairs", b"pairs extra")):
+            with self.subTest(bad=bad):
+                self.log.write_bytes(START + ATTEMPT + parent + bad + child[:-1])
+                report = inspect_build(self.log, self.build, 3, memory_events=True)
+                self.assertEqual(report["status"], "failed")
+                self.assertEqual(report["memory_events"]["mir_groups"], 1)
+                self.log.write_bytes(attempts + bad + FINISH + EQUAL + SUM)
+                with self.assertRaises(ValueError):
+                    inspect_build(self.log, self.build, 0, stage1_restarts=1)
+
     def test_restart_count_is_positive_and_exact(self):
         with self.assertRaises(ValueError):
             inspect_build(self.log, self.build, 0, stage1_restarts=1)

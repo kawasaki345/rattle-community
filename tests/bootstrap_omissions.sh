@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Exercise the reference driver's omission checks without a real compiler.
 set -euo pipefail
-unset RATTLE_BOOTSTRAP_MIR_GROUP RATTLE_BOOTSTRAP_SPLIT_NAMES
+unset RATTLE_BOOTSTRAP_MIR_GROUP RATTLE_BOOTSTRAP_MIR_RETRY RATTLE_BOOTSTRAP_SPLIT_NAMES
 export LC_ALL=C
 root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
 work=$(mktemp -d --tmpdir="$(realpath "${TMPDIR:-/tmp}")")

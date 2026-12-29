@@ -538,3 +538,7 @@ Check the index after the worker pipeline as well as before dispatch. Repeat the
 ## F201 handoff · 2026-12-29 UTC
 
 Use the [range matrix](../audits/F201.md) with the matching interfaces. Preserve opaque macro arguments and the grammar boundary. Keep the return-dot example in the separate parser comparison. Check the remaining cost of MIR retries and the image peak independently of this compiler change. The new matcher has no proof edit for the exchange protocol.
+
+## F207 and F208 handoff · 2026-12-29 UTC
+
+The [pair experiment](../audits/F207.md) measures isolated calls. Test lower process limits with the initial refusal included and retain secondary refusals. The installed F201 compiler and matching libraries passed the 312 range cases, the diagnostic suite and the two linked literal controls. The deferred grammar comparison remains isolated. Do not mix contracts across distinct static images.

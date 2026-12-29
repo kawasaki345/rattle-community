@@ -328,8 +328,13 @@ report_mir() {
   local start=$SECONDS count=0 total=${#translations[@]} id crate last=
   local -A seen=()
   while read -r id crate; do
-    if [[ $id == retry ]]; then
+    if [[ $id == pairs ]]; then
       [[ $crate =~ ^Together(0|[1-9][0-9]*)$ ]] || return 1
+      echo "MIR: $crate reached the process memory limit, retrying in pairs" >&2
+      continue
+    fi
+    if [[ $id == retry ]]; then
+      [[ $crate =~ ^Together(Pair)?(0|[1-9][0-9]*)$ ]] || return 1
       echo "MIR: $crate reached the process memory limit, retrying individual batches" >&2
       continue
     fi
