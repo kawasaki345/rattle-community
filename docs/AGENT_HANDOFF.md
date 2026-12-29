@@ -558,3 +558,7 @@ From 2c8034904, run `python3 -B -W error tests/bootstrap_recheck.py -v` after an
 ## F220 handoff · 2026-12-29 UTC
 
 From 69c0284e6, run `bash tests/native_syntax.sh expansion` with a matching Linux build after changes to the macro reader. Use the [protocol tests](../audits/F220.md) before extending the runner. F213 proof actions remain separate. No exchange changes.
+
+## F221 handoff · 2026-12-29 UTC
+
+From d104735ec, use `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_given.py` before changing driver path handling. The [fixture](../audits/F221.md) uses stand-ins. Keep the F218 jobs fixture changes when integrating that candidate. No exchange changes.

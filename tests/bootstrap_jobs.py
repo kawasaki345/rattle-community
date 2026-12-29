@@ -116,6 +116,8 @@ class BootstrapJobs(unittest.TestCase):
                 self.assertEqual(result.returncode, 42, result.stderr)
 
         # A supplied compiler skips the reference backend completely.
+        (self.root / output).write_text("installed")
+        (self.root / output).chmod(0o755)
         for settings in ({"BATCH": "0", "BATCH_BYTES": "-1"}, {group: "3"}, {survey: "39"}):
             with self.subTest(given=output, settings=settings):
                 result = subprocess.run(["bash", "bootstrap.sh", output], cwd=self.root,
@@ -198,6 +200,7 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
             with self.subTest(entry=args[0], value=value, minor=minor, settings=settings):
                 marker.write_text("stage")
                 output.write_text("installed")
+                output.chmod(0o755)
                 if value is not None:
                     settings[key] = value
                 result = subprocess.run(["bash", *args], cwd=self.root, env={**env, "MINOR": str(minor), **settings},
@@ -263,6 +266,7 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
                 with self.subTest(args=args, key=key, value=value, diagnostic=diagnostic):
                     marker.write_text("stage")
                     output.write_text("installed")
+                    output.chmod(0o755)
                     result = subprocess.run(["bash", *args], cwd=self.root, capture_output=True,
                                             env=env, text=True, timeout=5)
                     self.assertEqual(result.returncode, expected, result.stderr)
@@ -371,7 +375,8 @@ printf 'sample\\n' | xargs -I {} bash -ec '"$ANTT" nf {} value'
             for args in ([], ["build/rattle"]):
                 with self.subTest(value=value, args=args):
                     marker.touch()
-                    installed.touch()
+                    installed.write_text("installed")
+                    installed.chmod(0o755)
                     result = subprocess.run(
                         ["bash", "bootstrap.sh", *args], cwd=self.root, capture_output=True,
                         env={**self.env, key: value}, timeout=5,
@@ -534,7 +539,8 @@ optimize() { :; }
         target = "x86_64-unknown-linux-musl"
         cargo = self.root / "build/cargo"
         given = self.root / "given"
-        given.touch()
+        given.write_text("supplied")
+        given.chmod(0o755)
         flags = ["--config", "profile.release.lto=false", "--config", "profile.release.codegen-units=16"]
         allocator = ["--config", "env.MALLOC_CONF='narenas:1,dirty_decay_ms:0,muzzy_decay_ms:0'"]
         for prebuilt, light, trim, capped, cargo_jobs in cases:

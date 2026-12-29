@@ -291,7 +291,7 @@ dependencies() {
                 memory.symlink_to("../../" + MEMORY)
             for args in ([], ["build/rattle"]):
                 with self.subTest(kind=kind, args=args):
-                    self.write("build/rattle", "old")
+                    self.write("build/rattle", "old").chmod(0o755)
                     run = subprocess.run(["bash", "bootstrap.sh", *args], cwd=self.root,
                                          env={"PATH": os.environ["PATH"]},
                                          capture_output=True, text=True, timeout=15)

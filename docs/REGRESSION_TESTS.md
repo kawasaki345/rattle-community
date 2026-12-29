@@ -399,6 +399,21 @@ execute a compiler, establish a fixed point or recheck proofs from scratch.
 Run `python3 -B tests/bootstrap_piece_replay.py -v` for the small Linux
 fixture with a stand-in checker.
 
+### Choosing a compiler before bootstrap cleanup
+
+Run the driver with no arguments for the reference route. A faster rebuild
+can use `./bootstrap.sh build/rattle` from the rattle directory with a trusted
+compiler. A supplied compiler changes the trust assumptions. Neither route
+preserves existing stage directories on a valid invocation.
+
+Before starting, keep a separate copy of any compiler under `build/stage1`
+through `build/stage5`. The driver rejects a compiler resolving inside those
+directories or inside the generated call-table, mounts and x86-model trees,
+including their .new directories. It also checks the fixed Stage 0 outputs
+in build/cargo and build/compiler. Supply one nonempty executable file or omit
+the argument entirely. A valid path can still be the wrong compiler. See
+[the preflight tests](../audits/F221.md) for the limits.
+
 ### Building the standalone checker with less compiler memory
 
 Stage 0 links the original AnTT workspace inputs and the local allocator under `build/cargo/standalone`. Cargo can then name the allocator relative to the workspace. The resolver writes its patched lock separately in `build/cargo/antt`. Cargo still runs from the AnTT checkout to select its toolchain. When comparing two clean builds, compare `build/cargo/release/antt` and the resolver lock. Intermediate Rust metadata can contain absolute paths. Use fresh checker caches after a binary change.

@@ -519,3 +519,7 @@ Fixed [early cleanup in the listing driver](../audits/F219.md). Thirteen invalid
 ## F220 · 2026-12-29 UTC
 
 Added [native expansion tests](../audits/F220.md) and stricter test list validation. Two compiler builds each passed 31 expansion tests. F201 passed all 48 parser tests and its 36-test short selection. Linux passed 204 + 49 tests, Windows skipped 33 + 1.
+
+## F221 · 2026-12-29 UTC
+
+[Guarded the bootstrap compiler](../audits/F221.md) before replacing the previous stages. The new tests passed 44 scenarios including links, invalid inputs and caller-relative paths. The 22 job and 15 graph tests passed. Linux passed 211 + 49 tests, Windows skipped 40 + 1.

@@ -16,7 +16,19 @@
 
 set -euo pipefail
 
-given=${1:+$(realpath "$1")}
+# Rattle Community: resolve the caller's path before changing directories.
+given=
+if (( $# > 1 )) || [[ $# == 1 && -z ${1-} ]]; then
+  echo "Usage: $0 [compiler]" >&2
+  exit 2
+fi
+if (( $# )); then
+  # A command substitution would strip newlines from the end of the path.
+  if ! IFS= read -r -d '' given < <(realpath -ez -- "$1"); then
+    echo "error: supplied compiler path could not be resolved" >&2
+    exit 2
+  fi
+fi
 cd "$(dirname "$0")"
 source bootstrap/steps.sh
 
@@ -45,6 +57,30 @@ crates compiler/cli/bootstrap > /dev/null
 crates compiler/cli/rattle > /dev/null
 require_facade
 require_image_sources
+
+# Stage 0 and the initial cleanup can both remove the input to Stage 1.
+if [[ -n $given ]]; then
+  if [[ ! -f $given || ! -s $given || ! -x $given ]]; then
+    echo "error: supplied compiler must be a nonempty executable file" >&2
+    exit 2
+  fi
+  IFS= read -r -d '' build_root < <(realpath -mz -- build)
+  for output in stage{1..5} {call-table,mounts,x86-model}{,.new} \
+      cargo/standalone/{Cargo.toml,Cargo.lock,crates,kernels,tools,allocator} \
+      cargo/antt/Cargo.lock cargo/{release,"$musl"/release}/antt; do
+    if [[ $given/ == "${build_root%/}/$output/"* ]]; then
+      echo "error: supplied compiler would be lost when replacing build/$output" >&2
+      exit 2
+    fi
+  done
+  # generate_sources redirects into existing files and follows their links.
+  for output in build/compiler/{backend/abi/tables/listings,proving/logic-hashes,cli/source-hash}/src/lib.rt; do
+    if [[ $given -ef $output ]]; then
+      echo "error: supplied compiler would be overwritten by $output" >&2
+      exit 2
+    fi
+  done
+fi
 
 rm -rf build/stage{1..5}
 [ "$given" ] || rm -f build/rattle
