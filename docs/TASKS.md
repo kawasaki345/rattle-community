@@ -1391,3 +1391,13 @@ F229-N · native audits checks and generated terms. F229-M · metrics reviews re
 F230-L · lead owns app/bootstrap_evidence.py and the schema description. F224 introduced a retry message that schema 3 cannot distinguish from a run without assembly recovery. Add opt-in --piece-events selecting schema 4 with the existing memory counters and piece_groups. Count complete, aligned messages only after the MIR plan and an in-range piece count in the same Stage 1 attempt. Keep schemas 1–3 unchanged. This counts visible announcements and cannot establish that recovery succeeded.
 
 F230-H · host owns an isolated test_bootstrap_evidence.py candidate. F230-M · metrics checks accounting against the real fixture and retained logs. F230-B · bench reviews malformed or truncated lines, restart scope and CLI compatibility. Lead integrates and tests on Linux and Windows.
+
+## F231 · Compare a six-part table directly with a trusted whole
+
+F231-L · lead owns app/bootstrap_join.py, Linux resource tests and integration. The two F227 comparisons depend on a retained fourth part. Provide compare_six and --six with a whole, header, first, second, third, left fourth and right fourth in that order. Stream directly without writing a missing fourth or reading the whole table into memory. Keep the original framing, hole, index, file and digest checks. Reuse the F229 core and std imports after they are stationary.
+
+F231-H · host owns an isolated extension to test_bootstrap_parts.py. F231-N · native reviews the reconstruction against the existing projections and join_six. F231-M · metrics checks the resource controls. Compare all three CLI layouts and report malformed records without inputs or paths.
+
+## F232 · Give maintainers a tested memory guide
+
+F232-L · lead owns the README entry, memory guide and unreleased changelog. Distinguish the older resumed bootstrap, the retained assembly comparison, fresh reference programs and verdicts, native split checks and local compiler tests. Include commands and failure boundaries. Do not substitute a per-process setting for a machine requirement. F232-D · diagnostics reviews documented main compiler and reference changes against the public fixtures since F67. F232-M · metrics checks comparable limits and guardrails.

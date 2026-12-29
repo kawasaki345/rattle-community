@@ -1,18 +1,19 @@
-"""Compare a saved Named result with its header and four trie projections."""
+"""Compare a saved Named result with its projections, including a split fourth part."""
 
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from app.bootstrap_join import compare_parts
+from app.bootstrap_join import _CHUNK, compare_parts, compare_six
 
 
 ROOT = Path(__file__).resolve().parents[1]
-# The four without_indexes projections print the normal form of no_items.
+# The without_indexes projections print the normal form of no_items.
 NO_ITEMS = (
     "; indexes = λ x. record {limits = record {max_type_depth = 128}; effort = record "
     "{search_depth = 128; max_macro_depth = 128}; count = 0; table = empty; earlier = λ x'. "
@@ -41,12 +42,17 @@ class PartTests(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.paths = [Path(temp.name) / f"private {name}" for name in
                       ("whole", "header", "first", "second", "third", "fourth")]
+        self.six = self.paths[:-1] + [Path(temp.name) / f"private {side} fourth"
+                                     for side in ("left", "right")]
 
     def write(self, whole, first, second=EMPTY, third=EMPTY, fourth=EMPTY):
+        return self.save(self.paths, whole, first, second, third, fourth)
+
+    def save(self, paths, whole, *trees):
         data = named(whole, INDEXES)
-        self.paths[0].write_bytes(data)
-        self.paths[1].write_bytes(named(EMPTY, INDEXES))
-        for path, tree in zip(self.paths[2:], (first, second, third, fourth)):
+        paths[0].write_bytes(data)
+        paths[1].write_bytes(named(EMPTY, INDEXES))
+        for path, tree in zip(paths[2:], trees, strict=True):
             path.write_bytes(named(tree))
         return {"schema": 1, "status": "equal", "bytes": len(data), "sha256": sha256(data).hexdigest()}
 
@@ -129,16 +135,98 @@ class PartTests(unittest.TestCase):
             self.skipTest("cannot create a local symlink")
         self.reject()
 
-    def test_parts_cli(self):
-        def run(status, report, paths):
-            result = subprocess.run([sys.executable, "-B", "-m", "app.bootstrap_join", "--parts", *paths],
-                                    cwd=ROOT, capture_output=True, timeout=15)
-            self.assertEqual((result.returncode, result.stderr), (status, b""))
-            self.assertEqual(json.loads(result.stdout), report)
+    def test_six_empty_and_missing_children(self):
+        for args in (
+            (EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY),
+            (LEFT, LEFT, EMPTY, EMPTY, EMPTY, EMPTY),
+            (RIGHT, LEAF, EMPTY, LEAF, EMPTY, EMPTY),
+            (b"branch [] empty (" + RIGHT + b")", LEAF, EMPTY, LEAF, LEAF, EMPTY),
+        ):
+            with self.subTest(args=args):
+                expected = self.save(self.six, *args)
+                self.assertEqual(compare_six(*self.six), expected)
 
+    def test_six_nested_replacement_across_chunks(self):
+        # Split the index marker in the final projection across a read boundary.
+        shell = b"branch (%s[]) empty empty"
+        token = "7 ∷ ".encode()
+        offset = 2 * _CHUNK - 5
+        n, extra = divmod(offset - named(shell % b"").index(b"; indexes = "), len(token))
+        right = shell % (b"7" * extra + token * n)
+        self.assertEqual(named(right).index(b"; indexes = "), offset)
+        fourth = b"branch [] (" + LEAF + b") (" + right + b")"
+        whole = b"branch [] (" + RIGHT + b") (branch [] empty (" + fourth + b"))"
+        expected = self.save(self.six, whole, LEFT, LEAF, LEAF, LEFT, right)
+        self.assertEqual(compare_six(*self.six), expected)
+        self.assertEqual(set(self.six[0].parent.iterdir()), set(self.six))
+        changed = bytearray(named(right))
+        changed[changed.rindex(b"7")] = ord("8")
+        self.six[-1].write_bytes(changed)
+        with self.assertRaises(ValueError):
+            compare_six(*self.six)
+
+    def test_six_orphans_and_occupied_holes(self):
+        for args in (
+            (EMPTY, EMPTY, EMPTY, EMPTY, EMPTY, LEAF),
+            (LEAF, LEAF, EMPTY, EMPTY, LEAF, EMPTY),
+            (RIGHT, LEAF, EMPTY, LEAF, EMPTY, LEAF),
+            (RIGHT, LEAF, EMPTY, RIGHT, EMPTY, EMPTY),
+            (b"branch [] empty (" + RIGHT + b")", LEAF, EMPTY, LEAF, RIGHT, EMPTY),
+        ):
+            self.save(self.six, *args)
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                compare_six(*self.six)
+
+    def test_six_count_indexes_and_framing(self):
+        self.save(self.six, RIGHT, LEAF, EMPTY, LEAF, EMPTY, EMPTY)
+        for path in self.six:
+            data = path.read_bytes()
+            for bad in (data.replace(b"count = 17", b"count = 18"),
+                        data.replace(b"search_depth = 128", b"search_depth = 32"), data[:-1]):
+                path.write_bytes(bad)
+                with self.subTest(path=path.name), self.assertRaises(ValueError):
+                    compare_six(*self.six)
+            path.write_bytes(data)
+        for path in self.six[-2:]:
+            path.write_bytes(named(EMPTY, INDEXES))
+        with self.assertRaises(ValueError):
+            compare_six(*self.six)
+
+    def check_cli(self, mode, status, report, paths):
+        result = subprocess.run([sys.executable, "-B", "-m", "app.bootstrap_join", mode, *paths],
+                                cwd=ROOT, capture_output=True, timeout=15)
+        self.assertEqual((result.returncode, result.stderr), (status, b""))
+        self.assertEqual(json.loads(result.stdout), report)
+        self.assertNotIn(b"private", result.stdout)
+
+    def test_parts_cli(self):
         expected = self.write(RIGHT, LEAF, EMPTY, LEAF)
         invalid = {"schema": 1, "status": "invalid"}
-        run(0, expected, self.paths)
-        run(2, invalid, self.paths[:-1])
+        self.check_cli("--parts", 0, expected, self.paths)
+        self.check_cli("--parts", 2, invalid, self.paths[:-1])
         self.paths[0].write_bytes(named(LEAF, INDEXES))
-        run(2, invalid, self.paths)
+        self.check_cli("--parts", 2, invalid, self.paths)
+
+    def test_positional_file_named_like_option(self):
+        expected = self.write(EMPTY, EMPTY)
+        folder = self.paths[0].parent
+        self.paths[0].rename(folder / "--six")
+        self.paths[2].write_bytes(named(EMPTY, INDEXES))
+        result = subprocess.run(
+            [sys.executable, "-B", "-m", "app.bootstrap_join", "--six", *self.paths[1:3]],
+            cwd=folder, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, timeout=15,
+        )
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(json.loads(result.stdout), expected)
+
+    def test_six_cli(self):
+        whole = b"branch [] empty (branch [] empty (branch [] empty (" + LEFT + b")))"
+        expected = self.save(self.six, whole, LEAF, EMPTY, LEAF, LEAF, LEFT)
+        invalid = {"schema": 1, "status": "invalid"}
+        self.check_cli("--six", 0, expected, self.six)
+        self.check_cli("--six", 2, invalid, self.six[:-2] + self.six[-2:][::-1])
+        self.check_cli("--six", 2, invalid, self.six[:-1])
+        self.check_cli("--parts", 2, invalid, self.six)
+        self.six[-1].unlink()
+        self.six[-1].mkdir()
+        self.check_cli("--six", 2, invalid, self.six)

@@ -598,3 +598,7 @@ Reproduce with the [F218 commands](../audits/F218.md#fresh-reference-run) in a n
 ## F230 handoff · 2026-12-29 UTC
 
 Run `python3 -B -W error tests/bootstrap_pieces.py` and `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_evidence.py`. Use `--piece-events` on complete driver logs. Check original checker statuses and raw outputs independently for F226. Its standalone assembly stream has no Stage 1 driver markers. F229 is the separate reference trial.
+
+## F231 handoff · 2026-12-29 UTC
+
+Run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_parts.py`. Use `python3 -B -m app.bootstrap_join --six` with [the documented arguments](REGRESSION_TESTS.md#comparing-saved-name-tables) on stopped outputs only. Keep the independent checker logs. The API does not certify the input source or a complete run. After F229 stops, compare its two imports directly as well as through the saved fourth parts.

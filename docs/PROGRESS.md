@@ -559,3 +559,7 @@ The [assembly retry](../audits/F224.md) is opt-in. The F120 replay of 36–39 re
 ## F230 · 2026-12-29 UTC
 
 [Schema 4](../audits/F230.md) counts visible Stage 1 assembly group retries. The real worker fixture recorded two announcements, then three across two attempts. The old resumed build retained the same 837-file comparison and unchanged schema 2 and 3 reports. Linux passed 216 host and 50 integration tests. Windows skipped 40 and one.
+
+## F231 · 2026-12-29 UTC
+
+[Direct six-part comparison](../audits/F231.md) matched the same 70,543,232 core bytes and 47,382,752 std bytes as the previous two-step comparison. Swapped halves and the unrelated std whole failed. The Python reader ran under a 64 MiB address-space limit. A repeat initially stopped at the harness's old directory check. We corrected the expected directory before repeating the measurements.

@@ -1,4 +1,4 @@
-"""Compare trusted two-way or five-way Named projections with an existing whole normal form.
+"""Compare trusted two-, five- or six-way Named projections with an existing whole normal form.
 
 The inputs are stationary, single-line AnTT prints. This checks byte equality,
 not the meaning of expressions in the tree or the origin of the projections.
@@ -126,17 +126,25 @@ _NO_ITEMS = (
 ).encode()
 
 
-def _child(source: BinaryIO, table: _Table) -> Iterator[bytes]:
+def _child(source: BinaryIO, table: _Table, odd: Iterator[bytes] | None = None) -> Iterator[bytes]:
     if table.empty:
         yield _HOLE
-    else:
-        yield b" ("
-        yield from _chunks(source, len(table.header), table.indexes)
-        yield b")"
+        return
+    stop = table.indexes
+    if odd is not None:
+        stop -= len(_HOLE)
+        source.seek(stop)
+        if source.read(len(_HOLE)) != _HOLE:
+            raise ValueError("missing odd child placeholder")
+    yield b" ("
+    yield from _chunks(source, len(table.header), stop)
+    if odd is not None:
+        yield from odd
+    yield b")"
 
 
 def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
-           third: BinaryIO, fourth: BinaryIO) -> Iterator[bytes]:
+           third: BinaryIO, fourth: BinaryIO, right_fourth: BinaryIO | None = None) -> Iterator[bytes]:
     h = _table(header)
     if not h.empty:
         raise ValueError("expected an empty header trie")
@@ -146,11 +154,22 @@ def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
         raise ValueError("missing index settings")
     indexes = _INDEX + settings[0] + _NO_ITEMS
     parts = (first, second, third, fourth)
-    a, b, c, d = tables = tuple(map(_table, parts))
+    if right_fourth is not None:
+        parts += (right_fourth,)
+    tables = tuple(map(_table, parts))
+    a, b, c, d = tables[:4]
     for source, table in zip(parts, tables):
         source.seek(table.indexes)
         if table.header != h.header or source.read(len(indexes) + 1) != indexes:
             raise ValueError("inconsistent projection")
+
+    # join_six supplies the last quarter as two tables. Check even when
+    # a missing root or third part would bypass rendering that quarter.
+    last = None
+    if right_fourth is not None:
+        if d.empty and not tables[4].empty:
+            raise ValueError("missing fourth part root")
+        last = _child(right_fourth, tables[4])
 
     # The first part carries the root and its even child. The odd child
     # of each is an empty placeholder. Replace the inner one first.
@@ -170,19 +189,9 @@ def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
             yield from _chunks(first, 0, a.indexes - len(_HOLE))
         else:
             raise ValueError("invalid even child")
-        if c.empty:
-            if not d.empty:
-                raise ValueError("missing odd child")
-            yield _HOLE
-        else:
-            cut = c.indexes - len(_HOLE)
-            third.seek(cut)
-            if third.read(len(_HOLE)) != _HOLE:
-                raise ValueError("invalid odd child")
-            yield b" ("
-            yield from _chunks(third, len(c.header), cut)
-            yield from _child(fourth, d)
-            yield b")"
+        if c.empty and not d.empty:
+            raise ValueError("missing odd child")
+        yield from _child(third, c, _child(fourth, d, last))
     yield from _chunks(header, h.indexes, h.size)
 
 
@@ -214,10 +223,17 @@ def compare_parts(whole: Path, header: Path, first: Path, second: Path,
     return _compare(whole, (header, first, second, third, fourth), _parts)
 
 
+def compare_six(whole: Path, header: Path, first: Path, second: Path,
+                third: Path, left_fourth: Path, right_fourth: Path) -> dict:
+    return _compare(whole, (header, first, second, third, left_fourth, right_fourth), _parts)
+
+
 def main() -> int:
     try:
         args = sys.argv[1:]
-        if len(args) == 7 and args[0] == "--parts":
+        if len(args) == 8 and args[0] == "--six":
+            result = compare_six(*map(Path, args[1:]))
+        elif len(args) == 7 and args[0] == "--parts":
             result = compare_parts(*map(Path, args[1:]))
         else:
             whole, left, right = args

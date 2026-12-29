@@ -226,6 +226,14 @@ python3 -B -m app.bootstrap_join --parts "$BASE/Imported_std" \
 Only the header carries the original indexes. The other four records
 must have the current empty index format with the same settings.
 
+When the fourth part is split in two, use the [six-part comparison](../audits/F231.md). The last two files come from applying `left_table` and `right_table` to the same `fourth_part`. No saved unsplit fourth part is needed.
+
+```bash
+python3 -B -m app.bootstrap_join --six "$BASE/Imported_std" \
+  "$WORK/HeaderImported_std" "$WORK/FirstImported_std" "$WORK/SecondImported_std" \
+  "$WORK/ThirdImported_std" "$WORK/LeftFourthImported_std" "$WORK/RightFourthImported_std"
+```
+
 Exit 0 returns schema 1 with status `equal`, the byte count and SHA-256 of
 the matching result. A mismatch, unsupported format or read failure returns
 2 with status `invalid`. Keep the original checker verdicts. This command
