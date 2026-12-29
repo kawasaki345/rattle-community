@@ -1425,3 +1425,9 @@ F235-H · host owns isolated fixtures for the new seven-part comparison. F235-N 
 F236-L · lead owns isolated replay and raw comparisons. After F234 the third part and the left side of the fourth still had F229 peaks above 1,920 MiB. The second was close to that setting. Run a complete import schedule under that single checker allowance on retained syntax dependencies. Recheck all projections and joins. Preserve the first trial's control failures. This is an isolated core import, with no driver mode or end-to-end claim.
 
 F236-N · native owns a local composition candidate for splitting these subtrees with explicit proofs. F236-H · host designs a local comparison of the intermediates against earlier projections. F236-M · metrics reviews memory and cache scope. Lead will integrate validated evidence separately from F229 and F234.
+
+## F237 · Compare the ten projections without retained intermediates
+
+F237-L · lead owns the streaming reader, integration and real-data validation. F236 can be checked in stages with saved intermediate results from F218 and F229. Add a direct comparison from the measured ten files to the F14 whole table. Keep the six- and seven-part readers compatible, including missing-root and index checks. No driver change.
+
+F237-H · host owns isolated coverage for empty ancestors, malformed projections, nested reconstruction and argument order. F237-N · native checks the order of substitutions against join_ten. F237-B · bench reviews the direct comparison and memory boundary.

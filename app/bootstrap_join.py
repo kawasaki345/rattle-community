@@ -1,4 +1,4 @@
-"""Compare trusted two-, five- or six-way Named projections with an existing whole normal form.
+"""Compare trusted two-, five-, six-, seven- or ten-way Named projections with an existing whole normal form.
 
 The inputs are stationary, single-line AnTT prints. This checks byte equality,
 not the meaning of expressions in the tree or the origin of the projections.
@@ -143,8 +143,31 @@ def _child(source: BinaryIO, table: _Table, odd: Iterator[bytes] | None = None) 
     yield b")"
 
 
+def _paired_child(head: BinaryIO, table: _Table, tail: BinaryIO, other: _Table,
+                  odd: Iterator[bytes]) -> Iterator[bytes]:
+    """Fill the even child's odd slot, then the root's odd slot."""
+    if table.empty:
+        yield _HOLE
+        return
+    inner = b" empty) empty"
+    head.seek(table.indexes - len(inner))
+    suffix = head.read(len(inner))
+    yield b" ("
+    if suffix == inner:
+        yield from _chunks(head, len(table.header), table.indexes - len(inner))
+        yield from _child(tail, other)
+        yield b")"
+    elif suffix.endswith(b" empty empty") and other.empty:
+        yield from _chunks(head, len(table.header), table.indexes - len(_HOLE))
+    else:
+        raise ValueError("invalid even child")
+    yield from odd
+    yield b")"
+
+
 def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
-           third: BinaryIO, fourth: BinaryIO, right_fourth: BinaryIO | None = None) -> Iterator[bytes]:
+           third: BinaryIO, fourth: BinaryIO, right_fourth: BinaryIO | None = None,
+           first_tail: BinaryIO | None = None, *extra: BinaryIO) -> Iterator[bytes]:
     h = _table(header)
     if not h.empty:
         raise ValueError("expected an empty header trie")
@@ -156,6 +179,9 @@ def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
     parts = (first, second, third, fourth)
     if right_fourth is not None:
         parts += (right_fourth,)
+    if first_tail is not None:
+        parts += (first_tail,)
+    parts += extra
     tables = tuple(map(_table, parts))
     a, b, c, d = tables[:4]
     for source, table in zip(parts, tables):
@@ -171,6 +197,29 @@ def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
             raise ValueError("missing fourth part root")
         last = _child(right_fourth, tables[4])
 
+    # join_ten adds three tails. Check missing roots eagerly because
+    # _child and _paired_child skip their descendants for an empty tree.
+    second_odd = None
+    if extra:
+        right_second, tail_third, tail_left_fourth = extra
+        r, t, u = tables[6:]
+        if (b.empty and not r.empty) or (c.empty and not t.empty) or (d.empty and not u.empty):
+            raise ValueError("missing projection root")
+        second_odd = _child(right_second, r)
+        fourth_child = _paired_child(fourth, d, tail_left_fourth, u, last)
+        odd_child = _paired_child(third, c, tail_third, t, fourth_child)
+    else:
+        odd_child = _child(third, c, _child(fourth, d, last))
+
+    # join_seven splits the even grandchild. A nonempty tail always
+    # needs all three ancestors, even if no other quarter has data.
+    inner = b" empty) empty"
+    deep = b" empty)" + inner
+    first.seek(a.indexes - len(deep))
+    suffix = first.read(len(deep))
+    if first_tail is not None and not tables[5].empty and (a.empty or suffix != deep):
+        raise ValueError("missing first part ancestor")
+
     # The first part carries the root and its even child. The odd child
     # of each is an empty placeholder. Replace the inner one first.
     if a.empty:
@@ -178,12 +227,18 @@ def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
             raise ValueError("missing root")
         yield from _chunks(first, 0, a.indexes)
     else:
-        inner = b" empty) empty"
-        first.seek(a.indexes - len(inner))
-        suffix = first.read(len(inner))
-        if suffix == inner:
-            yield from _chunks(first, 0, a.indexes - len(inner))
-            yield from _child(second, b)
+        if suffix.endswith(inner):
+            if first_tail is None:
+                yield from _chunks(first, 0, a.indexes - len(inner))
+            elif suffix == deep:
+                yield from _chunks(first, 0, a.indexes - len(deep))
+                yield from _child(first_tail, tables[5])
+                yield b")"
+            elif suffix.endswith(b" empty" + inner):
+                yield from _chunks(first, 0, a.indexes - len(inner))
+            else:
+                raise ValueError("invalid even grandchild")
+            yield from _child(second, b, second_odd)
             yield b")"
         elif suffix.endswith(b" empty empty") and b.empty:
             yield from _chunks(first, 0, a.indexes - len(_HOLE))
@@ -191,7 +246,7 @@ def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
             raise ValueError("invalid even child")
         if c.empty and not d.empty:
             raise ValueError("missing odd child")
-        yield from _child(third, c, _child(fourth, d, last))
+        yield from odd_child
     yield from _chunks(header, h.indexes, h.size)
 
 
@@ -228,10 +283,28 @@ def compare_six(whole: Path, header: Path, first: Path, second: Path,
     return _compare(whole, (header, first, second, third, left_fourth, right_fourth), _parts)
 
 
+def compare_seven(whole: Path, header: Path, head: Path, tail: Path, second: Path,
+                  third: Path, left_fourth: Path, right_fourth: Path) -> dict:
+    return _compare(whole, (header, head, second, third, left_fourth, right_fourth, tail), _parts)
+
+
+def compare_ten(whole: Path, header: Path, head_first: Path, tail_first: Path,
+                left_second: Path, right_second: Path, head_third: Path, tail_third: Path,
+                head_left_fourth: Path, tail_left_fourth: Path, right_fourth: Path) -> dict:
+    # Keep the first six slots in the same order as compare_seven.
+    sources = (header, head_first, left_second, head_third, head_left_fourth, right_fourth,
+               tail_first, right_second, tail_third, tail_left_fourth)
+    return _compare(whole, sources, _parts)
+
+
 def main() -> int:
     try:
         args = sys.argv[1:]
-        if len(args) == 8 and args[0] == "--six":
+        if len(args) == 12 and args[0] == "--ten":
+            result = compare_ten(*map(Path, args[1:]))
+        elif len(args) == 9 and args[0] == "--seven":
+            result = compare_seven(*map(Path, args[1:]))
+        elif len(args) == 8 and args[0] == "--six":
             result = compare_six(*map(Path, args[1:]))
         elif len(args) == 7 and args[0] == "--parts":
             result = compare_parts(*map(Path, args[1:]))

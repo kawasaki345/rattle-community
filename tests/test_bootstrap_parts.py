@@ -1,4 +1,4 @@
-"""Compare a saved Named result with its projections, including a split fourth part."""
+"""Compare a saved Named result with its projections, including nested splits."""
 
 from hashlib import sha256
 import json
@@ -9,7 +9,7 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from app.bootstrap_join import _CHUNK, compare_parts, compare_six
+from app.bootstrap_join import _CHUNK, compare_parts, compare_seven, compare_six, compare_ten
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,6 +36,12 @@ def named(tree, indexes=NO_ITEMS):
     return "record {failures = []; count = 17; own = λ x. ".encode() + tree + indexes
 
 
+def branch(even=EMPTY, odd=EMPTY):
+    def child(tree):
+        return EMPTY if tree == EMPTY else b"(" + tree + b")"
+    return b"branch [] " + child(even) + b" " + child(odd)
+
+
 class PartTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -44,6 +50,12 @@ class PartTests(unittest.TestCase):
                       ("whole", "header", "first", "second", "third", "fourth")]
         self.six = self.paths[:-1] + [Path(temp.name) / f"private {side} fourth"
                                      for side in ("left", "right")]
+        self.seven = self.six[:2] + [Path(temp.name) / "private head",
+                                     Path(temp.name) / "private tail"] + self.six[3:]
+        splits = ("left second", "right second", "head third", "tail third",
+                  "head left fourth", "tail left fourth")
+        extra = [Path(temp.name) / f"private {s}" for s in splits]
+        self.ten = self.seven[:4] + extra + self.seven[-1:]
 
     def write(self, whole, first, second=EMPTY, third=EMPTY, fourth=EMPTY):
         return self.save(self.paths, whole, first, second, third, fourth)
@@ -192,6 +204,110 @@ class PartTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare_six(*self.six)
 
+    def test_seven_empty_ancestors_and_siblings(self):
+        for whole, head, second, third in (
+            (EMPTY, EMPTY, EMPTY, EMPTY), (LEAF, LEAF, EMPTY, EMPTY),
+            (RIGHT, LEAF, EMPTY, LEAF), (branch(RIGHT), LEFT, LEAF, EMPTY),
+            (branch(LEFT), branch(LEFT), EMPTY, EMPTY),
+        ):
+            with self.subTest(whole=whole):
+                expected = self.save(self.seven, whole, head, EMPTY, second, third, EMPTY, EMPTY)
+                self.assertEqual(compare_seven(*self.seven), expected)
+
+    def test_seven_nested_empty_entry_lists_preserve_all_children(self):
+        tail = b"branch (" + "7 ∷ ".encode() * 12000 + b"[]) empty empty"
+        head = branch(branch(LEFT))
+        whole = branch(branch(branch(LEAF, tail), RIGHT), branch(LEAF, branch(EMPTY, LEFT)))
+        expected = self.save(self.seven, whole, head, tail, RIGHT, LEFT, LEAF, LEFT)
+        self.assertEqual(compare_seven(*self.seven), expected)
+        self.assertEqual(set(self.seven[0].parent.iterdir()), set(self.seven))
+        self.seven[3].write_bytes(named(tail.replace(b"7", b"8", 1)))
+        with self.assertRaises(ValueError):
+            compare_seven(*self.seven)
+
+    def test_seven_missing_ancestors_and_occupied_placeholders(self):
+        for whole, head, tail, second, third in (
+            (EMPTY, EMPTY, LEAF, EMPTY, EMPTY), (LEAF, LEAF, LEAF, EMPTY, EMPTY),
+            (LEFT, LEFT, LEAF, EMPTY, EMPTY), (LEAF, LEAF, EMPTY, LEAF, EMPTY),
+            (EMPTY, EMPTY, EMPTY, EMPTY, LEAF),
+            (LEAF, RIGHT, EMPTY, EMPTY, EMPTY),
+            (LEFT, branch(RIGHT), EMPTY, EMPTY, EMPTY),
+            (branch(LEFT), branch(branch(RIGHT)), EMPTY, EMPTY, EMPTY),
+        ):
+            self.save(self.seven, whole, head, tail, second, third, EMPTY, EMPTY)
+            with self.subTest(head=head, tail=tail), self.assertRaises(ValueError):
+                compare_seven(*self.seven)
+
+    def test_seven_metadata_even_when_tail_is_empty(self):
+        self.save(self.seven, LEFT, LEFT, EMPTY, EMPTY, EMPTY, EMPTY, EMPTY)
+        for path in self.seven:
+            data = path.read_bytes()
+            for bad in (data.replace(b"count = 17", b"count = 18"),
+                        data.replace(b"failures = []", b"failures = [1]"),
+                        data.replace(b"search_depth = 128", b"search_depth = 32"),
+                        data.replace(b"heads = empty", b"heads = branch [] empty empty")):
+                path.write_bytes(bad)
+                with self.subTest(path=path.name), self.assertRaises(ValueError):
+                    compare_seven(*self.seven)
+            path.write_bytes(data)
+
+    def test_ten_empty_root_and_orphans(self):
+        expected = self.save(self.ten, EMPTY, *([EMPTY] * 9))
+        self.assertEqual(compare_ten(*self.ten), expected)
+        for path in self.ten[3:]:
+            path.write_bytes(named(LEAF))
+            with self.subTest(orphan=path.name), self.assertRaises(ValueError):
+                compare_ten(*self.ten)
+            path.write_bytes(named(EMPTY))
+        # Existing roots with no even child must not absorb an orphan tail.
+        expected = self.save(self.ten, branch(LEAF, branch(EMPTY, RIGHT)), LEFT, EMPTY, EMPTY, EMPTY,
+                             LEAF, EMPTY, LEAF, EMPTY, LEAF)
+        self.assertEqual(compare_ten(*self.ten), expected)
+        for path in (self.ten[5], self.ten[7], self.ten[9]):
+            path.write_bytes(named(LEAF))
+            with self.subTest(orphan=path.name), self.assertRaises(ValueError):
+                compare_ten(*self.ten)
+            path.write_bytes(named(EMPTY))
+
+    def test_ten_occupied_placeholders(self):
+        whole = branch(RIGHT, branch(LEAF, LEFT))
+        expected = self.save(self.ten, whole, LEFT, EMPTY, LEAF, EMPTY,
+                             LEFT, EMPTY, LEFT, EMPTY, EMPTY)
+        self.assertEqual(compare_ten(*self.ten), expected)
+        for path, occupied in ((self.ten[4], RIGHT), (self.ten[6], branch(RIGHT)),
+                               (self.ten[8], branch(RIGHT))):
+            saved = path.read_bytes()
+            path.write_bytes(named(occupied))
+            with self.subTest(occupied=path.name), self.assertRaises(ValueError):
+                compare_ten(*self.ten)
+            path.write_bytes(saved)
+
+    def test_ten_metadata_on_unused_projections(self):
+        self.save(self.ten, LEAF, LEAF, *([EMPTY] * 8))
+        for path in self.ten[4:10]:
+            for bad in (named(EMPTY, INDEXES), named(EMPTY).replace(b"count = 17", b"count = 18"),
+                        named(EMPTY).replace(b"max_type_depth = 128", b"max_type_depth = 32")):
+                path.write_bytes(bad)
+                with self.subTest(path=path.name), self.assertRaises(ValueError):
+                    compare_ten(*self.ten)
+            path.write_bytes(named(EMPTY))
+
+    def test_ten_nested_reconstruction_and_cli_order(self):
+        a, b, c, d, e = (f"branch ({i} ∷ []) empty empty".encode() for i in range(1, 6))
+        whole = branch(branch(branch(EMPTY, a), branch(LEAF, b)),
+                       branch(branch(LEFT, c), branch(branch(RIGHT, d), e)))
+        expected = self.save(self.ten, whole, branch(LEFT), a, LEFT, b, branch(branch(LEFT)), c,
+                             branch(branch(RIGHT)), d, e)
+        self.assertEqual(compare_ten(*self.ten), expected)
+        self.assertEqual(set(self.ten[0].parent.iterdir()), set(self.ten))
+        self.check_cli("--ten", 0, expected, self.ten)
+        invalid = {"schema": 1, "status": "invalid"}
+        swapped = self.ten.copy()
+        swapped[7], swapped[9] = swapped[9], swapped[7]
+        self.check_cli("--ten", 2, invalid, swapped)
+        self.check_cli("--ten", 2, invalid, self.ten[:-1])
+        self.check_cli("--seven", 2, invalid, self.ten)
+
     def check_cli(self, mode, status, report, paths):
         result = subprocess.run([sys.executable, "-B", "-m", "app.bootstrap_join", mode, *paths],
                                 cwd=ROOT, capture_output=True, timeout=15)
@@ -210,14 +326,16 @@ class PartTests(unittest.TestCase):
     def test_positional_file_named_like_option(self):
         expected = self.write(EMPTY, EMPTY)
         folder = self.paths[0].parent
-        self.paths[0].rename(folder / "--six")
         self.paths[2].write_bytes(named(EMPTY, INDEXES))
-        result = subprocess.run(
-            [sys.executable, "-B", "-m", "app.bootstrap_join", "--six", *self.paths[1:3]],
-            cwd=folder, env={**os.environ, "PYTHONPATH": str(ROOT)}, capture_output=True, timeout=15,
-        )
-        self.assertEqual((result.returncode, result.stderr), (0, b""))
-        self.assertEqual(json.loads(result.stdout), expected)
+        for option in ("--parts", "--six", "--seven", "--ten"):
+            (folder / option).write_bytes(self.paths[0].read_bytes())
+            result = subprocess.run(
+                [sys.executable, "-B", "-m", "app.bootstrap_join", option, *self.paths[1:3]],
+                cwd=folder, env={**os.environ, "PYTHONPATH": str(ROOT)},
+                capture_output=True, timeout=15,
+            )
+            self.assertEqual((result.returncode, result.stderr), (0, b""))
+            self.assertEqual(json.loads(result.stdout), expected)
 
     def test_six_cli(self):
         whole = b"branch [] empty (branch [] empty (branch [] empty (" + LEFT + b")))"
@@ -230,3 +348,14 @@ class PartTests(unittest.TestCase):
         self.six[-1].unlink()
         self.six[-1].mkdir()
         self.check_cli("--six", 2, invalid, self.six)
+
+    def test_seven_cli(self):
+        whole = branch(branch(RIGHT, LEFT))
+        expected = self.save(self.seven, whole, branch(LEFT), LEAF, LEFT, EMPTY, EMPTY, EMPTY)
+        invalid = {"schema": 1, "status": "invalid"}
+        self.check_cli("--seven", 0, expected, self.seven)
+        swapped = self.seven.copy()
+        swapped[3], swapped[4] = swapped[4], swapped[3]
+        self.check_cli("--seven", 2, invalid, swapped)
+        self.check_cli("--seven", 2, invalid, self.seven[:-1])
+        self.check_cli("--six", 2, invalid, self.seven)

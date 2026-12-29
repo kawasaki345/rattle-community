@@ -614,3 +614,7 @@ On c89fa5aa2 plus F229, follow the fresh Linux command in [F229](../audits/F229.
 ## F226 handoff · 2026-12-29 UTC
 
 At af91c1bb2 plus this evidence, run `python3 -B -m app.bootstrap_survey "$WORK"` and `python3 -B -m app.bootstrap_pieces "$WORK" "$PROGRAM"` on the stopped copy. The new and original survey digests matched over 89,119 requests. Prior translations and cached dependencies were reused. Keep the 1,920 MiB core import experiments separate. No exchange changes.
+
+## F234–F237 handoff · 2026-12-29 UTC
+
+On 1950f375a plus these changes, use `python3 -B -W error tests/native_split.py` with the matching checker and generated mounts. The fresh report checked 44 declarations. The release and debug tests and both refusal controls passed. Linux passed 239 host and 50 integration tests. The six-part schedule remains the only one of these three offered by the driver. Next check the same isolated projections against std before considering any scheduling change. No file exchange changes.

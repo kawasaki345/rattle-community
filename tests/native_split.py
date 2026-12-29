@@ -37,7 +37,8 @@ class SplitTests(unittest.TestCase):
         self.assertCountEqual(trust["native_extensions"], ["nat", "char", "string"])
 
         # A successful check of the remaining module would miss a deleted lemma.
-        for name in ("join_tables", "join_five", "join_six"):
+        for name in ("join_tables", "join_five", "join_six", "join_first_parts", "join_seven",
+                     "join_third_parts", "join_fourth_left_parts", "join_ten"):
             with self.subTest(name=name):
                 matches = [d for d in doc["declarations"] if d["name"] == name]
                 self.assertEqual(len(matches), 1)

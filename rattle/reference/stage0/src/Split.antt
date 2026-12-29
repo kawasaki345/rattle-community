@@ -5,7 +5,7 @@
 from RattleReference.Names.Items use no_items
 from RattleReference.Tries use Trie, branch, empty
 from RattleStage0 use Named
-from std.Path use refl, ◌≡◌
+from std.Path use refl, ◌≡◌, ◌∙◌
 
 mod _ {A : Type 0} where
   abbrev take_left : Trie A → Trie A
@@ -118,3 +118,78 @@ pub join_six : (it : Named)
         (join_table (left_table (fourth_part it)) (right_table (fourth_part it)))
       ≡ it
 join_six it = rw (join_tables (fourth_part it)) (join_five it)
+
+-- Rattle Community: split the even grandchild, keeping both ancestors in the head.
+mod _ {A : Type 0} where
+  abbrev head_tree : Trie A → Trie A
+  head_tree empty = empty
+  head_tree (branch own even _) = branch own (first even) empty
+
+  abbrev tail_tree : Trie A → Trie A
+  tail_tree empty = empty
+  tail_tree (branch _ even _) = second even
+
+  abbrev restore_first : Trie A → Trie A → Trie A
+  restore_first empty _ = empty
+  restore_first (branch own even _) rest =
+      branch own (rebuild even rest empty empty) empty
+
+  restore_first_split : (t : Trie A) → restore_first (head_tree t) (tail_tree t) ≡ first t
+  restore_first_split empty = refl
+  restore_first_split (branch own empty _) = refl
+  restore_first_split (branch own (branch entries child _) _) =
+      λ i. branch own (branch entries (join_split child i) empty) empty
+
+abbrev pub first_head : Named → Named
+first_head it = record (without_indexes it) { own = λ x. head_tree (it.own x) }
+
+abbrev pub first_tail : Named → Named
+first_tail it = record (without_indexes it) { own = λ x. tail_tree (it.own x) }
+
+abbrev pub join_first : Named → Named → Named
+join_first a b = record a { own = λ x. restore_first (a.own x) (b.own x) }
+
+pub join_first_parts : (it : Named) → join_first (first_head it) (first_tail it) ≡ first_part it
+join_first_parts it = λ i. record (first_part it) { own = λ x. restore_first_split (it.own x) i }
+
+pub join_seven : (it : Named)
+    → join_parts (named_header it) (join_first (first_head it) (first_tail it))
+        (second_part it) (third_part it)
+        (join_table (left_table (fourth_part it)) (right_table (fourth_part it)))
+      ≡ it
+join_seven it = rw (join_first_parts it) (join_six it)
+
+-- Rattle Community: the first two quarters recover the left table without its indexes.
+rebuild_left : {A : Type 0} (t : Trie A) → rebuild (first t) (second t) empty empty ≡ take_left t
+rebuild_left empty = refl
+rebuild_left (branch own even _) = λ i. branch own (join_split even i) empty
+
+abbrev pub join_left : Named → Named → Named
+join_left a b = record a { own = λ x. rebuild (a.own x) (b.own x) empty empty }
+
+join_left_parts : (it : Named)
+    → join_left (first_part it) (second_part it) ≡ left_table (without_indexes it)
+join_left_parts it = λ i. record (without_indexes it) { own = λ x. rebuild_left (it.own x) i }
+
+pub join_third_parts : (it : Named)
+    → join_left (first_part (right_table it)) (second_part (right_table it)) ≡ third_part it
+join_third_parts it = join_left_parts (right_table it)
+
+pub join_fourth_left_parts : (it : Named)
+    → join_left (first_part (fourth_part it)) (second_part (fourth_part it))
+      ≡ left_table (fourth_part it)
+join_fourth_left_parts it = join_left_parts (fourth_part it)
+
+pub join_ten : (it : Named)
+    → join_parts (named_header it) (join_first (first_head it) (first_tail it))
+        (join_table (left_table (second_part it)) (right_table (second_part it)))
+        (join_left (first_part (right_table it)) (second_part (right_table it)))
+        (join_table
+          (join_left (first_part (fourth_part it)) (second_part (fourth_part it)))
+          (right_table (fourth_part it)))
+      ≡ it
+join_ten it =
+    (λ i. join_parts (named_header it) (join_first (first_head it) (first_tail it))
+        (join_tables (second_part it) i) (join_third_parts it i)
+        (join_table (join_fourth_left_parts it i) (right_table (fourth_part it))))
+    ∙ join_seven it

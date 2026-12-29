@@ -236,6 +236,27 @@ python3 -B -m app.bootstrap_join --six "$BASE/Imported_std" \
   "$WORK/ThirdImported_std" "$WORK/LeftFourthImported_std" "$WORK/RightFourthImported_std"
 ```
 
+To check the [extra split of the first quarter](../audits/F234.md), replace the first projection with its head and tail. This offline comparison expects seven saved projections and one trusted whole.
+
+```bash
+python3 -B -m app.bootstrap_join --seven "$BASE/Imported_core" \
+  "$WORK/HeaderImported_core" "$WORK/HeadFirstImported_core" "$WORK/TailFirstImported_core" \
+  "$WORK/SecondImported_core" "$WORK/ThirdImported_core" \
+  "$WORK/LeftFourthImported_core" "$WORK/RightFourthImported_core"
+```
+
+For the [ten-part comparison](../audits/F236.md), the second quarter, third quarter and left side of the fourth each have two files. Read the ten projections directly in the order used by `join_ten`.
+
+```bash
+python3 -B -m app.bootstrap_join --ten "$BASE/Imported_core" \
+  "$WORK/HeaderImported_core" "$WORK/HeadFirstImported_core" "$WORK/TailFirstImported_core" \
+  "$WORK/LeftSecondImported_core" "$WORK/RightSecondImported_core" \
+  "$WORK/HeadThirdImported_core" "$WORK/TailThirdImported_core" \
+  "$WORK/HeadLeftFourthImported_core" "$WORK/TailLeftFourthImported_core" "$WORK/RightFourthImported_core"
+```
+
+Both commands compare existing print forms. The driver does not generate seven- or ten-part layouts.
+
 Exit 0 returns schema 1 with status `equal`, the byte count and SHA-256 of
 the matching result. A mismatch, unsupported format or read failure returns
 2 with status `invalid`. Keep the original checker verdicts. This command

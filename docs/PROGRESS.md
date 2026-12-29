@@ -575,3 +575,7 @@ Added opt-in [fixed-six imports](../audits/F229.md) with checked inner and outer
 ## F226 · 2026-12-29 UTC
 
 The [complete Stage 1 reassembly](../audits/F226.md) at 2,304 MiB per checker matched all 419 pieces and the F194 executable. The 900-request survey failed twice in round 1011. Using 300 requests and auto piece recovery completed all 443 checker calls including one refusal.
+
+## F234–F237 · 2026-12-29 UTC
+
+Proved [first-quarter reconstruction](../audits/F234.md) and the [ten-part composition](../audits/F236.md). The first projection alone was refused at 1,920 MiB. All ten import normalizations and sixteen module checks then succeeded at that setting on retained syntax dependencies. Direct seven- and ten-part readers reproduced the 70,543,232-byte core import.
