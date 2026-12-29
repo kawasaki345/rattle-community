@@ -55,6 +55,7 @@ if [[ $1 = check ]]; then
   fi
   if [[ $FAULT = check && $name = Round2_std ]]; then touch injected; refuse; fi
   if [[ $FAULT = join && $name = Crate_core ]]; then touch injected; refuse; fi
+  if [[ $FAULT = "check-$name" ]]; then touch injected; refuse; fi
   exit 0
 fi
 [[ $1 = nf ]]
@@ -82,7 +83,7 @@ case $name in
 esac
 case $FAULT:$name in
   malformed:HeaderCrate_core) touch injected; count=00 ;;
-  mismatch:FirstCrate_core) touch injected; count=1 ;;
+  mismatch:FirstCrate_core|mismatch:RightFourthImported_core) touch injected; count=1 ;;
 esac
 if [[ $name = Round2_std && $FAULT = @(nf|failed|bad|empty) ]]; then
   touch injected
@@ -417,4 +418,93 @@ done
 # the same count. Stop at the last read, before the first translation.
 drive full "$restart" starts "$mode"
 [[ $(paste -sd' ' full/starts) = 'HeaderCrate_core HeaderCrate_std HeaderCrate_other Crate_app' ]]
+
+# Fixed six splits only the last import projection. Its checked join is
+# the fifth argument of join_parts. Finishes still use ordinary quarters.
+mode=fixed-six
+marker=split-names-$mode
+left=LeftFourthImported_core
+right=RightFourthImported_core
+inner=FourthImported_core
+prefix= seen=
+for side in Header First Second Third; do
+  prefix+=" ${side}Imported_core check-${side}Imported_core"
+  seen+=" check-${side}Imported_core"
+done
+first_six="${prefix# } $left check-$left $right check-$right"
+recheck="${seen# } check-$left check-$right"
+joins="check-$inner check-Imported_core"
+group="$first_six $joins${imports//Imported/Crate}"
+cached="$recheck $joins${checked//Imported/Crate}"
+tail="Part1_std $two ${group//_core/_std} $later ${group//_core/_other} Crate_app Ends"
+restart="$cached $two ${cached//_core/_std} $later ${cached//_core/_other} Ends"
+drive six "$group $tail" '' "$mode"
+src=six/src
+for side in Left Right; do
+  projection=${side,,}_table
+  step "$src/Step${side}FourthImported_core.antt" "$projection (fourth_part (import_crate *))" Syntax100_core
+  step "$src/Step${side}FourthImported_std.antt" "$projection (fourth_part ($term))" "$deps"
+done
+for crate in core std other; do
+  name=FourthImported_$crate
+  [[ ! -e six/$name && ! -e $src/Step$name.antt && -f six/$name.check.log ]]
+  step "$src/$name.antt" 'join_table *' "Left$name Right$name"
+  grep -Fxq "value = join_table Left$name Right$name" "$src/$name.antt"
+  names=${parts//_core/_$crate}
+  step "$src/Imported_$crate.antt" 'join_parts *' "${names# }"
+  grep -Fxq "value = join_parts$names" "$src/Imported_$crate.antt"
+done
+step "$src/StepFourthCrate_std.antt" 'fourth_part (finish_crate * Imported_std)' 'Imported_std Crate_core'
+step "$src/Crate_std.antt" 'join_parts *' 'HeaderCrate_std FirstCrate_std SecondCrate_std ThirdCrate_std FourthCrate_std'
+cp "$src/Lib.antt" before
+check_fixed_layout six "$mode"
+# An interrupted define can leave an incomplete module beside the raw files.
+printf 'partial' > "six/$inner.new"
+drive six "$restart" starts "$mode"
+[[ ! -e six/$inner.new ]]
+grep -Fxq "value = join_table $left $right" "$src/$inner.antt"
+[[ $(paste -sd' ' six/starts) = 'HeaderCrate_core HeaderCrate_std HeaderCrate_other Crate_app' ]]
+cmp before "$src/Lib.antt"
+
+# A failed check can leave its raw value. Recheck it before proceeding.
+# A failed normalization or mismatched count cannot supply a raw value.
+drive held "${prefix# } $left check-$left" "check-$left" "$mode"
+[[ ! -e held/$right ]]
+for fault in mismatch "limit-$right"; do
+  drive held "${seen# } check-$left $right" "$fault" "$mode"
+  [[ ! -e held/$right && ! -e held/src/$inner.antt ]]
+done
+drive held "${seen# } check-$left $right check-$right" "check-$right" "$mode"
+[[ ! -e held/src/$inner.antt ]]
+drive held "$recheck check-$inner" "check-$inner" "$mode"
+[[ -s held/$inner.check.log && ! -e held/src/Imported_core.antt ]]
+drive held "$recheck $joins" check-Imported_core "$mode"
+[[ ! -e held/HeaderCrate_core ]]
+drive held "$recheck $joins${imports//Imported/Crate} $tail" '' "$mode"
+
+for other in 0 1 4 auto rounds rounds4 fixed-rounds fixed-quarters; do drive six reject '' "$other"; done
+for dir in fixed full; do drive "$dir" reject '' "$mode"; done
+for wrong in FourthImported_core FourthImported_core.new src/StepFourthImported_std.antt LeftFourthCrate_core src/StepRightFourthCrate_std.antt; do
+  ln -s missing "six/$wrong"
+  drive six reject '' "$mode"
+  rm "six/$wrong"
+done
+for wrong in LeftFourthImported_core src/RightFourthImported_std.antt src/StepLeftFourthImported_std.antt; do
+  touch "full/$wrong"
+  drive full reject '' fixed-quarters
+  rm "full/$wrong"
+done
+# A valid regular check log must not excuse a linked half or log.
+for held in LeftFourthImported_core src/StepRightFourthImported_std.antt FourthImported_core.check.log; do
+  mv "six/$held" parked
+  ln -s "$(realpath parked)" "six/$held"
+  drive six reject '' "$mode"
+  rm "six/$held"
+  mv parked "six/$held"
+done
+for witness in "six/$marker" "$src/.$marker"; do
+  mv "$witness" parked
+  drive six reject '' "$mode"
+  mv parked "$witness"
+done
 echo 'Stage 0 import round checks passed.'

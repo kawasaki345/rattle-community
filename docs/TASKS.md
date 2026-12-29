@@ -1407,3 +1407,21 @@ F232-L · lead owns the README entry, memory guide and unreleased changelog. Dis
 F233-L · lead owns app/bootstrap_survey.py, integration and real retained-work comparisons. Given a stationary trusted assembly directory, reconstruct each new sorted request list from the prior .lines files and check the numbered batches, final seen and absence of leftover rounds. Digest the round requests and response rows independent of batch boundaries. Do not run a checker, edit the work tree or claim the raw rows were proved. Exercise the two different batch sizes and the interrupted run from F226.
 
 F233-H · host owns isolated tests for the offline verifier. F233-B · bench reviews byte ordering, suffixes and bounded traversal. F233-M · metrics checks independent validation of the F226-only raw projections. Lead coordinates Linux and Windows checks before staging.
+
+## F234 · Isolate the first large import projection
+
+F234-L · lead owns the controlled Linux experiment and evidence. The largest successful core import in the F229 trial so far is FirstImported_core. Check this projection alone at 1,920 MiB. If refused, keep the limit fixed and try splitting the even child while preserving the root and failure metadata. Use fresh target modules and a copied dependency cache. Test both joins and compare bytes with the F218 control. No production schedule change or full-suite claim.
+
+F234-N · native owns a local AnTT composition candidate and proposed negative control. F234-H · host independently reviews reconstruction of the raw first projection, including empty roots. F234-B · bench checks workload scope and memory attribution. Lead integrates only validated public work.
+
+## F235 · Check the seven-part reconstruction directly
+
+F235-L · lead owns app/bootstrap_join.py, real comparisons and integration. Compare the original F14 core import with the F234 head and tail plus the F229 header, second, third and both fourth projections after checking their common input. Reject incompatible counts and settings, missing ancestors and occupied placeholders. Preserve all existing interfaces. No new production driver mode.
+
+F235-H · host owns isolated fixtures for the new seven-part comparison. F235-N · native reviews proof coverage and prerequisites for comparing the trials. Keep the F229 six-part reference run separate.
+
+## F236 · Measure all large core import parts together
+
+F236-L · lead owns isolated replay and raw comparisons. After F234 the third part and the left side of the fourth still had F229 peaks above 1,920 MiB. The second was close to that setting. Run a complete import schedule under that single checker allowance on retained syntax dependencies. Recheck all projections and joins. Preserve the first trial's control failures. This is an isolated core import, with no driver mode or end-to-end claim.
+
+F236-N · native owns a local composition candidate for splitting these subtrees with explicit proofs. F236-H · host designs a local comparison of the intermediates against earlier projections. F236-M · metrics reviews memory and cache scope. Lead will integrate validated evidence separately from F229 and F234.

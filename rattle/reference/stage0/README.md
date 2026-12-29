@@ -50,7 +50,7 @@ Keep the same source, options, tools, cache, `split-names-rounds/` and `src/.spl
 
 Use `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds4` in a fresh WORK to keep the same import rounds and split **any** large import into an index header and four table quarters if the whole step reaches its process limit. This includes a large first manifest entry, which uses halves on fallback in `rounds`. Neither mode computes rounds for that entry. Finishes still fall back to halves. Keep `split-names-rounds4/` and `src/.split-names-rounds4/` together on restart. The [bounded comparison](../../../audits/F171.md) covers seven crates.
 
-The [reconstruction checks](../../../audits/F227.md) cover halves, a header with four parts, and an extra split of the fourth part. The six-part equality is a standalone result. The driver schedules below do not select it.
+The [reconstruction checks](../../../audits/F227.md) cover halves, a header with four parts, and an extra split of the fourth part. The fixed-six schedule uses the extra split for large imports.
 
 ### Fixed projections with import rounds
 
@@ -61,3 +61,7 @@ Keep `split-names-fixed-rounds/` and `src/.split-names-fixed-rounds/` together. 
 For smaller per-process allowances, `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-quarters` uses a header and four quarters for large finishes as well as imports. The planner reads the count from each finish header. Small crates still produce a whole result. This adds three normalizations and three projection checks per large finish compared with fixed-rounds.
 
 Keep the two empty directories `split-names-fixed-quarters/` and `src/.split-names-fixed-quarters/` on restart. Use a new WORK when switching modes. The driver rejects half tables in this layout and conflicting whole results in both fixed layouts. A retry rechecks saved projections and their join. See the [lower allowance comparison](../../../audits/F218.md).
+
+With `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-six`, each large import has a header, three quarters and two projections of the fourth quarter. This replaces one large normalization with two smaller ones. The driver checks each projection, checks the joined fourth quarter and then checks the full import. Both projections use the original import expression. No unsplit fourth import value is required. Large finishes retain the fixed-quarters layout. Import rounds, small crates and the first-entry rule are unchanged.
+
+Start in a fresh WORK. Preserve both `split-names-fixed-six/` and `src/.split-names-fixed-six/`, including their location relative to the project. A previous check log or a partial `.new` file from generating the inner join can remain after a stop. The driver rewrites and rechecks the join on restart. A saved whole fourth import or a step for that whole part conflicts with this layout. Do not substitute files from a different run. The [2,048 MiB reference test](../../../audits/F229.md) includes a grouped translation retry and separate restart controls.

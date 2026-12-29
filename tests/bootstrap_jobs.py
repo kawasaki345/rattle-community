@@ -279,11 +279,12 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
         helper = self.root / "reference/stage0/split-names.sh"
         for value in (None, "0"):
             check(names, value, 17)
-        split_modes = ("1", "4", "auto", "rounds", "rounds4", "fixed-rounds", "fixed-quarters")
+        split_modes = ("1", "4", "auto", "rounds", "rounds4", "fixed-rounds", "fixed-quarters", "fixed-six")
         for value in split_modes:
             check(names, value, 2, " needs")
         helper.mkdir()
         check(names, "fixed-quarters", 2, " needs")
+        check(names, "fixed-six", 2, " needs")
         helper.rmdir()
         helper.touch()
         for value in split_modes:
@@ -294,7 +295,8 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
         for value in ("AUTO", " auto", "auto ", "automatic", "round", "ROUNDS", "rounds ",
                       "round4", "rounds04", "rounds4 ", "fixed", "fixed-round", "fixed-rounds ",
                       "fixed-quarter", "fixed-quarters4", "FIXED-QUARTERS", " fixed-quarters",
-                      "fixed-quarters ", "fixed-quarters\n"):
+                      "fixed-quarters ", "fixed-quarters\n", "fixed-six ", "fixed-six\n",
+                      "fixed-six6", "FIXED-SIX", "fixed-sixths"):
             check(names, value, 2, " must")
         for value in ("", "2", "01", "yes", "-1", "1 "):
             check("RATTLE_BOOTSTRAP_SPLIT_MIR", value, 2, " must")

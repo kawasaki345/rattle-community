@@ -606,3 +606,7 @@ Run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_parts.p
 ## F233 handoff · 2026-12-29 UTC
 
 On c5f8cf0be plus F233, run `python3 -B -m app.bootstrap_survey "$WORK"` on stopped assembly directories. Compare the smaller survey batches in F226 with F194, including every response and the program independently. Linux passed 230 host and 50 integration tests. The file exchange is unchanged. The reader alone checks neither the raw evaluations nor the process budget.
+
+## F229 handoff · 2026-12-29 UTC
+
+On c89fa5aa2 plus F229, follow the fresh Linux command in [F229](../audits/F229.md#controlled-run). Recheck the 16 range cases and driver suites using [F218](../audits/F218.md#regression-controls). Linux passed 230 host and 50 integration tests. Keep the first-part experiment separate. The suite does not establish a source bootstrap at that limit. The exchange is unchanged.

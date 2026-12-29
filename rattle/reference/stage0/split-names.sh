@@ -134,30 +134,42 @@ auto_named() {
 }
 
 split_named() {
-  local name=$1 side part projection term current raw count=
+  local name=$1 side part projection term current raw count= expression
   local sides=(Left Right) parts=() suffix=table join=join_table
   local symbols='left_table, right_table, join_table'
   shift
   term=$(cat)
-  # Only fixed-quarters uses the header and four parts for a finish.
+  # Both fixed-quarters and fixed-six use the header and four parts for a finish.
   # On the first import, modes 4, auto and rounds still use halves.
-  if [[ $split_names == fixed-quarters ||
+  if [[ $split_names == fixed-quarters || $split_names == fixed-six ||
         ( $name == Imported_* && ( $split_names == rounds4 || $split_names == fixed-rounds ||
           ( $split_names =~ ^(4|auto|rounds)$ && ${#crates[@]} -gt 0 ) ) ) ]]; then
     sides=(Header First Second Third Fourth)
     suffix=part join=join_parts
     symbols='named_header, first_part, second_part, third_part, fourth_part, join_parts'
+    if [[ $split_names == fixed-six && $name == Imported_* ]]; then
+      sides=(Header First Second Third LeftFourth RightFourth)
+      symbols+=', left_table, right_table, join_table'
+    fi
   fi
   { cat "$imports"; echo "from RattleStage0.Split use $symbols"; } > split.imports
   local imports=split.imports
   for side in "${sides[@]}"; do
     part=$side$name
-    parts+=("$part")
-    if [[ $side == Header ]]; then projection=named_header; else projection=${side,,}_$suffix; fi
+    expression=$term
+    case $side in
+      Header) projection=named_header ;;
+      LeftFourth|RightFourth)
+        projection=${side%Fourth}
+        projection=${projection,,}_table
+        expression="fourth_part ($term)"
+        ;;
+      *) projection=${side,,}_$suffix ;;
+    esac
     # Only a complete projection with the expected count may be reused.
     raw=$part
     if [[ ! -e $part ]]; then
-      printf '%s (%s)\n' "$projection" "$term" | define "Step$part" Named "$@"
+      printf '%s (%s)\n' "$projection" "$expression" | define "Step$part" Named "$@"
       run_nf "$part" || { cat "$part.log" >&2; exit 255; }
       raw=$part.out
     fi
@@ -170,6 +182,13 @@ split_named() {
     if [[ $raw != "$part" ]]; then mv "$raw" "$part"; fi
     count=$current
     publish_named "$part"
+    if [[ $side == LeftFourth ]]; then continue; fi
+    if [[ $side == RightFourth ]]; then
+      part=Fourth$name
+      echo "join_table Left$part Right$part" | define "$part" Named "Left$part" "Right$part"
+      check_named_module "$part"
+    fi
+    parts+=("$part")
   done
   echo "$join ${parts[*]}" | define "$name" Named "${parts[@]}"
   check_named_module "$name"

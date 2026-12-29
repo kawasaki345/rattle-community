@@ -567,3 +567,7 @@ The [assembly retry](../audits/F224.md) is opt-in. The F120 replay of 36–39 re
 ## F233 · 2026-12-29 UTC
 
 Added a host check for [saved survey rounds](../audits/F233.md). Verified 89,119 requests from the retained Stage 1 and 4,831 from F218. The interrupted assembly returned status 2. Eight Linux cases exercise partition changes and failure controls.
+
+## F229 · 2026-12-29 UTC
+
+Added opt-in [fixed-six imports](../audits/F229.md) with checked inner and outer joins. The fresh suite at 2,048 MiB per checker passed all 257 cases after one grouped MIR refusal. Both imports matched the trusted whole results. The published preflight corrects a separate restart failure and rejects linked halves.
