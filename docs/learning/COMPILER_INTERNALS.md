@@ -29,3 +29,19 @@ The [reference planner](../../rattle/reference/stage0/src/Lib.antt) walks the it
 The reader now consumes one optional leading zero and checks that the remaining endpoints increase strictly. This keeps the translation names unique and makes the range lookup unambiguous. Exercise the collision regression and check the lookup tree with `bash tests/bootstrap_cuts.sh` from the root. The test uses a stand-in for AnTT. See the [native reproduction](../../audits/F15.md) for the original failure.
 
 **How would you test a memory improvement?** Hold the input, budget and warm cache contents fixed. Compare the largest process peak, every planned cut and the actual translation calls. The [matched cache experiment](../../audits/F9.md) measured a 73.8% lower planner peak. Other stages have their own peaks. Establishing bootstrap equality still requires comparing the two complete optimized trees.
+
+## A pattern that disappears during macro expansion
+
+Consider a macro with two arms. The first captures a statement and discards it. The second accepts token trees. Their return types make the chosen arm observable.
+
+```rust
+macro_rules! pick {
+    ($s:stmt) => { 7u8 };
+    ($($other:tt)*) => { false };
+}
+fn probe() -> u8 { pick!(let 1..= = 2) }
+```
+
+**Which phase can still see the mistake?** The parser can represent an absent range endpoint. An ordinary statement would reach later validation. Here expansion can replace the entire statement with `7u8` and leave the type checker with a well-typed function. The matcher needs to check the captured pattern while the operator and its absent upper bound are still visible. An incomplete inclusive pattern is an error. The token-tree arm must not rescue this attempted statement match.
+
+**Why inspect syntax instead of searching the input?** `1..=` can occur inside a string or a nested macro invocation. The latter takes token trees and need not parse them as a pattern at all. An outer item can also defer parsing a function body. The [fragment reader](../../rattle/compiler/syntax/expand/src/fragment.rt) uses the parsed nodes and revisits strictly smaller deferred slices. A failed parse of one of those slices limits what the reader can conclude. See the [tests and known limit](../../audits/F201.md).

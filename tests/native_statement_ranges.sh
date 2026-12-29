@@ -23,8 +23,17 @@ check() {
   if [[ $expected == fallback ]]; then first=false; fallback=7u8; fi
   local rules="($matcher) => { $first };"
   if [[ $expected != "$no_rule" ]]; then rules+=" (\$(\$other:tt)*) => { $fallback };"; fi
-  prefix="macro_rules! pick { $rules } fn probe() -> u8 { "
+  if [[ $expected == tokens_first ]]; then
+    rules="(\$(\$other:tt)*) => { $first }; ($matcher) => { $fallback };"
+    expected=first
+  fi
+  prefix="macro_rules! pick { $rules } "
   call="pick!($input)"
+  if (( $# == 5 )); then
+    prefix+="macro_rules! relay { $5 } "
+    call="relay!($input)"
+  fi
+  prefix+="fn probe() -> u8 { "
   for ext in rs rt; do
     total=$((total + 1))
     file=$name.$ext
@@ -70,11 +79,162 @@ check no_expr "$stmt" 'let ..=1 =' "$unsupported"
 check regular "$stmt" 'let a: u8 = 2'
 check bounded "$stmt" 'let 0..=1 = 2'
 check extra "$stmt" 'let a = 2;' fallback
+# A lower bound cannot make an incomplete inclusive pattern valid.
+check bounded_empty "$stmt" 'let 1..=' "$unsupported"
+check bounded_eq "$stmt" 'let 1..= = 2' "$unsupported"
+check bounded_comment "$stmt" 'let 1..= /* end */ = 2' "$unsupported"
+check bounded_typed "$stmt" 'let 0..=: u8 = 2' "$unsupported"
+check bounded_negative "$stmt" 'let -3..= = 0' "$unsupported"
+check bounded_word "$stmt" 'let MIN..= = 0' "$unsupported"
+check bounded_path "$stmt" 'let u8::MIN..= = 0' "$unsupported"
+check bounded_semi '$s:stmt;' 'let 1..=;' "$unsupported"
+check bounded_repeat '$($s:stmt),+' 'let a = 1, let 1..= = a' "$unsupported"
+check bounded_open "$stmt" 'let 1.. = 2'
+check bounded_signed "$stmt" 'let -3..=-1 = 0'
+check bounded_word_end "$stmt" 'let MIN..=MAX = 0'
+check bounded_path_end "$stmt" 'let u8::MIN..=u8::MAX = 0'
+check bounded_text "$stmt" 'let "..=" = x'
+check bounded_token "$stmt" 'let m!(1..=) = x'
+check bounded_note "$stmt" 'let n /* ..= */ = 1'
+check bounded_else "$stmt" 'let 0..=9 = x else { return }'
+check bounded_pair "$stmt" 'let (1..=3, _) = x'
+
+check tight "$stmt" 'let 1..==2' "$unsupported"
+check binding_empty "$stmt" 'let n @ 1..= = 2' "$unsupported"
+check binding_range "$stmt" 'let n @ 1..=3 = 2'
+check separate "$stmt" 'let 1.. /* gap */ = 2'
+check upper_some "$stmt" 'let Some(1..=3) = x'
+check upper_after "$stmt" 'let 1..=2;' fallback
+
 for kind in pat pat_param; do
   check "${kind}_bounded" "\$p:$kind" '0..=1'
   check "${kind}_leading" "\$p:$kind" '..=1' fallback
   check "${kind}_alone" "\$p:$kind" '..=1' "$no_rule"
 done
+
+check tuple_empty "$stmt" 'let (1..=, _) = v' "$unsupported"
+check paren_empty "$stmt" 'let (1..=) = x' "$unsupported"
+check ref_empty "$stmt" 'let &1..= = x' "$unsupported"
+check ref_full "$stmt" 'let &(1..=2) = x'
+check variant_empty "$stmt" 'let Some(1..=) = x' "$unsupported"
+check open_empty "$stmt" 'let Some(..=) = x' "$unsupported"
+check slice_empty "$stmt" 'let [1..=] = x' "$unsupported"
+check struct_empty "$stmt" 'let S { x: 1..= } = x' "$unsupported"
+check branch_empty "$stmt" 'let S { f: n @ (0 | 1..=), g: _, .. } = x' "$unsupported"
+check branch_full "$stmt" 'let S { f: n @ (0 | 1..=3), g: _, .. } = x'
+check opaque_bad "$stmt" 'let Pair(m!(1..=), 0..=) = x' "$unsupported"
+check opaque_good "$stmt" 'let Pair(m!(1..=), 0..=9) = x'
+check or_empty '$p:pat' '0 | 1..=' "$unsupported"
+check alternatives '$p:pat_param | $q:pat_param' '1..= | _' "$unsupported"
+for kind in pat pat_param; do
+  check "${kind}_empty" "\$p:$kind" '1..=' "$unsupported"
+  check "${kind}_tuple" "\$p:$kind" '(1..=, _)' "$unsupported"
+  check "${kind}_slice" "\$p:$kind" '[..=, ..]' "$unsupported"
+  check "${kind}_full" "\$p:$kind" '[1..=3, ..]'
+  check "${kind}_macro" "\$p:$kind" 'm!([..=, ..])'
+done
+
+# Forwarding a token tree reparses it as part of a statement. Forwarding a
+# pattern validates the capture before the inner call sees a fragment.
+tokens='($($t:tt)*) => { pick!(let $($t)* = 2) };'
+bounds='($lo:expr $(, $hi:literal)?) => { pick!(let $lo..= $($hi)? = 2) };'
+pattern='($p:pat) => { pick!(let $p = 2) };'
+mixed='($p:pat, $($r:tt)*) => { pick!(let ($p, $($r)*) = x) };'
+check tokens_missing "$stmt" '1..=' "$unsupported" "$tokens"
+check tokens_valid "$stmt" '1..=3' first "$tokens"
+check bounds_missing "$stmt" 'i8::MIN' "$unsupported" "$bounds"
+check bounds_valid "$stmt" 'i8::MIN, -1' first "$bounds"
+check pattern_missing "$stmt" '1..=' "$unsupported" "$pattern"
+check pattern_valid "$stmt" '1..=3' first "$pattern"
+check mixed_missing "$stmt" 'm!(1..=), 3..=' "$unsupported" "$mixed"
+check mixed_valid "$stmt" 'm!(1..=), 3..=4' first "$mixed"
+check forwarded_high "$stmt" 'u8::MAX' first '($e:expr) => { pick!(let 1..=$e = 2) };'
+check forwarded_number "$stmt" '3' first '($e:expr) => { pick!(let 1..=$e = 2) };'
+
+# Check the attribute retry, siblings and a token-tree arm that wins before a pattern.
+check blank_bad "$stmt" 'let S { #[cfg(all())] x: 1..= } = x' "$unsupported"
+check blank_good "$stmt" 'let S { #[cfg(all())] x: 1..=3 } = x'
+check after_range_bad "$stmt" 'let (0..=1, 2..=) = x' "$unsupported"
+check after_range_good "$stmt" 'let (0..=1, 2..=3) = x'
+check buried_good "$stmt" 'let (m!{0..=}, [m![1..=], ..]) = v'
+check buried_bad "$stmt" 'let (m!{0..=}, [1..=, ..]) = v' "$unsupported"
+
+# A discarded expression or block can still contain a parsed pattern.
+check nested_match "$stmt" 'let k = match n { 1..= => 0, _ => 1 }' "$unsupported"
+check nested_match_good "$stmt" 'let k = match n { 1..=2 => 0, _ => 1 }'
+check nested_expr '$e:expr' 'match n { 1..= => 0, _ => 1 }' "$unsupported"
+check nested_expr_good '$e:expr' 'match n { 1..=3 => 0, _ => 1 }'
+check nested_block '$b:block' '{ let 1..= = n; }' "$unsupported"
+check nested_block_good '$b:block' '{ let 1..=2 = n; }'
+check nested_if '$e:expr' 'if let 1..= = n { true } else { false }' "$unsupported"
+check nested_if_good '$e:expr' 'if let 1..=2 = n { true } else { false }'
+check for_pattern '$e:expr' 'for 1..= in xs {}' "$unsupported"
+check for_pattern_good '$e:expr' 'for 1..=2 in xs {}'
+check opaque '$e:expr' 'm!(match n { 1..= => 0, _ => 1 })'
+check save_range '$e:expr' '1..'
+check save_slice '$b:block' '{ let [a, ..] = x; }'
+check skip_bad '$p:pat' 'Some(1..=)' tokens_first
+check match_stmt "$stmt" 'match n { 1..= => 0, _ => 1 }' "$unsupported"
+check match_valid "$stmt" 'match n { 1..=3 => 0, _ => 1 }'
+check else_pat "$stmt" 'let ok = n else { let 1..= = n; }' "$unsupported"
+check else_ok "$stmt" 'let ok = n else { let 1..=4 = n; }'
+check closure_bad '$e:expr' '|(1..=, _)| 0' "$unsupported"
+check closure_ok '$e:expr' '|(1..=3, _)| 0'
+
+# Nested macro inputs are token trees. Their contents must remain opaque.
+check opaque_pat "$stmt" 'let k = match n { m!(1..=) => 0, _ => 1 }'
+check opaque_let '$b:block' '{ let m!(1..=) = n; }'
+check opaque_block '$b:block' '{ show!{ let 1..= = n; } }'
+check opaque_for '$e:expr' 'for m![1..=] in xs {}'
+check opaque_arm '$e:expr' 'match n { 1..=3 => m!(1..=), _ => 1 }'
+check open_tail '$e:expr' 'match n { 1.. => 0, _ => 1 }'
+check open_start '$e:expr' 'if let ..=3 = n { true } else { false }'
+check signed_both '$e:expr' 'match n { -3..=-1 => 1, _ => 0 }'
+check expr_closed '$e:expr' '1..=2'
+check arm_fallback '$e:expr' 'match n { 1..=3 => 1 };' fallback
+
+# Const arguments and bodies can introduce patterns in other fragments.
+check item_bad '$i:item' 'fn f() { let 1..= = n; }' "$unsupported"
+check item_good '$i:item' 'fn f() { let 1..=3 = n; }'
+check ty_bad '$t:ty' '[u8; { let 1..= = n; 0 }]' "$unsupported"
+check ty_good '$t:ty' '[u8; { let 1..=3 = n; 0 }]'
+check path_bad '$p:path' 'A<{ let 1..= = n; 0 }>' "$unsupported"
+check path_good '$p:path' 'A<{ let 1..=3 = n; 0 }>'
+check meta_bad '$m:meta' 'a = { let 1..= = n; 0 }' "$unsupported"
+check meta_good '$m:meta' 'a = { let 1..=3 = n; 0 }'
+
+# Items and blocks can defer each other. Keep deferred children inside their
+# original spans, including in the copy with attributes replaced by spaces.
+check body_opaque '$i:item' 'fn f() { show!{ let 1..= = n; } }'
+check body_macro_pat '$i:item' 'fn f() { let m!(1..=) = n; }'
+check body_match '$i:item' 'fn f() { match x { 1..= => 0 } }' "$unsupported"
+check body_match_ok '$i:item' 'fn f() { match x { 1.. => 0 } }'
+check body_method '$i:item' 'impl A { fn f() { let 1..= = x; } }' "$unsupported"
+check body_method_good '$i:item' 'impl A { fn f() { let 1..=3 = x; } }'
+check body_trait '$i:item' 'trait A { fn f() { let 1..= = x; } }' "$unsupported"
+check body_trait_good '$i:item' 'trait A { fn f() { let 1..=2 = x; } }'
+check body_sig '$i:item' 'trait A { fn f(); }'
+check body_mod '$i:item' 'mod m { fn f() { let 1..= = x; } }' "$unsupported"
+check body_mod_good '$i:item' 'mod m { fn f() { let 1..=3 = x; } }'
+check body_lit '$i:item' 'fn f() { let p = "1..="; }'
+check body_nested '$i:item' 'fn f() { fn g() { let 1..= = x; } }' "$unsupported"
+check body_nested_good '$i:item' 'fn f() { fn g() { let 1..=3 = x; } }'
+check body_forward '$i:item' 'fn f() { let 1..= = x; }' "$unsupported" '($($t:tt)*) => { pick!($($t)*) };'
+check body_const '$i:item' 'const C: usize = { let 1..= = x; 0 };' "$unsupported"
+check body_const_ok '$i:item' 'const C: usize = { let 1..=2 = x; 0 };'
+check body_item_stmt "$stmt" 'fn f() { let 1..= = n; }' "$unsupported"
+check body_item_stmt_good "$stmt" 'fn f() { let 1..=3 = n; }'
+check child_tail '$b:block, $($tail:tt)*' '{ fn f() { fn g() { let 1..=2 = n; } } }, let 1..= = n'
+check child_tail_bad '$b:block, $($tail:tt)*' '{ fn f() { fn g() { let 1..= = n; } } }, x' "$unsupported"
+check sibling_bad '$i:item' 'fn f(){ fn g(){ let 1..= = x; } let _ = "1..="; fn h(){ let 2..=3 = x; } }' "$unsupported"
+check nested_tokens '$b:block' '{ fn f() { fn g() { let p!(1..=) = n; } sink!{ let 1..= = n; } } 0 }'
+check macro_body '$i:item' 'fn f(){ macro_rules! m { (1..=) => { let 1..= = x; }; } let _ = "fn g(){ let 1..= = n; }"; }'
+check macro_top '$i:item' 'show!{ fn f(){ let 1..= = n; } }'
+check blank_nested '$i:item' 'fn f(){ fn g(){ let S { #[cfg(all())] x: 1..= } = v; } }' "$unsupported"
+check blank_nested_ok '$i:item' 'fn f(){ fn g(){ let S { #[cfg(all())] x: 1..=2 } = v; } }'
+check child_forward_bound '$i:item' '3' first '($hi:expr) => { pick!(fn f(){ fn g(){ let 1..=$hi = x; } }) };'
+check blank_offset 'go $i:item' 'go fn f(){ fn g(){ let S { #[cfg(all())] x: 1..= } = v; } }' "$unsupported"
+check blank_offset_ok 'go $i:item' 'go fn f(){ fn g(){ let S { #[cfg(all())] x: 1..=2 } = v; } }'
 
 if ((failed)); then
   echo "$failed of $total statement range cases failed." >&2

@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Rattle Community to reject incomplete inclusive pattern captures.
 // Modified by Rattle Community to check bounds in sachinsharma3191's anthropics/rattle PR 312.
 // Modified by Rattle Community for inert literals, adapted from mcaxtr's Open Rattle #345.
 // Modified by Rattle Community for expr_2021, adapted from Open Rattle #1572.
@@ -482,7 +483,7 @@ fn parsed_end(
         Ok(len) => (len as usize, Ok(Some(first.start + len as usize))),
         Err((0, _)) => return Ok(None),
         // The token at which it failed counts as read.
-        Err((position, error)) => (position as usize + 1, Err(Error::Syntax(error))),
+        Err((position, error)) => (position as usize + 1, Err(error)),
     };
 
     match earlier_end(nonterminal, arguments, first, first.start + read, fuel)? {
@@ -569,11 +570,17 @@ fn parsed_len(
     arguments: &Arguments<'_>,
     start: usize,
     input: Input<'_>,
-) -> Result<u32, (u32, syntax::Error)>
+) -> Result<u32, (u32, Error)>
     ensures { IfOk result (λ len. is_edge input.text.now len ≡ true) }
 {
     let failure = match syntax::parse_piece(nonterminal, input) {
-        Ok(piece) => return Ok(piece.end()),
+        Ok(piece) => {
+            if missing_bound(input, arguments.blanked(start, input), &piece) {
+                // parsed_end counts the byte at the error as read.
+                return Err((piece.end().saturating_sub(1), Error::UnsupportedInput));
+            }
+            return Ok(piece.end());
+        }
         Err((span, error)) => (span.start(), error),
     };
 
@@ -587,9 +594,100 @@ fn parsed_len(
         && let Ok(piece) = &syntax::parse_piece(nonterminal, blanked)
         && follows_ascii(input.as_str(), piece.end() as usize)
     {
+        if missing_bound(blanked, None, piece) {
+            return Err((piece.end().saturating_sub(1), Error::UnsupportedInput));
+        }
         return Ok(piece.end());
     }
-    Err(failure)
+    Err((failure.0, Error::Syntax(failure.1)))
+}
+
+// The syntax grammar represents an absent bound explicitly. A macro can discard
+// a capture before the ordinary check sees it. Patterns can occur inside
+// other fragments, even in a type with a const argument. Walk the parsed
+// nodes, leaving tokens inside nested macro arguments alone.
+fn missing_bound<'a>(
+    input: Input<'a>,
+    blanked: Option<Input<'a>>,
+    piece: &syntax::Piece<'_>,
+) -> bool {
+    // A source range operator is spelled literally. A token input can
+    // carry synthetic tokens, so inspect it even when its text differs.
+    if input.is_source()
+        && let Some(prefix) = input.between(0, piece.end() as usize)
+        && !prefix.as_str().contains("..=")
+    {
+        return false;
+    }
+
+    let mut pending = Vec::new();
+    if inspect_ranges(input, blanked, piece, &mut pending) {
+        return true;
+    }
+    while let Some((part, retry, kind)) = pending.pop() {
+        // The grammar omits some attributes. Retry only the corresponding
+        // slice, with spaces in their place, after a failed parse.
+        let (part, retry, nested) = match syntax::parse_piece(kind, part) {
+            Ok(nested) => (part, retry, nested),
+            Err(_) => {
+                let Some(clean) = retry else { continue };
+                let Ok(nested) = syntax::parse_piece(kind, clean) else { continue };
+                (clean, None, nested)
+            }
+        };
+        if (kind != Nonterminal::Block || nested.end() as usize == part.as_str().len())
+            && part.kind_after(nested.end() as usize) == TokenKind::End
+            && inspect_ranges(part, retry, &nested, &mut pending)
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn inspect_ranges<'a>(
+    input: Input<'a>,
+    blanked: Option<Input<'a>>,
+    piece: &syntax::Piece<'_>,
+    pending: &mut Vec<(Input<'a>, Option<Input<'a>>, Nonterminal)>,
+) -> bool {
+    use syntax::{Form, Step};
+
+    let mut reader = piece.reader();
+    while let Some(step) = reader.step() {
+        if let Step::Enter { node, .. } = step {
+            if node.form() == Form::RangePattern
+                && let Some(operator) = node.children().get(1)
+                && operator.token() == TokenKind::DotDotEq
+                && let Some(bound) = node.children().get(2)
+                && bound.form() == Form::Absent
+            {
+                return true;
+            }
+
+            // The parser defers bodies in items and items in blocks. As in
+            // erase::nodes, parse each deferred part as a complete fragment.
+            let kind = if step.body().is_some() {
+                Nonterminal::Block
+            } else if node.form() == Form::ItemStatement {
+                Nonterminal::Item
+            } else {
+                continue;
+            };
+            if let Some(part) = input.part(node.span())
+                && part.as_str().len() < piece.end() as usize
+                && (!part.is_source() || part.as_str().contains("..="))
+            {
+                let retry = match blanked {
+                    Some(text) => text.part(node.span()),
+                    None => None,
+                };
+                pending.push((part, retry, kind));
+            }
+            reader.pass();
+        }
+    }
+    false
 }
 
 /// Every token ends with such a byte.

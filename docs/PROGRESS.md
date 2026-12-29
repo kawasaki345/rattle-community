@@ -495,3 +495,7 @@ Added [streaming comparison of two-way Named projections](../audits/F204.md). Th
 ## F209 · 2026-12-29 UTC
 
 [Fixed missing MIR registrations](../audits/F209.md) after a worker fails between a rename and an index append. The old driver reached assembly without Mir1 in both reproductions. Both are covered by the 11 passing scheduling tests. The cuts script, 10 range tests and two saved index comparisons also passed.
+
+## F201 · 2026-12-29 UTC
+
+[Checked inclusive patterns before expansion](../audits/F201.md) even inside parsed deferred items. The earlier compiler accepted 118 unwanted inputs across both source modes. All 312 range cases and 286 diagnostic fixtures passed on the candidate. Two consecutive optimized trees matched across 839 files. Seven targeted actions completed after resuming at resolve typing. A deferred body that fails parsing still limits this check.

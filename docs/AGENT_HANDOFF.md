@@ -534,3 +534,7 @@ Keep the interrupted rounds4 suite and the successful fixed-rounds run distinct.
 ## F209 handoff · 2026-12-29 UTC
 
 Check the index after the worker pipeline as well as before dispatch. Repeat the [F209 tests](../audits/F209.md) when integrating intermediate retries. A partially published group must not cause a non-memory error in the other half to be bypassed. Test this with two jobs before considering the optional mode.
+
+## F201 handoff · 2026-12-29 UTC
+
+Use the [range matrix](../audits/F201.md) with the matching interfaces. Preserve opaque macro arguments and the grammar boundary. Keep the return-dot example in the separate parser comparison. Check the remaining cost of MIR retries and the image peak independently of this compiler change. The new matcher has no proof edit for the exchange protocol.

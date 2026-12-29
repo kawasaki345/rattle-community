@@ -1281,3 +1281,15 @@ F208-L · lead owns app/bootstrap_ranges.py and documentation. Keep existing val
 ## F209 · Reconcile MIR registrations after worker retries
 
 F209-L · lead owns a reproduction and the minimal fix in the Stage 0 driver and MIR index reader, tests/bootstrap_mir_groups.py and tests/bootstrap_cuts.sh. Interrupt registration between the final module rename and the index lookup. Check whether a successful retry leaves the current build without an entry. Require one complete registration per planned step and result before the final progress marker. Preserve raw and rendered output validation, parallel dispatch and existing scalar behavior. F209-N · native reviews the registration timing and constraints read only. Keep the separate pair experiment isolated.
+
+## F210 · Compare the two linked Stage 2 compilers
+
+F210-L · lead owns the local F138 follow-up. Confirm the build IDs and digests of the image and compiler in each directory. Record the effective Rust flags as well as measured peaks. Test fresh contract production and consumption with each build and both cross-build directions. Keep the build identity check, checked logic and existing release profile intact. F210-B · bench reviews the measurement procedure and the conditions for another controlled comparison. Do not replace any installed compiler.
+
+## F211 · Probe the cost of retrying near the limit
+
+F211-L · lead owns a local lower-limit experiment on the F188 translation subset after the 3,072 MiB experiment. Measure pairs that may themselves have to split and compare the same inputs with direct individual recovery. Use an independent seed copy per trial, identical worker settings, full call traces and raw output comparisons. F211-M · metrics checks the protocol and the interpretation of partial runs read only. No change to the default.
+
+## F212 · Test a narrower image build only if the elaborator leads
+
+F212-L · lead owns a conditional follow-up in a clean directory with the F138 inputs. If the ThinLTO arm puts the peak back in antt-elab, increase its codegen units from 16 to 32 alone. Keep a single Cargo job and the existing arithmetic settings. Repeat with another clean target if the highest rustc RSS falls at least 5% relative to thin16. Require byte agreement and check both the same-image and different-image behavior for any candidate before recommending it. The 5% threshold is an experiment selection rule, not a new user-facing requirement or default.
