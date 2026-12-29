@@ -1359,3 +1359,19 @@ F224-H · host owns an isolated tests/bootstrap_pieces.py candidate. Verify orde
 F225-L · lead owns the isolated Linux harness and audit. Reassemble a fresh copy of the F206 suite input with the published worker, the same checker, a copied dependency cache and a smaller process allowance. Verify all program selectors, piece bytes and executable against the retained control. Separate any refusal outside the group step from a successful recovery. Leave the original suite, defaults and proof budgets intact.
 
 F225-N · native independently reviews the harness and output boundaries. F225-B · bench reviews the process allowance and control selection. Acceptance and risk review the staged evidence.
+
+## F226 · Reassemble the complete retained Stage 1 under 2,304 MiB per checker
+
+F226-L · lead owns isolated execution, guards, trace collection and validation. Use the F120 project, source, statics, mounts and copied cache, with no saved raw results or executable in the scratch work directory. Test the published auto setting through the current assembler and worker. Preserve the checker, theorem inputs, step and value limits. Compare every piece and the final executable. No new cold-start or later-stage claim.
+
+F226-N · native reviews input scope, call coverage and expected output checks. F226-M · metrics reviews peak and retry attribution, including concurrent survey workers. F226-H · host checks repeatable Linux validation coverage. No changes to the retained build.
+
+## F227 · Investigate the largest remaining core import projection
+
+F227-L · lead owns targeted experiments outside the tree and integration. Replay the F218 high-water projection FourthImported_core at 2,048 MiB with fresh target modules. If it reaches the process limit, test left_table and right_table of this same fourth_part, verify reconstruction with join_table and check the surrounding join_parts. Compare complete raw bytes with the F183b fourth projection and verify the original F14 whole import. Measure before proposing a scheduling change. Keep all failure, check and process boundaries.
+
+F227-N · native owns a local-only candidate for a composition lemma and checking instructions. F227-H · host owns an isolated 11-piece regression extension for the real worker's capped retry path discovered in F226. F227-B · bench reviews the representativeness of the projection comparison. All shared tree edits stay with lead.
+
+## F226 follow-up · Bound survey requests before final assembly
+
+F226-L · retain the 900-request refusal and its serial retry. Start the same complete assembly from a separate copy with the existing 300-request survey size. Keep the layout settings, checker and 2,304 MiB cap unchanged. Reconstruct round membership independently and compare the final sorted inputs even when batch names differ.

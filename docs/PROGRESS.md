@@ -543,3 +543,7 @@ Added a [targeted assembly replay](../audits/F222.md). The group starting at 36 
 ## F224 · 2026-12-29 UTC
 
 The [assembly retry](../audits/F224.md) is opt-in. The F120 replay of 36–39 retained the refusal and matched four scalar outputs under 2,304 MiB. The final three pieces matched without retries. Linux fixtures passed 10 + 13 + 22 + 11 + 16 plus evaluator checks. No default or theorem changed.
+
+## F225 · 2026-12-29 UTC
+
+[The full reference assembly](../audits/F225.md) passed at 1,792 MiB per checker on copied F206 inputs. Recovered one refused group, matched all 27 raw pieces and the program, and reran 109 selectors. The real worker now runs in the 11-piece refusal fixture. F226 separately stopped in the Stage 1 survey at 2,304 MiB after a 900-request batch and its serial retry hit the same limit.

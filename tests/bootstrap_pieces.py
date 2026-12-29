@@ -15,6 +15,12 @@ RETRY = "assembly: PieceGroup{} reached the process memory limit, retrying indiv
 ANTT = r"""#!/bin/bash
 set -eu
 printf '%s\n' "$*" >> trace
+if [[ -v RATTLE_REFERENCE_ANTT_MIB ]]; then
+  [[ $* == *" -j 1" && $* == *" --process-memory 2304MiB "* ]]
+  set -- "${@:1:$#-2}"
+  # The worker appends the cap when the caller supplied none.
+  if [[ ${@: -2:1} == --process-memory ]]; then set -- "${@:1:$#-2}"; fi
+fi
 if [[ $1 = check ]]; then exit 0; fi
 [[ $1 = nf && ${!#} = value ]]
 module=${@: -2:1}
@@ -74,10 +80,16 @@ class BootstrapPieces(unittest.TestCase):
             (self.answers / f"Piece{index}").write_text(piece(words) + "\n", encoding="utf-8")
 
     def assemble(self, size, count, memory=None, *, jobs=1, bad=None, fail="", invalid_count=None,
-                 grep_fault=None, bad_start=4, refuse="", refusal_status=3):
+                 grep_fault=None, bad_start=4, refuse="", refusal_status=3, worker=False):
         env = {"PATH": os.environ["PATH"], "ANTT": str(self.antt), "COUNT": str(count),
                "JOBS": str(jobs), "FAIL": fail, "REFUSE": refuse, "REFUSAL_STATUS": str(refusal_status),
                "MONITOR": REFUSAL.format((memory or 4) * 1024)}
+        if worker:
+            wrapper = self.work / "bootstrap/antt-worker.sh"
+            shutil.copyfile(BOOTSTRAP / "antt-worker.sh", wrapper)
+            wrapper.chmod(0o755)
+            env.update(ANTT=str(wrapper), RATTLE_REFERENCE_CHECKER=str(self.antt),
+                       RATTLE_REFERENCE_ANTT_MIB="2304", MONITOR=REFUSAL.format(2304))
         if grep_fault:
             env.update(PATH=f"{self.work}:{env['PATH']}", FAULT=grep_fault)
         if invalid_count is not None:
@@ -134,10 +146,10 @@ class BootstrapPieces(unittest.TestCase):
                 self.assertEqual(self.output.read_bytes(), executable)
                 self.assertTrue(os.access(self.output, os.X_OK))
 
-    def assert_piece_calls(self, names, memory=4):
+    def assert_piece_calls(self, names, cap="4GiB", suffix=""):
         calls = [s for s in self.trace.read_text().splitlines() if "src/StepPiece" in s]
         self.assertEqual(calls, [
-            f"nf --whole {LIMITS} --process-memory {memory}GiB src/Step{name}.antt value" for name in names
+            f"nf --whole {LIMITS} --process-memory {cap} src/Step{name}.antt value{suffix}" for name in names
         ])
         registered = (self.work / "src/Lib.antt").read_text().splitlines()
         self.assertCountEqual([s for s in registered if s.startswith("pub mod StepPiece")],
@@ -147,6 +159,21 @@ class BootstrapPieces(unittest.TestCase):
             if not name.startswith("PieceGroup"):
                 term = (self.work / f"src/Step{name}.antt").read_text(encoding="utf-8").splitlines()[-1]
                 self.assertEqual(term, f"value = piece Whole Statics Layout {name[5:]}")
+
+    def assert_recovery(self, result, starts, mib, count):
+        messages = [s for s in result.stderr.splitlines() if s.startswith("assembly: PieceGroup")]
+        self.assertEqual(messages, [RETRY.format(i) for i in starts])
+        self.assertNotIn("retrying", result.stdout)
+        for start in starts:
+            name = f"PieceGroup{start}"
+            self.assertEqual((self.work / f"{name}.log").read_text(), REFUSAL.format(mib) + "\n")
+            self.assertFalse((self.work / f"{name}.out").exists())
+            self.assertFalse((self.work / name).exists())
+        for i in range(count):
+            self.assertEqual((self.work / f"Piece{i}").read_bytes(), (self.answers / f"Piece{i}").read_bytes())
+        data = b"".join(n.to_bytes(8, "little") for words in WORDS[:count] for n in words)
+        self.assertEqual(self.output.read_bytes(), data)
+        self.assertTrue(os.access(self.output, os.X_OK))
 
     def test_auto_retries_only_the_refused_group(self):
         for start, memory in ((0, 4), (4, 2), (8, 4)):
@@ -159,18 +186,24 @@ class BootstrapPieces(unittest.TestCase):
                 expected = ["PieceGroup0", "PieceGroup4", "PieceGroup8"]
                 pos = expected.index(name) + 1
                 expected[pos:pos] = [f"Piece{i}" for i in range(start, min(start + 4, 9))]
-                self.assert_piece_calls(expected, memory)
-                messages = [s for s in result.stderr.splitlines() if s.startswith("assembly: PieceGroup")]
-                self.assertEqual(messages, [RETRY.format(start)])
-                self.assertNotIn("retrying", result.stdout)
-                self.assertEqual((self.work / f"{name}.log").read_text(), REFUSAL.format(memory * 1024) + "\n")
-                self.assertFalse((self.work / f"{name}.out").exists())
-                self.assertFalse((self.work / name).exists())
-                for i in range(9):
-                    self.assertEqual((self.work / f"Piece{i}").read_bytes(), (self.answers / f"Piece{i}").read_bytes())
-                data = b"".join(n.to_bytes(8, "little") for words in WORDS[:9] for n in words)
-                self.assertEqual(self.output.read_bytes(), data)
-                self.assertTrue(os.access(self.output, os.X_OK))
+                self.assert_piece_calls(expected, f"{memory}GiB")
+                self.assert_recovery(result, [start], memory * 1024, 9)
+
+    def test_auto_worker_retries_twice_including_three_piece_tail(self):
+        args = dict(size="auto", count=11, memory=4, jobs=2, worker=True)
+        groups = ["PieceGroup0", "Piece0", "Piece1", "Piece2", "Piece3", "PieceGroup4", "PieceGroup8"]
+        result = self.assemble(**args, refuse="PieceGroup0 PieceGroup8")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assert_piece_calls(groups + ["Piece8", "Piece9", "Piece10"], "2304MiB", " -j 1")
+        self.assert_recovery(result, [0, 8], 2304, 11)
+
+        # Neither the old tail log nor the current first group permits another retry.
+        result = self.assemble(**args, refuse="PieceGroup0", fail="PieceGroup8")
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_piece_calls(groups, "2304MiB", " -j 1")
+        self.assertIn("normalization stopped", result.stderr)
+        self.assertEqual([s for s in result.stderr.splitlines() if "retrying" in s], [RETRY.format(0)])
+        self.assertFalse(self.output.exists())
 
     def test_no_retry_on_other_errors_or_in_numeric_modes(self):
         for size, options in (

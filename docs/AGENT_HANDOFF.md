@@ -582,3 +582,7 @@ From 6788a699b use `bash tests/bootstrap_piece_replay.sh --group 38 2 --process-
 ## F224 handoff · 2026-12-29 UTC
 
 Run `python3 -B -W error tests/bootstrap_pieces.py` and the other [F224 checks](../audits/F224.md#tests). For F225 run `RATTLE_BOOTSTRAP_PIECE_GROUP=auto bash "$RATTLE_ROOT/bootstrap/assemble.sh" ../program` only inside an isolated copy of the F206 suite work directory with the reference worker configured. Verify every call and compare the 27 pieces and 109 selectors. F218 remains a separate fresh reference run.
+
+## F225 handoff · 2026-12-29 UTC
+
+Run `python3 -B -W error tests/bootstrap_pieces.py`. For the larger Stage 1 trial follow [the copied-work procedure](../audits/F225.md#inputs-and-procedure) with a fresh copy of the retained F120 source, project, statics and cache, two jobs, `RATTLE_BOOTSTRAP_SURVEY_BATCH=300` and `RATTLE_REFERENCE_ANTT_MIB=2304`. Compare the worklist and final layout independently of the changed batch boundaries. Preserve both 900-request failures. F218 is independent.
