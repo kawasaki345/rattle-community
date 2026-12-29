@@ -20,7 +20,7 @@ For a first Bazel build, check `bazel_default_compiler` in the doctor output. Th
 
 After a complete Linux bootstrap, run [the main compiler tests](docs/REGRESSION_TESTS.md#main-compiler-diagnostics) against 286 upstream fixtures. The [memory guide](docs/REGRESSION_TESTS.md#choosing-bootstrap-parallelism) covers the worker ceiling and an optional way to plan MIR batches with fewer crates in memory. See the [community changes](CHANGELOG.md) and [research guide](docs/RESEARCH.md) for the evidence behind these choices.
 
-With a trusted Linux compiler and a source tree that preserves symbolic links, run `bash tests/native_syntax.sh` to rebuild the main parser and run its unit tests. Use `bash tests/native_syntax.sh short` to list and exclude the large inputs. This builds baseline objects and executes an unproved test harness. See [parser test scope and results](audits/F148.md).
+With a trusted Linux compiler and a source tree that preserves symbolic links, run `bash tests/native_syntax.sh` to rebuild the main parser and run its unit tests. Use `bash tests/native_syntax.sh short` to list and exclude the large inputs. Use `bash tests/native_syntax.sh expansion` for the [macro expander's own tests](audits/F220.md). Both suites build baseline objects and execute an unproved test harness. See [parser test scope and results](audits/F148.md).
 
 ---
 

@@ -1,14 +1,21 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Build the main parser's plain test harness with an existing Linux compiler.
+# Build the parser or macro expander's plain test harness with an existing Linux compiler.
 # These baseline objects and the unproved link carry no compiler theorem.
 set -euo pipefail
 export LC_ALL=C
-if [[ $# -gt 1 || ( ${1-all} != all && ${1-all} != short ) ]]; then
-  echo "Usage: bash $0 [all|short]" >&2
+usage() {
+  echo "Usage: bash $0 [all|short|expansion]" >&2
   exit 2
-fi
+}
+(( $# <= 1 )) || usage
 selection=${1-all}
+case $selection in
+  all|short) library=compiler/syntax; test_crate=syntax_tests ;;
+  expansion) library=compiler/syntax/expand:expansion; test_crate=expansion_tests ;;
+  *) usage ;;
+esac
+test_dir=${library%:*}/tests
 repo=$(realpath -e -- "$(dirname -- "$0")/..")
 root=$(realpath -e -- "${RATTLE_ROOT:-$repo/rattle}")
 compiler=${RATTLE:-$root/build/rattle}
@@ -26,7 +33,7 @@ cd "$root"
 source bootstrap/steps.sh
 RATTLE_BOOTSTRAP_JOBS=1
 prepare_jobs
-compile "$compiler" "$work" compiler/syntax
+compile "$compiler" "$work" "$library"
 
 # Only the tests crate needs --tests. Use its direct dependencies in BUILD order.
 interfaces() {
@@ -37,24 +44,30 @@ interfaces() {
     args+=(--interface "$work/$crate.interface" --codegen-interface "$work/$crate.codegen-interface")
   done
 }
-children=$(dependencies compiler/syntax/tests)
+children=$(dependencies "$test_dir")
 interfaces $children
 for kind in object interface codegen-interface test-list; do
   flags=(--tests)
   if [[ $kind = object ]]; then flags+=(--baseline); fi
-  step "$compiler" "$work" syntax_tests "$kind" "${flags[@]}" "${args[@]}" compiler/syntax/tests/src/lib.rt
+  step "$compiler" "$work" "$test_crate" "$kind" "${flags[@]}" "${args[@]}" "$test_dir/src/lib.rt"
 done
-require_plain_files "$work/syntax_tests.test-list"
-interfaces core syntax_tests std
-harness=syntax_tests_run_harness
+require_plain_files "$work/$test_crate.test-list"
+# awk would accept a truncated final line and supply the missing LF.
+if ! tail -c 1 "$work/$test_crate.test-list" | grep -qx ''; then
+  echo "Empty or unterminated test list" >&2
+  exit 1
+fi
+interfaces core "$test_crate" std
+harness=${test_crate}_run_harness
 step "$compiler" "$work" "$harness" object --baseline "${args[@]}" bazel/harness/plain.rt
 link "$compiler" "$work" "$harness"
 
-# This suite has only ordinary, non-IO tests. The upstream runner
+# Both suites have only ordinary, non-IO tests. The upstream runner
 # must receive a nonempty selection with unambiguous ids and names.
 cd "$work"
-awk -v mode="$selection" '
-  NF != 2 || length($1) != 16 || $1 !~ /^[a-f0-9]+$/ || $2 !~ /^syntax_tests::[^:]/ ||
+awk -v mode="$selection" -v crate="$test_crate" '
+  NF != 2 || $0 != ($1 " " $2) || length($1) != 16 || $1 !~ /^[a-f0-9]+$/ ||
+    $2 !~ ("^" crate "(::[^:[:cntrl:][:space:]]+)+$") ||
     ids[$1]++ || names[$2]++ { print "Invalid or unexpected syntax test at line " NR > "/dev/stderr"; exit 1 }
   mode == "short" && $2 ~ /^syntax_tests::(deep::|long::|items::many_clauses_fit_on_a_line$)/ {
     print "excluded " $2 > "/dev/stderr"
@@ -64,6 +77,6 @@ awk -v mode="$selection" '
   END {
     print mode " selection: " (selected + 0) " of " NR " tests" > "/dev/stderr"
     if (!selected) exit 1
-  }' syntax_tests.test-list > selected
+  }' "$test_crate.test-list" > selected
 # No IO harness is expected. A missing id must fail even on the fallback.
 bash "$root/bazel/run_tests.sh" "./$harness" /bin/false selected 600

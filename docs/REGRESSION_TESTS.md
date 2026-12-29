@@ -585,6 +585,22 @@ The converter accepts one trusted, complete main frontend stderr file in UTF-8, 
 
 The native test requires the Linux build/rattle and matching core and std interface pairs from build/stage5. Set RATTLE_ROOT to the trusted rattle/ tree when it is outside this checkout. The test compiles the linked low fixture and checks each of the 286 frontend refusals against upstream stderr, including two unlocated module errors. A Windows checkout under WSL may contain five Git link placeholders. For those exact relative links the test reads the corresponding tracked files in third_party/rust. This accommodation applies only to the fixture run. Full builds require actual symlinks.
 
+### Run the parser and expansion libraries' unit tests
+
+Use a trusted Linux checkout with intact symbolic links and a trusted compiler.
+By default `tests/native_syntax.sh` runs the full parser suite. To run only
+the expansion crate's tests or only the smaller parser cases, choose one
+of the following commands from the project root.
+
+```bash
+bash tests/native_syntax.sh expansion
+bash tests/native_syntax.sh short
+```
+
+These compile and execute unproved test harnesses. The short selection lists
+every excluded parser case. See [the expansion results](../audits/F220.md)
+and [the full parser's memory requirements](../audits/F148.md).
+
 ### Check macro fragment diagnostics
 
 From the repository root, use a trusted Linux build and its matching interfaces.

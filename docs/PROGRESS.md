@@ -515,3 +515,7 @@ Extended the saved table comparison to [a header and four quarters](../audits/F2
 ## F219 · 2026-12-29 UTC
 
 Fixed [early cleanup in the listing driver](../audits/F219.md). Thirteen invalid configurations lost prior work in the old test fixture. The updated driver preserved it in each case. Linux passed 11 recheck, 15 graph and 22 job tests.
+
+## F220 · 2026-12-29 UTC
+
+Added [native expansion tests](../audits/F220.md) and stricter test list validation. Two compiler builds each passed 31 expansion tests. F201 passed all 48 parser tests and its 36-test short selection. Linux passed 204 + 49 tests, Windows skipped 33 + 1.

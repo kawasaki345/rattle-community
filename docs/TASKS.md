@@ -1325,3 +1325,11 @@ F218-B also owns isolated updates to tests/bootstrap_batches.sh and tests/bootst
 ## F219 · Check listing options before replacing prior work
 
 F219-L · lead owns rattle/bootstrap/recheck/listing.sh and docs. The listing entry point removes the saved listing work, cache and generated source directory before Stage 0 validates its split, grouping and assembly settings. Reuse the current validators before cleanup. Preserve the existing worker selection, successful listing arguments and checks. F219-H · host owns an isolated tests/bootstrap_recheck.py candidate using temporary directories and substitute tools. Require failed preflight to preserve prior artifacts, skip both replacement commands and retain the exact diagnostics. F219-B · bench checks coverage and the relationship to the outer bootstrap and job flags read only. No compiler theorem or checker changes.
+
+## F213 follow-up · Project the specific macro range diagnostic
+
+F213-L · lead owns integration/adapters/compiler_diagnostics.py, the corresponding tests and integration/DIAGNOSTICS.md. Keep v1 unchanged. Recognize only the new exact missing-bound heading as parse, leave no-match and generic unsupported input in other, and compare the one-based locations from both compiler modes for every refusal in the expanded matrix. Keep files and source text out of the projection. F213-D · diagnostics reviews neighboring headings and real-message projection requirements read only. Integrate with the compiler only after the scheduled proof checks.
+
+## F220 · Run the expansion crate's own tests with a local compiler
+
+F220-L · lead owns tests/native_syntax.sh and documentation. Add an explicit expansion selection that compiles compiler/syntax/expand:expansion and its expansion_tests crate with the existing baseline harness. Keep default, all and short scoped to the parser. Validate test names against the selected crate, use the original runner protocol and require a complete ordinary test list. Compare the current compiler and the diagnostic candidate in separate temporary directories. This exercises the test executable only. F220-H · host owns an independent tests/test_native_syntax.py candidate covering test-list provenance, actual crate and harness names, selection, failure propagation and unknown arguments. F220-N · native checks the build graph and protocol read only.

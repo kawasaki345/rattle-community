@@ -554,3 +554,7 @@ From a180de75a, run `python3 -B -m unittest discover -s tests -p 'test_bootstrap
 ## F219 handoff · 2026-12-29 UTC
 
 From 2c8034904, run `python3 -B -W error tests/bootstrap_recheck.py -v` after any change to Stage 0 option validation. The fixture isolates listing output. Build failures after cleanup still need a fresh run. F218 is registered separately and its experimental layout is outside this change. No exchange changes.
+
+## F220 handoff · 2026-12-29 UTC
+
+From 69c0284e6, run `bash tests/native_syntax.sh expansion` with a matching Linux build after changes to the macro reader. Use the [protocol tests](../audits/F220.md) before extending the runner. F213 proof actions remain separate. No exchange changes.
