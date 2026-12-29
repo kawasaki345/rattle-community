@@ -550,3 +550,7 @@ From f47a0e7, see [F214](../audits/F214.md) for the tool, tests and measurements
 ## F217 handoff · 2026-12-29 UTC
 
 From a180de75a, run `python3 -B -m unittest discover -s tests -p 'test_bootstrap_parts.py'` before comparing a further finish with `app.bootstrap_join --parts` as in [F217](../audits/F217.md). Keep the check of the rendered join and the memory measurement separate. F215 and F216 remain local experiments. No exchange changes.
+
+## F219 handoff · 2026-12-29 UTC
+
+From 2c8034904, run `python3 -B -W error tests/bootstrap_recheck.py -v` after any change to Stage 0 option validation. The fixture isolates listing output. Build failures after cleanup still need a fresh run. F218 is registered separately and its experimental layout is outside this change. No exchange changes.

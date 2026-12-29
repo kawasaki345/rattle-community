@@ -17,7 +17,10 @@ class RecheckTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name) / "rattle"
         for file in ("bootstrap/steps.sh", "bazel/rust.bzl", "bootstrap/recheck/caches.sh",
-                     "bootstrap/recheck/listing.sh", "bootstrap/recheck/mir.sh"):
+                     "bootstrap/recheck/listing.sh", "bootstrap/recheck/mir.sh",
+                     "bootstrap/assembly-limits.sh", "reference/stage0/group-ends.sh",
+                     "reference/stage0/split-names.sh", "reference/stage0/translated.py",
+                     "reference/stage0/translate-groups.sh"):
             dest = self.root / file
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(RATTLE / file, dest)
@@ -41,6 +44,11 @@ mkdir -p "$1"
 cp compiler/antt/src/lib.rt "$1/lib.rt"
 """)
         self.tool("reference/stage0/stage0.sh", r"""
+touch stage0.called
+source reference/stage0/group-ends.sh
+check_mir_group reference/stage0
+check_split_names reference/stage0
+source bootstrap/assembly-limits.sh
 printf '%s\n' "$@" "$WORK" "$ANTT_CACHE_DIR" "$JOBS" > stage0.args
 cat "$2" > stage0.manifest
 """)
@@ -71,11 +79,11 @@ tar tf - > mir.files
         rows = "".join(f'    "//{dep}",\n' for dep in deps)
         self.write(f"{crate}/BUILD.bazel", f"deps = [\n{rows}]\n")
 
-    def invoke(self, script):
+    def invoke(self, script, **settings):
         args = {"caches": [LISTING], "listing": [self.output], "mir": ["./driver", LISTING]}
         return subprocess.run(
             ["bash", f"bootstrap/recheck/{script}.sh", *args[script]], cwd=self.root,
-            env={"PATH": os.environ["PATH"], "BIN": str(self.bin), "JOBS": "2", "THREADS": "3"},
+            env={"PATH": os.environ["PATH"], "BIN": str(self.bin), "JOBS": "2", "THREADS": "3", **settings},
             capture_output=True, text=True, timeout=15,
         )
 
@@ -129,6 +137,56 @@ dependencies() {
         for script in ("mir", "listing"):
             (self.root / "first-read").unlink(missing_ok=True)
             self.assert_blocked("partial dependencies", (script,))
+
+    def assert_listing_preflight(self, option, value, **other):
+        saved = (*self.old, "listing", "listing.crates")
+        for file in saved:
+            self.write(file, "kept")
+        result = self.invoke("listing", **{option: value}, **other)
+        self.assertEqual((result.returncode, result.stdout), (2, ""), result.stderr)
+        self.assertRegex(result.stderr, rf"error: {option}[ =]")
+        for file in saved:
+            self.assertTrue((self.root / file).is_file(), file)
+            self.assertEqual((self.root / file).read_text(), "kept")
+        for file in ("replacing", "stage0.called", "stage0.args"):
+            self.assertFalse((self.root / file).exists(), file)
+
+    def test_listing_options_before_cleanup(self):
+        for option, value in (
+            ("RATTLE_BOOTSTRAP_SPLIT_MIR", "2"), ("RATTLE_BOOTSTRAP_SPLIT_NAMES", "unknown"),
+            ("RATTLE_BOOTSTRAP_MIR_GROUP", "3"), ("RATTLE_BOOTSTRAP_MIR_RETRY", "pair"),
+            ("RATTLE_BOOTSTRAP_MIR_RETRY", "pairs"), ("BATCH", "0"), ("BATCH_BYTES", "01"),
+            ("RATTLE_BOOTSTRAP_SURVEY_BATCH", "39"), ("RATTLE_BOOTSTRAP_PIECE_GROUP", "3"),
+        ):
+            with self.subTest(option=option, value=value):
+                self.assert_listing_preflight(option, value)
+        self.assert_listing_preflight("RATTLE_BOOTSTRAP_MIR_RETRY", "pairs", RATTLE_BOOTSTRAP_MIR_GROUP="2")
+
+    def test_listing_missing_helpers_before_cleanup(self):
+        for name, option, value in (
+            ("split-names.sh", "RATTLE_BOOTSTRAP_SPLIT_NAMES", "1"),
+            ("translate-groups.sh", "RATTLE_BOOTSTRAP_MIR_GROUP", "2"),
+            ("translated.py", "RATTLE_BOOTSTRAP_MIR_GROUP", "4"),
+        ):
+            with self.subTest(helper=name):
+                helper = Path("reference/stage0") / name
+                (self.root / helper).unlink()
+                try:
+                    self.assert_listing_preflight(option, value)
+                finally:
+                    shutil.copyfile(RATTLE / helper, self.root / helper)
+
+    def test_listing_valid_settings(self):
+        result = self.invoke("listing", RATTLE_BOOTSTRAP_JOBS="1", RATTLE_BOOTSTRAP_SPLIT_MIR="1",
+                             RATTLE_BOOTSTRAP_SPLIT_NAMES="fixed-rounds",
+                             RATTLE_BOOTSTRAP_MIR_GROUP="4", RATTLE_BOOTSTRAP_MIR_RETRY="pairs",
+                             BATCH="1", BATCH_BYTES="300000", RATTLE_BOOTSTRAP_SURVEY_BATCH="40",
+                             RATTLE_BOOTSTRAP_PIECE_GROUP="4")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertTrue((self.root / "replacing").exists())
+        self.assertEqual((self.root / "stage0.args").read_text().splitlines()[-1], "2")
+        for file in self.old:
+            self.assertFalse((self.root / file).exists(), file)
 
     def test_listing_replaces_only_antt(self):
         result = self.invoke("listing")

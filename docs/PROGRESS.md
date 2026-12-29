@@ -511,3 +511,7 @@ Added a read-only [piece comparison](../audits/F214.md). Four saved programs and
 ## F217 · 2026-12-29 UTC
 
 Extended the saved table comparison to [a header and four quarters](../audits/F217.md). All 13 matched comparisons passed under a 64 MiB address limit. Both mismatched std comparisons returned invalid. Linux passed 199 + 49 tests. Windows skipped 28 + 1.
+
+## F219 · 2026-12-29 UTC
+
+Fixed [early cleanup in the listing driver](../audits/F219.md). Thirteen invalid configurations lost prior work in the old test fixture. The updated driver preserved it in each case. Linux passed 11 recheck, 15 graph and 22 job tests.

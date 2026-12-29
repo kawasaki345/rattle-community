@@ -42,7 +42,7 @@ bash tests/bootstrap_replay.sh
 
 The [reference harness](../audits/F179.md) uses substitute tools to check runner failures, valid high return bytes, omissions, checker diagnostics, and optional retention. A checker exit or runner failure must stop the harness even if the output matches. The tests never build a compiler.
 
-The graph test runs Bash against temporary manifests and the two real compiler dependency graphs. The jobs test checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The parallel tests check the upstream test scheduler. The recheck suite exercises cache, listing and MIR dispatch with substitutes. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
+The graph test runs Bash against temporary manifests and the two real compiler dependency graphs. The jobs test checks bootstrap concurrency, error propagation and Cargo and AnTT arguments using stand-ins. The parallel tests check the upstream test scheduler. The recheck suite exercises cache, listing and MIR dispatch with substitutes. It verifies that [invalid Stage 0 options](../audits/F219.md) leave an earlier listing and its work files intact. None builds AnTT. The bootstrap preflight checks the edges recognized by the existing manifest reader at startup. It does not parse general Starlark or guard against edits during a build.
 
 The checker and static image both need `bootstrap/image/allocator.rs` and
 `bootstrap/image/memory.rs`. Before replacing build outputs the driver checks
