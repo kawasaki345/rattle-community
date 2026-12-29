@@ -610,3 +610,7 @@ On c5f8cf0be plus F233, run `python3 -B -m app.bootstrap_survey "$WORK"` on stop
 ## F229 handoff · 2026-12-29 UTC
 
 On c89fa5aa2 plus F229, follow the fresh Linux command in [F229](../audits/F229.md#controlled-run). Recheck the 16 range cases and driver suites using [F218](../audits/F218.md#regression-controls). Linux passed 230 host and 50 integration tests. Keep the first-part experiment separate. The suite does not establish a source bootstrap at that limit. The exchange is unchanged.
+
+## F226 handoff · 2026-12-29 UTC
+
+At af91c1bb2 plus this evidence, run `python3 -B -m app.bootstrap_survey "$WORK"` and `python3 -B -m app.bootstrap_pieces "$WORK" "$PROGRAM"` on the stopped copy. The new and original survey digests matched over 89,119 requests. Prior translations and cached dependencies were reused. Keep the 1,920 MiB core import experiments separate. No exchange changes.

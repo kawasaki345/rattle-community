@@ -571,3 +571,7 @@ Added a host check for [saved survey rounds](../audits/F233.md). Verified 89,119
 ## F229 · 2026-12-29 UTC
 
 Added opt-in [fixed-six imports](../audits/F229.md) with checked inner and outer joins. The fresh suite at 2,048 MiB per checker passed all 257 cases after one grouped MIR refusal. Both imports matched the trusted whole results. The published preflight corrects a separate restart failure and rejects linked halves.
+
+## F226 · 2026-12-29 UTC
+
+The [complete Stage 1 reassembly](../audits/F226.md) at 2,304 MiB per checker matched all 419 pieces and the F194 executable. The 900-request survey failed twice in round 1011. Using 300 requests and auto piece recovery completed all 443 checker calls including one refusal.
