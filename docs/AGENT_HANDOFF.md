@@ -570,3 +570,7 @@ Use [the fresh reference result](../audits/F206.md) at 55ab7c6af as the fixed-ro
 ## F213 handoff · 2026-12-29 UTC
 
 From 58def91a9, use matching interfaces and `bash tests/native_statement_ranges.sh` to check [the new diagnostic](../audits/F213.md). The public expansion error enum gained a variant. Rebuild proof dependents together. Invocation locations, matcher acceptance and v1 shape remain unchanged. F222 and F223 register separate assembly experiments. No exchange data sent.
+
+## F210–F212 and F215 handoff · 2026-12-29 UTC
+
+From 2dcc79c24, compare the [whole image measurements](../audits/F210.md) before changing a Rust profile. Run `python3 -B tests/bootstrap_mir_groups.py` when adjusting the [retry policy](../audits/F211.md). F218 and F222 remain separate trials. The installed compiler matches F213 with its own libraries. No exchange changes.

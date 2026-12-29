@@ -531,3 +531,7 @@ Added [native expansion tests](../audits/F220.md) and stricter test list validat
 ## F213 · 2026-12-29 UTC
 
 [Diagnosed missing inclusive range bounds](../audits/F213.md) in macro patterns and classified that exact title in the v1 adapter. The candidate passed all 324 range cases, 286 frontend diagnostics and seven fresh targeted actions. Linux passed 211 + 50 host and integration tests, Windows skipped 40 + 1.
+
+## F210–F212 and F215 · 2026-12-29 UTC
+
+[Three image builds](../audits/F210.md) moved the largest rustc peak from the final image to the elaborator. Both adjacent build pairs refused each other's contracts. At 2,304 MiB [paired recovery](../audits/F211.md) used 10.57% more CPU than individual retries on the selected groups. Kept both defaults. Installed the [F213](../audits/F213.md) compiler and libraries locally with verified backups and reran the 826 WSL cases, 286 diagnostic fixtures and both link controls.

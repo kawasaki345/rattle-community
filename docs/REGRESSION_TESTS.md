@@ -258,7 +258,8 @@ With width 4, set `RATTLE_BOOTSTRAP_MIR_RETRY=pairs` to try two pairs
 after a four-way memory refusal. A refused pair still falls back to
 its individual ranges. Smaller initial groups go directly to singles.
 The [measured retries](../audits/F207.md) saved CPU when both pairs fit
-and used more memory per attempt than individual ranges. Leave the
+and used more memory per attempt than individual ranges. At [2,304 MiB](../audits/F211.md)
+half the pairs also needed retries, increasing total recovery CPU. Leave the
 option unset or use `single` for the original behavior.
 
 Grouping can reduce repeated imports and **increase peak memory per process**.
