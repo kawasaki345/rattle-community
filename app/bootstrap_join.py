@@ -1,10 +1,11 @@
-"""Compare trusted two-way Named projections with an existing whole normal form.
+"""Compare trusted two-way or five-way Named projections with an existing whole normal form.
 
 The inputs are stationary, single-line AnTT prints. This checks byte equality,
 not the meaning of expressions in the tree or the origin of the projections.
 """
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack
 import hashlib
 import json
 from pathlib import Path
@@ -95,12 +96,7 @@ def _joined(left: BinaryIO, right: BinaryIO) -> Iterator[bytes]:
         if left.read(len(_HOLE)) != _HOLE:
             raise ValueError("missing empty right child")
         yield from _chunks(left, 0, cut)
-        if b.empty:
-            yield _HOLE
-        else:
-            yield b" ("
-            yield from _chunks(right, len(b.header), b.indexes)
-            yield b")"
+        yield from _child(right, b)
 
     right.seek(b.indexes)
     for piece in _chunks(left, a.indexes, a.size):
@@ -111,13 +107,95 @@ def _joined(left: BinaryIO, right: BinaryIO) -> Iterator[bytes]:
         raise ValueError("extra index data")
 
 
-def compare_join(whole: Path, left: Path, right: Path) -> dict:
-    if any(_kind(path) != stat.S_IFREG for path in (whole, left, right)):
+# In Split.without_indexes the limit and effort records survive. The rest
+# is the canonical no_items print, including the default earlier item.
+_SETTINGS = re.compile(
+    rb"limits = record \{max_type_depth = (?:0|[1-9][0-9]*)\}; "
+    rb"effort = record \{search_depth = (?:0|[1-9][0-9]*); "
+    rb"max_macro_depth = (?:0|[1-9][0-9]*)\}; "
+)
+_NO_ITEMS = (
+    "count = 0; table = empty; earlier = λ x'. record {id = 0; name = []; parent = 0; "
+    "crate = 0; address = []; blocks = []; visibility = []; attributes = []; uses = []; "
+    "defines = none; is_extern = false; is_unsafe = false; is_async = false; "
+    "is_rust = false; is_const = false; is_final = false; syntax = A.malformed "
+    "{s = A.declaration}; bindings = []; globs = []; dependencies = []; tier = 0; "
+    "generics = record {parameters = []; inherited = 0; bounds = []; levels = []}; "
+    "kind = RattleReference.Names.Items.a_module}; roots = []; definers = []; "
+    "children = empty; names = empty; langs = empty; impls = empty; heads = empty}}\n"
+).encode()
+
+
+def _child(source: BinaryIO, table: _Table) -> Iterator[bytes]:
+    if table.empty:
+        yield _HOLE
+    else:
+        yield b" ("
+        yield from _chunks(source, len(table.header), table.indexes)
+        yield b")"
+
+
+def _parts(header: BinaryIO, first: BinaryIO, second: BinaryIO,
+           third: BinaryIO, fourth: BinaryIO) -> Iterator[bytes]:
+    h = _table(header)
+    if not h.empty:
+        raise ValueError("expected an empty header trie")
+    header.seek(h.indexes + len(_INDEX))
+    settings = _SETTINGS.match(header.read(256))
+    if not settings:
+        raise ValueError("missing index settings")
+    indexes = _INDEX + settings[0] + _NO_ITEMS
+    parts = (first, second, third, fourth)
+    a, b, c, d = tables = tuple(map(_table, parts))
+    for source, table in zip(parts, tables):
+        source.seek(table.indexes)
+        if table.header != h.header or source.read(len(indexes) + 1) != indexes:
+            raise ValueError("inconsistent projection")
+
+    # The first part carries the root and its even child. The odd child
+    # of each is an empty placeholder. Replace the inner one first.
+    if a.empty:
+        if not (b.empty and c.empty and d.empty):
+            raise ValueError("missing root")
+        yield from _chunks(first, 0, a.indexes)
+    else:
+        inner = b" empty) empty"
+        first.seek(a.indexes - len(inner))
+        suffix = first.read(len(inner))
+        if suffix == inner:
+            yield from _chunks(first, 0, a.indexes - len(inner))
+            yield from _child(second, b)
+            yield b")"
+        elif suffix.endswith(b" empty empty") and b.empty:
+            yield from _chunks(first, 0, a.indexes - len(_HOLE))
+        else:
+            raise ValueError("invalid even child")
+        if c.empty:
+            if not d.empty:
+                raise ValueError("missing odd child")
+            yield _HOLE
+        else:
+            cut = c.indexes - len(_HOLE)
+            third.seek(cut)
+            if third.read(len(_HOLE)) != _HOLE:
+                raise ValueError("invalid odd child")
+            yield b" ("
+            yield from _chunks(third, len(c.header), cut)
+            yield from _child(fourth, d)
+            yield b")"
+    yield from _chunks(header, h.indexes, h.size)
+
+
+def _compare(whole: Path, sources: tuple[Path, ...],
+             reconstruct: Callable[..., Iterator[bytes]]) -> dict:
+    if any(_kind(path) != stat.S_IFREG for path in (whole, *sources)):
         raise ValueError("expected regular files")
     digest = hashlib.sha256()
     size = 0
-    with whole.open("rb") as expected, left.open("rb") as a, right.open("rb") as b:
-        for piece in _joined(a, b):
+    with ExitStack() as stack:
+        expected = stack.enter_context(whole.open("rb"))
+        streams = [stack.enter_context(path.open("rb")) for path in sources]
+        for piece in reconstruct(*streams):
             if expected.read(len(piece)) != piece:
                 raise ValueError("joined bytes differ")
             digest.update(piece)
@@ -127,10 +205,23 @@ def compare_join(whole: Path, left: Path, right: Path) -> dict:
     return {"schema": 1, "status": "equal", "bytes": size, "sha256": digest.hexdigest()}
 
 
+def compare_join(whole: Path, left: Path, right: Path) -> dict:
+    return _compare(whole, (left, right), _joined)
+
+
+def compare_parts(whole: Path, header: Path, first: Path, second: Path,
+                  third: Path, fourth: Path) -> dict:
+    return _compare(whole, (header, first, second, third, fourth), _parts)
+
+
 def main() -> int:
     try:
-        whole, left, right = sys.argv[1:]
-        result = compare_join(Path(whole), Path(left), Path(right))
+        args = sys.argv[1:]
+        if len(args) == 7 and args[0] == "--parts":
+            result = compare_parts(*map(Path, args[1:]))
+        else:
+            whole, left, right = args
+            result = compare_join(Path(whole), Path(left), Path(right))
     except (OSError, ValueError, OverflowError):
         print(json.dumps({"schema": 1, "status": "invalid"}))
         return 2

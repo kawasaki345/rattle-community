@@ -507,3 +507,7 @@ Added [streaming comparison of two-way Named projections](../audits/F204.md). Th
 ## F214 · 2026-12-29 UTC
 
 Added a read-only [piece comparison](../audits/F214.md). Four saved programs and a single 72 MiB list matched under a 64 MiB virtual address limit. Two wrong-program comparisons and a last-byte mutation failed as expected. Linux passed 192 + 49 tests. Windows skipped 27 + 1 of the same totals.
+
+## F217 · 2026-12-29 UTC
+
+Extended the saved table comparison to [a header and four quarters](../audits/F217.md). All 13 matched comparisons passed under a 64 MiB address limit. Both mismatched std comparisons returned invalid. Linux passed 199 + 49 tests. Windows skipped 28 + 1.

@@ -1301,3 +1301,15 @@ F213-L · lead owns an isolated diagnostic trial on the F201 matcher. Distinguis
 ## F214 · Check saved program pieces without loading the executable
 
 F214-L · lead owns app/bootstrap_pieces.py, documentation and comparisons with stationary Stage 1 and reference outputs. The earlier post-run verifier failed on legal group logs and read each piece into memory. Stream the numbered raw inputs and compare every decoded word to the supplied program, including EOF. Keep the command read only and omit paths, words and diagnostics from its JSON. F214-H · host owns a separate test file. F214-N · native checks the word format, group artifacts and compatibility boundary read only. F214-M · metrics checks the resource measurement method and retained file coverage read only. Do not run the program, alter the assembler or substitute the comparison for a checker verdict.
+
+## F215 · Locate the largest allocation phase in the image elaborator build
+
+F215-L · lead owns a local replay harness and resource guards. Use the measured thin16 inputs, the pinned compiler, one job and a separate output directory. Collect compiler phase statistics and compare the resulting elaborator library with the saved one before testing a single build variable. F215-M · metrics examines compiler and allocator controls for the peak read only. F215-N · native checks how to reproduce the Cargo invocation and jobserver settings without writing any shared build outputs. F215-B · bench examines the existing evidence for any change that could reduce both Rust build peaks without weakening checks. No new defaults or claim about proof compatibility from an unlinked library.
+
+## F216 · Measure the core finish below the reference setting
+
+F216-L · lead owns a bounded local comparison using the retained F183b inputs. Replay the heaviest import and finish projections at 2,176 MiB per checker. If a finish reaches the monitor, try the existing five projections on that expression, check every generated module and compare the reconstructed result. Retain the original checker failure. Record memory peaks and CPU separately from other queues. Do not treat a targeted replay as a full suite or introduce another public driver setting. F216-N · native reviews how to isolate the selected step, inputs and cache and distinguish a fresh normalization from a retained value.
+
+## F217 · Check five saved projections against a whole Named result
+
+F217-L · lead owns app/bootstrap_join.py, docs and comparisons, extending the two-file check only on explicit request. Compare the header and four trie parts in order with bounded reads, preserving an empty root list, both child holes and the original indexes. F217-H · host owns separate tests for the new mode. F217-D · diagnostics checks real record suffixes and the boundaries of the serialized tree. F217-M · metrics checks which saved results have matching whole controls, including which control inputs differ. Keep comparisons read only. Never substitute raw agreement for checking modules.

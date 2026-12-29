@@ -546,3 +546,7 @@ The [pair experiment](../audits/F207.md) measures isolated calls. Test lower pro
 ## F214 handoff · 2026-12-29 UTC
 
 From f47a0e7, see [F214](../audits/F214.md) for the tool, tests and measurements. After a fresh reference run stops, run `python3 -B -m app.bootstrap_pieces "$RUN/work" "$RUN/program"` and compare its digest with the saved program. Keep the checker verdict separate. No exchange changes.
+
+## F217 handoff · 2026-12-29 UTC
+
+From a180de75a, run `python3 -B -m unittest discover -s tests -p 'test_bootstrap_parts.py'` before comparing a further finish with `app.bootstrap_join --parts` as in [F217](../audits/F217.md). Keep the check of the rendered join and the memory measurement separate. F215 and F216 remain local experiments. No exchange changes.

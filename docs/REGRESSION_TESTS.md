@@ -197,7 +197,7 @@ checker failure stderr may include local paths. The byte count and
 digest refer to the reloaded value, which can differ in spelling from
 the original raw evaluation. See [the native replay](../audits/F112.md).
 
-### Comparing a saved two-way name table
+### Comparing saved name tables
 
 For a [bounded comparison](../audits/F204.md), use the raw normal forms of
 one name table and its two projections from trusted, stationary builds.
@@ -210,8 +210,19 @@ python3 -B -m app.bootstrap_join "$BASE/Crate_core" \
 Use the same inputs for all three files. The reader expects regular files
 with the single-line AnTT spelling of Named, an empty failure list, a header
 ending in `own = λ x. ` within 128 bytes, one indexes field and a final LF.
-It accepts the two-way split only. The five-part header and quarters need
-a different comparison. Avoid rendered modules and partial checker output.
+Avoid rendered modules and partial checker output.
+
+For the [five-part layout](../audits/F217.md), use the same input criteria
+with a whole result, the header and the four matching quarters in order.
+
+```bash
+python3 -B -m app.bootstrap_join --parts "$BASE/Imported_std" \
+  "$WORK/HeaderImported_std" "$WORK/FirstImported_std" "$WORK/SecondImported_std" \
+  "$WORK/ThirdImported_std" "$WORK/FourthImported_std"
+```
+
+Only the header carries the original indexes. The other four records
+must have the current empty index format with the same settings.
 
 Exit 0 returns schema 1 with status `equal`, the byte count and SHA-256 of
 the matching result. A mismatch, unsupported format or read failure returns
