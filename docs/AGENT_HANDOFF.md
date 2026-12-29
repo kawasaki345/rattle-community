@@ -594,3 +594,7 @@ Run `bash rattle/reference/mounts/generate.sh --check`, `bash rattle/bootstrap/m
 ## F218 handoff · 2026-12-29 UTC
 
 Reproduce with the [F218 commands](../audits/F218.md#fresh-reference-run) in a new WORK. Keep both marker directories for a trusted restart. F229 separately evaluates six-part imports at 2,048 MiB. F226 is the larger retained Stage 1 assembly. Do not extrapolate the reference setting to a whole bootstrap. Check `python3 -B -m unittest discover -s tests -p test_bootstrap_ranges.py` after changing layout selection.
+
+## F230 handoff · 2026-12-29 UTC
+
+Run `python3 -B -W error tests/bootstrap_pieces.py` and `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_evidence.py`. Use `--piece-events` on complete driver logs. Check original checker statuses and raw outputs independently for F226. Its standalone assembly stream has no Stage 1 driver markers. F229 is the separate reference trial.

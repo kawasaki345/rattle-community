@@ -30,6 +30,7 @@ Stage 5
 STAGES = START + ATTEMPT + FINISH
 EQUAL = b"Stages 4 and 5 are equal. The compiler is build/rattle, and no theorem covers it.\n"
 SUM = DIGEST.encode() + b"  build/rattle\n"
+PIECE = b"assembly: PieceGroup%s reached the process memory limit, retrying individual pieces\n"
 
 
 class EvidenceTests(unittest.TestCase):
@@ -385,3 +386,71 @@ class EvidenceTests(unittest.TestCase):
             self.assertIsNone(record["mir_batches"])
             self.assertIsNone(record["compiler_sha256"])
             self.assertEqual(record["memory_events"], {"imports": 1, "finishes": 1, "mir_groups": 1})
+
+    def test_piece_events_select_schema_four_with_all_memory_counters(self):
+        split = b"splitting %s_app after reaching the process memory limit\n"
+        attempt = ATTEMPT.replace(b"MIR:", split % b"Imported" + split % b"Crate" + b"MIR:")
+        mir = b"MIR: Together0 reached the process memory limit, retrying individual batches\n"
+        pieces = b"code: 419 pieces\n" + PIECE % b"0" + PIECE % b"416"
+        data = START + attempt + mir + pieces + FINISH + pieces + EQUAL + SUM
+        self.log.write_bytes(data.replace(b"\n", b"\r\n"))
+        base = inspect_build(self.log, self.build, 0)
+        self.assertEqual(base["schema"], 1)
+        self.assertNotIn("memory_events", base)
+        counts = {"imports": 1, "finishes": 1, "mir_groups": 1}
+        self.assertEqual(inspect_build(self.log, self.build, 0, memory_events=True),
+                         {**base, "schema": 3, "memory_events": counts})
+        expected = {**base, "schema": 4, "memory_events": {**counts, "piece_groups": 2}}
+        for both in (False, True):
+            self.assertEqual(inspect_build(self.log, self.build, 0, piece_events=True,
+                                           memory_events=both), expected)
+            args = ["--memory-events"] if both else []
+            result = self.invoke("--piece-events", "--exit-code=0", *args)
+            self.assertEqual(result.returncode, 0)
+            self.assertEqual(json.loads(result.stdout), expected)
+        with self.assertRaises(ValueError):
+            inspect_build(self.log, self.build, piece_events=1)
+        duplicate = self.invoke("--piece-events", "--piece-events", "--exit-code=0")
+        self.assertEqual(duplicate.returncode, 2)
+        self.assertFalse(duplicate.stdout)
+
+    def test_piece_events_require_a_plan_count_and_exact_in_range_group(self):
+        first = PIECE % b"0"
+        count = b"code: 8 pieces\n"
+        early = ATTEMPT.replace(b"MIR:", count + first + b"MIR:")
+        wrong = b"".join(PIECE % n for n in (b"1", b"6", b"8", b"12", b"04", b"-4"))
+        wrong += b"note: " + first + first[:-1] + b" extra\n" + first.replace(b"pieces", b"batches")
+        for data, total in (
+            (early + first, 0),
+            (ATTEMPT + count + b"code: bad pieces\n" + first, 0),
+            (ATTEMPT + count + b"MIR: 9 batches\n" + first, 0),
+            ((ATTEMPT + count + first).replace(b"\n", b"\r\n"), 1),
+            (ATTEMPT + count + PIECE % (b"8" * 5000), 0),
+            (ATTEMPT.replace(b"12 batches", b"0 batches") + count + first, 0),
+            (ATTEMPT + b"code: 08 pieces\ncode: 8 pieces extra\nnote: code: 8 pieces\n" + first, 0),
+            (ATTEMPT + b"code: 9223372036854775808 pieces\n" + first, 0),
+            (ATTEMPT + b"code: 9223372036854775807 pieces\n" + PIECE % b"9223372036854775804", 1),
+            (ATTEMPT + count + wrong + PIECE % b"4" + first + first + first[:-1], 3),
+        ):
+            with self.subTest(data=data):
+                self.log.write_bytes(START + data)
+                record = inspect_build(self.log, self.build, 3, piece_events=True)
+                self.assertEqual(record["status"], "failed")
+                self.assertEqual(record["memory_events"]["piece_groups"], total)
+
+    def test_piece_events_accumulate_across_restarts_but_reset_the_count(self):
+        retry = PIECE % b"4"
+        first = START + ATTEMPT + b"code: 5 pieces\n" + retry
+        second = ATTEMPT + retry + b"code: 1 pieces\n" + retry + PIECE % b"0"
+        self.log.write_bytes(first + second + FINISH + EQUAL + SUM)
+        base = inspect_build(self.log, self.build, 0, stage1_restarts=1)
+        self.assertEqual(base["schema"], 2)
+        result = self.invoke("--stage1-restarts=1", "--piece-events", "--exit-code=0")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual(json.loads(result.stdout), {
+            **base, "schema": 4,
+            "memory_events": {"imports": 0, "finishes": 0, "mir_groups": 0, "piece_groups": 2},
+        })
+        invalid = self.invoke("--piece-events", "--memory-events", "--exit-code=0")
+        self.assertEqual(invalid.returncode, 2)
+        self.assertEqual(json.loads(invalid.stdout), {"schema": 4, "status": "invalid"})

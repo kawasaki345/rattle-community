@@ -23,6 +23,26 @@ _MIR_RETRY = re.compile(
     rb"|MIR: Together(?:0|[1-9][0-9]*) reached the process memory limit, retrying in pairs"
 )
 _SPLIT = re.compile(rb"splitting (Imported|Crate)_([A-Za-z_]\w*) after reaching the process memory limit")
+_PIECES = re.compile(rb"code: ([1-9][0-9]{0,18}) pieces")
+_PIECE_RETRY = re.compile(
+    rb"assembly: PieceGroup(0|[1-9][0-9]{0,18}) reached the process memory limit, "
+    rb"retrying individual pieces"
+)
+
+
+def _count_assembly(line, result, count):
+    """Only auto groups can retry. Their starts are aligned even for a short tail."""
+    if not result["mir_batches"] or re.fullmatch(rb"MIR: [0-9]{1,12} batches", line):
+        return 0
+    if line.startswith(b"code:"):
+        marker = _PIECES.fullmatch(line)
+        size = int(marker[1]) if marker else 0
+        return size if size < (1 << 63) else 0
+    if count and (retry := _PIECE_RETRY.fullmatch(line)):
+        first = int(retry[1])
+        if first < count and first % 4 == 0:
+            result["memory_events"]["piece_groups"] += 1
+    return count
 
 
 def _count_split(line, result, crate):
@@ -72,8 +92,9 @@ def _workload_line(line, result, names):
 
 
 def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
-                  stage1_restarts: int | None = None, memory_events: bool = False) -> dict:
-    if type(memory_events) is not bool:
+                  stage1_restarts: int | None = None, memory_events: bool = False,
+                  piece_events: bool = False) -> dict:
+    if type(memory_events) is not bool or type(piece_events) is not bool:
         raise ValueError("invalid memory event option")
     if exit_code is not None and (type(exit_code) is not int or not 0 <= exit_code <= 255):
         raise ValueError("invalid driver status")
@@ -90,8 +111,12 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
             raise ValueError("invalid restart count")
         result.update(schema=2, stage1_restarts=stage1_restarts)
     crate = None
-    if memory_events:
+    pieces = 0
+    if memory_events or piece_events:
         result.update(schema=3, memory_events={"imports": 0, "finishes": 0, "mir_groups": 0})
+    if piece_events:
+        result["schema"] = 4
+        result["memory_events"]["piece_groups"] = 0
     repeats = 0
     workload = None
     names = hashlib.sha256() if resumed else None
@@ -126,6 +151,7 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                             raise ValueError("unexpected restart")
                         result.update(syntax_batches=None, named_crates=0, mir_batches=None)
                         crate = None
+                        pieces = 0
                         names = hashlib.sha256()
                         continue
                 if expected >= 6 or stage[1] != str(expected).encode():
@@ -134,8 +160,10 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                 expected += 1
             elif result["stage"] == 1:
                 current = _workload_line(line, result, names)
-                if memory_events:
+                if memory_events or piece_events:
                     crate = _count_split(line, result, crate)
+                if piece_events:
+                    pieces = _count_assembly(line, result, pieces)
                 if current is not None:
                     if workload is not None and workload != current:
                         raise ValueError("different Stage 1 workload")
@@ -166,7 +194,11 @@ def main():
                         help="exact number of Stage 1 restarts after MIR planning")
     parser.add_argument("--memory-events", action="count", default=0,
                         help="count visible Stage 1 memory fallback messages across attempts")
+    parser.add_argument("--piece-events", action="count", default=0,
+                        help="include memory events and Stage 1 assembly group retry messages")
     args = parser.parse_args()
+    if args.piece_events > 1:
+        parser.error("--piece-events may only be specified once")
     if args.memory_events > 1:
         parser.error("--memory-events may only be specified once")
     if args.exit_code and len(args.exit_code) != 1:
@@ -176,10 +208,13 @@ def main():
     restarts = args.stage1_restarts[0] if args.stage1_restarts else None
     try:
         result = inspect_build(args.log, args.build, args.exit_code[0] if args.exit_code else None,
-                               stage1_restarts=restarts, memory_events=bool(args.memory_events))
+                               stage1_restarts=restarts, memory_events=bool(args.memory_events),
+                               piece_events=bool(args.piece_events))
     except (OSError, ValueError, RecursionError):
         schema = 2 if restarts is not None else 1
-        result = {"schema": 3 if args.memory_events else schema, "status": "invalid"}
+        if args.memory_events:
+            schema = 3
+        result = {"schema": 4 if args.piece_events else schema, "status": "invalid"}
     print(json.dumps(result))
     return {"equal": 0, "resumed_equal": 0, "failed": 1}.get(result["status"], 2)
 

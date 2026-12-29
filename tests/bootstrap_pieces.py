@@ -1,8 +1,10 @@
 """Run the Linux assembly driver with a stand-in for AnTT, without checking a proof."""
+import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -196,6 +198,7 @@ class BootstrapPieces(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assert_piece_calls(groups + ["Piece8", "Piece9", "Piece10"], "2304MiB", " -j 1")
         self.assert_recovery(result, [0, 8], 2304, 11)
+        first = result.stderr
 
         # Neither the old tail log nor the current first group permits another retry.
         result = self.assemble(**args, refuse="PieceGroup0", fail="PieceGroup8")
@@ -204,6 +207,27 @@ class BootstrapPieces(unittest.TestCase):
         self.assertIn("normalization stopped", result.stderr)
         self.assertEqual([s for s in result.stderr.splitlines() if "retrying" in s], [RETRY.format(0)])
         self.assertFalse(self.output.exists())
+
+        # Only the driver prefix is synthetic. Preserve both assembly logs,
+        # including the failed run's unrelated error in the last group.
+        log = self.work / "build.log"
+        plan = "Stage 1\nsyntax: 1 batches\nnames: example\nMIR: 1 batches\n"
+        start = "Stage 0\n" + plan + first
+        for data, flags, count in (
+            (first, [], 0),
+            (start, [], 2),
+            (start + plan + result.stderr, ["--stage1-restarts", "1"], 3),
+        ):
+            log.write_text(data, encoding="utf-8")
+            report = subprocess.run(
+                [sys.executable, "-B", "-m", "app.bootstrap_evidence", str(log),
+                 str(self.work / "build"), "--piece-events", *flags],
+                cwd=BOOTSTRAP.parents[1], capture_output=True, text=True, timeout=15,
+            )
+            self.assertEqual(report.returncode, 2, report.stderr)
+            body = json.loads(report.stdout)
+            self.assertEqual((body["schema"], body["status"]), (4, "incomplete"))
+            self.assertEqual(body["memory_events"]["piece_groups"], count)
 
     def test_no_retry_on_other_errors_or_in_numeric_modes(self):
         for size, options in (
