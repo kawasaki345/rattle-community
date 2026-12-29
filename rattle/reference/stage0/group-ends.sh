@@ -99,7 +99,8 @@ read_crate_starts() {
 
 # define publishes a module before appending its name. If the process
 # stopped in between, step will reuse the file without calling define.
-# Read the generated index once, after every retained module has passed cmp.
+# Read the index once per pass, after checking cached inputs and again
+# after dispatch when all the workers have stopped writing.
 register_cached_mir() {
   local index=src/Lib.antt missing
   if [[ ! -f $index || ! -r $index ]] || ! tail -c 1 "$index" | grep -qx ''; then
@@ -112,7 +113,7 @@ register_cached_mir() {
         print "error: invalid generated module index " FILENAME > "/dev/stderr"
         exit 1
       }
-      if ($3 ~ /^Mir[0-9]+$/ && seen[$3]++) {
+      if ($3 ~ /^(Step)?Mir[0-9]+$/ && seen[$3]++) {
         print "error: cached " $3 " is registered twice in " FILENAME > "/dev/stderr"
         exit 1
       }

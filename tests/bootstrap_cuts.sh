@@ -87,10 +87,11 @@ check_resume() {
   # The module may have been published just before its registration was lost.
   [[ $(grep -Fxc 'pub mod Mir1' "$index") = 1 ]]
   cp "$index" saved-index
-  sed -i '/^pub mod Mir1$/d' "$index"
+  sed -i '/^pub mod Mir1$/d; /^pub mod StepMir1$/d' "$index"
   for pass in recovery intact; do
     run_driver
     if [[ $status != 42 || $(grep -Fxc 'pub mod Mir1' "$index") != 1 ||
+          $(grep -Fxc 'pub mod StepMir1' "$index") != 1 ||
           $(wc -l < "$run/translations") != 2 ]]; then
       echo "Expected one cached Mir1 registration without reevaluation (split=$split, $pass)" >&2
       ((failures += 1))
@@ -106,7 +107,7 @@ check_resume() {
   cp "$run/Mir0" saved-first
   cp "$src/Mir0.antt" saved-first-module
   for bad in range crate missing-step deceptive orphan-module empty-raw empty-module \
-      altered-module truncated-module altered-raw extra-module linked-module dangling-module duplicate-registration; do
+      altered-module truncated-module altered-raw extra-module linked-module dangling-module duplicate-registration duplicate-step; do
     expected=Mir1
     : > "$run/translations"
     rm -f "$run/Mir0" "$src/Mir0.antt"
@@ -129,6 +130,7 @@ check_resume() {
       linked-module) ln -sf "$PWD/saved-module" "$src/Mir1.antt" ;;
       dangling-module) ln -sf "$PWD/missing-module" "$src/Mir1.antt" ;;
       duplicate-registration) echo 'pub mod Mir1' >> "$index" ;;
+      duplicate-step) cp saved-index "$index"; echo 'pub mod StepMir1' >> "$index"; expected=StepMir1 ;;
     esac
     run_driver 2> stale.log
     if [[ -L $src/Mir1.antt ]]; then unlink "$src/Mir1.antt"; fi

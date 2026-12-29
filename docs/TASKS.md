@@ -1269,3 +1269,15 @@ F205-L · lead owns the isolated F188 recovery queue. The four completed trials 
 ## F206 · Check the published process limit in a fresh reference suite
 
 F206-L · lead owns the isolated Linux run from 55ab7c6af with RATTLE_REFERENCE_ANTT_MIB set directly to 2,304 MiB. Reuse the F197 release checker and configuration but start without cached evaluations, generated source or program results. Record the final arguments and observe each process without adding a worker or memory option. Check selectors, verdicts, program bytes, omitted cases, grouped plans and refusal history against the F197 results. Schedule separately from the image measurements. F206-N · native reviews the independent argument observer. F206-H · host reviews comparison coverage read only. No release or default changes.
+
+## F207 · Test an opt-in intermediate retry for groups of four
+
+F207-L · lead owns translation helpers, validation at the driver entry points, integration, retained comparisons and documentation. Keep the existing recovery path unless RATTLE_BOOTSTRAP_MIR_RETRY=pairs is explicitly selected with width four. A refusal from the process monitor can cause two fresh attempts in pairs and a further refusal can go to singletons. Do not enlarge the limit, consume a failed output or change the translation theorem. F207-H · host owns a separate extension of the Bash driver tests. F207-M · metrics owns a separate extension of the build evidence parser and its tests. F207-B · bench reviews retained measurements and the cost trade-off read only. F207-N · native reviews resumability and concurrency of the retry path read only. All proposals stay outside the checkout pending the F191 comparison.
+
+## F208 · Check the intermediate retry structure
+
+F208-L · lead owns app/bootstrap_ranges.py and documentation. Keep existing validation strict by default. Add an explicit check for a fresh width-four plan using pair retries. Derive the two expected child modules from each four-way refusal log. Reject orphan, missing, duplicate and reordered entries. F208-D · diagnostics owns a separate extension of the existing range tests. Only check stationary, trusted outputs and keep source validation separate from the number of checker executions.
+
+## F209 · Reconcile MIR registrations after worker retries
+
+F209-L · lead owns a reproduction and the minimal fix in the Stage 0 driver and MIR index reader, tests/bootstrap_mir_groups.py and tests/bootstrap_cuts.sh. Interrupt registration between the final module rename and the index lookup. Check whether a successful retry leaves the current build without an entry. Require one complete registration per planned step and result before the final progress marker. Preserve raw and rendered output validation, parallel dispatch and existing scalar behavior. F209-N · native reviews the registration timing and constraints read only. Keep the separate pair experiment isolated.

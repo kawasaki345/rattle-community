@@ -49,6 +49,7 @@ case $name in
     [[ $cap = ${room:-serial} ]]
     echo "$name $cap" >> trace
     if [[ $name = Mir* ]]; then
+      if [[ $name = Mir1 && $MODE = late_duplicate ]]; then echo 'pub mod StepMir1' >> src/Lib.antt; fi
       echo "$RECORD"
       if [[ $MODE = member_failed ]]; then exit 17; fi
       exit 0
@@ -119,7 +120,7 @@ class MirGroups(unittest.TestCase):
                    JOBS=str(jobs), RATTLE_BOOTSTRAP_SPLIT_MIR=str(split), MODE=mode,
                    OUT_OF_ROOM=OUT_OF_ROOM,
                    CUTS=" ∷ ".join(map(str, cuts)) + " ∷ []", RECORD=RECORD)
-        if (self.root / "sed").is_file():
+        if any((self.root / tool).is_file() for tool in ("sed", "grep")):
             env["PATH"] = f"{self.root}:{env['PATH']}"
         if width is not None:
             env["RATTLE_BOOTSTRAP_MIR_GROUP"] = str(width)
@@ -133,6 +134,11 @@ class MirGroups(unittest.TestCase):
         self.calls = (work / "trace").read_text().splitlines()
         progress = re.findall(r"^MIR progress: (\d+/\d+) ", result.stderr, re.MULTILINE)
         self.assertFalse((self.root / "program").exists())
+        if mode == "late_duplicate":
+            self.assertEqual(result.returncode, 1, self.stderr)
+            self.assertIn("cached StepMir1 is registered twice", self.stderr)
+            self.assertNotIn(f"{count}/{count}", progress)
+            return
         if mode in INVALID_GROUPS or mode == "member_failed":
             self.assertGreater(result.returncode, 0)
             self.assertNotEqual(result.returncode, 42)
@@ -251,6 +257,38 @@ class MirGroups(unittest.TestCase):
         self.assertEqual(self.retries, [
             "MIR: Together0 reached the process memory limit, retrying individual batches"
         ] * 2)
+
+    def test_duplicate_during_dispatch_stops_before_final_progress(self):
+        self.drive("duplicate", 1, count=2, mode="late_duplicate")
+
+    def test_retry_after_result_rename_before_index_append(self):
+        # Fail only the first attempt to look up the final result. Its
+        # raw evaluation and both modules are already in place on retry.
+        grep = self.root / "grep"
+        grep.write_text(r"""#!/bin/bash
+set -eu
+if [[ $1 = -Fxc && $2 = 'pub mod Mir1' && -n ${room:-} && ! -e injected ]]; then
+    test -s src/Mir1.antt
+    touch injected
+    exit 17
+fi
+exec /usr/bin/grep "$@"
+""")
+        grep.chmod(0o755)
+        for width in (1, 2):
+            with self.subTest(width=width):
+                name = f"index{width}"
+                self.drive(name, width, count=2, jobs=2)
+                self.assertTrue((self.work / "injected").exists())
+                expected = ["Mir0 4GiB", "Mir1 4GiB"] if width == 1 else ["Together0 4GiB"]
+                self.assertCountEqual(self.calls, expected)
+                index = self.work / "src/Lib.antt"
+                entries = index.read_text().splitlines()
+                for key in ("StepMir0", "StepMir1", "Mir0", "Mir1"):
+                    self.assertEqual(entries.count("pub mod " + key), 1, key)
+                self.drive(name, width, count=2, jobs=2)
+                self.assertEqual(self.calls, [])
+                self.assertEqual(index.read_text().splitlines(), entries)
 
     def test_retry_after_failed_module_render(self):
         self.drive("clean", 2, count=2)

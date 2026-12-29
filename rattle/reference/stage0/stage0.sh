@@ -379,6 +379,11 @@ if ((completed != ${#translations[@]})); then
   echo "error: incomplete MIR translation progress" >&2
   exit 1
 fi
+# A worker can fail after renaming a result but before appending its
+# registration. A retry sees the rendered file and skips define. Reconcile
+# the index in one pass after the last worker has exited.
+mir_ids=("${translations[@]%% *}")
+register_cached_mir "${mir_ids[@]/#/StepMir}" "${mir_ids[@]/#/Mir}"
 echo "MIR progress: $completed/$completed $last ${elapsed}s" >&2
 
 # Each line has a skipped item's id, its path and the reason.

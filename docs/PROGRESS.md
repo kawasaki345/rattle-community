@@ -491,3 +491,7 @@ Added [streaming comparison of two-way Named projections](../audits/F204.md). Th
 ## F155, F190 and F197 · 2026-12-29 UTC
 
 [F197](../audits/F197.md) passed 109 programs and 148 verdicts from empty evaluation state using fixed projections, one worker and an external 2,304 MiB per-process setting. All 818 checker calls succeeded. Corrected a post-run file inventory that counted seven group logs as pieces. The executable and answers matched the earlier separate recoveries. [F155](../audits/F155.md) showed automatic fallback in two different phases at 2,944 MiB.
+
+## F209 · 2026-12-29 UTC
+
+[Fixed missing MIR registrations](../audits/F209.md) after a worker fails between a rename and an index append. The old driver reached assembly without Mir1 in both reproductions. Both are covered by the 11 passing scheduling tests. The cuts script, 10 range tests and two saved index comparisons also passed.

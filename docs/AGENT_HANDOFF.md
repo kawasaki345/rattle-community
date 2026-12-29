@@ -530,3 +530,7 @@ Base 2bc679974. Run `python3 -B -m app.bootstrap_join WHOLE LEFT RIGHT` for a tr
 ## F155, F190 and F197 handoff · 2026-12-29 UTC
 
 Keep the interrupted rounds4 suite and the successful fixed-rounds run distinct. Recheck the [F197 command](../audits/F197.md) against the published worker with an empty cache. Require an independent argument trace, every selector and verdict, exact group and program comparisons, and the full process history. Use one temporary seed copy at a time for the remaining grouped MIR comparisons.
+
+## F209 handoff · 2026-12-29 UTC
+
+Check the index after the worker pipeline as well as before dispatch. Repeat the [F209 tests](../audits/F209.md) when integrating intermediate retries. A partially published group must not cause a non-memory error in the other half to be bypassed. Test this with two jobs before considering the optional mode.
