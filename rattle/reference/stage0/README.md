@@ -50,6 +50,8 @@ Keep the same source, options, tools, cache, `split-names-rounds/` and `src/.spl
 
 Use `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds4` in a fresh WORK to keep the same import rounds and split **any** large import into an index header and four table quarters if the whole step reaches its process limit. This includes a large first manifest entry, which uses halves on fallback in `rounds`. Neither mode computes rounds for that entry. Finishes still fall back to halves. Keep `split-names-rounds4/` and `src/.split-names-rounds4/` together on restart. The [bounded comparison](../../../audits/F171.md) covers seven crates.
 
+The [reconstruction checks](../../../audits/F227.md) cover halves, a header with four parts, and an extra split of the fourth part. The six-part equality is a standalone result. The driver schedules below do not select it.
+
 ### Fixed projections with import rounds
 
 Set `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-rounds` in a fresh WORK to choose the layout before starting a large crate. Imports use one header and four table quarters. Finishes use two halves. The first entry still skips import rounds. Later large entries keep them. The driver checks every projection and join. It never makes a speculative whole attempt for these steps. A failed projection still fails the build.

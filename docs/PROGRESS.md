@@ -547,3 +547,7 @@ The [assembly retry](../audits/F224.md) is opt-in. The F120 replay of 36–39 re
 ## F225 · 2026-12-29 UTC
 
 [The full reference assembly](../audits/F225.md) passed at 1,792 MiB per checker on copied F206 inputs. Recovered one refused group, matched all 27 raw pieces and the program, and reran 109 selectors. The real worker now runs in the 11-piece refusal fixture. F226 separately stopped in the Stage 1 survey at 2,304 MiB after a 900-request batch and its serial retry hit the same limit.
+
+## F227 and F228 · 2026-12-29 UTC
+
+[An extra import split](../audits/F227.md) recovered the core fourth part in isolation at 2,048 MiB. The first attempt stopped at the process limit. The halves matched 17,841,899 bytes. Added the checked `join_six` composition and an uncached Stage 0 native regression. The old file failed the named check, a duplicated left half failed the proof, and the candidate passed with 29 declarations. The driver is unchanged.

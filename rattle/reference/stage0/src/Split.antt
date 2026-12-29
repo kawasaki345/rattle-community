@@ -111,3 +111,10 @@ pub join_five : (it : Named)
     → join_parts (named_header it) (first_part it) (second_part it) (third_part it) (fourth_part it)
       ≡ it
 join_five it = λ i. record it { own = (join_four it i).own }
+
+-- Rattle Community: split the fourth part once more without changing the reconstructed table.
+pub join_six : (it : Named)
+    → join_parts (named_header it) (first_part it) (second_part it) (third_part it)
+        (join_table (left_table (fourth_part it)) (right_table (fourth_part it)))
+      ≡ it
+join_six it = rw (join_tables (fourth_part it)) (join_five it)

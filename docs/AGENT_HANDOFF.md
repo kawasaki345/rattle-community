@@ -586,3 +586,7 @@ Run `python3 -B -W error tests/bootstrap_pieces.py` and the other [F224 checks](
 ## F225 handoff · 2026-12-29 UTC
 
 Run `python3 -B -W error tests/bootstrap_pieces.py`. For the larger Stage 1 trial follow [the copied-work procedure](../audits/F225.md#inputs-and-procedure) with a fresh copy of the retained F120 source, project, statics and cache, two jobs, `RATTLE_BOOTSTRAP_SURVEY_BATCH=300` and `RATTLE_REFERENCE_ANTT_MIB=2304`. Compare the worklist and final layout independently of the changed batch boundaries. Preserve both 900-request failures. F218 is independent.
+
+## F227 and F228 handoff · 2026-12-29 UTC
+
+Run `bash rattle/reference/mounts/generate.sh --check`, `bash rattle/bootstrap/mounts/generate.sh` and `python3 -B -m unittest discover -s tests -p native_split.py -v` with a Linux debug checker. F229 tests the extra projection on a fresh suite separately. The first local scheduling candidate rejects its own fourth-part check log on restart. Validate the corrected preflight on both successful and failed joins before considering a driver change. F218 and the smaller F226 survey remain separate trials.

@@ -13,6 +13,22 @@ on:
       - 'tests/native_antt.py'
       - 'tests/native_hover.py'
       - 'tests/native_cache.py'
+      - 'tests/native_split.py'
+      - 'rattle/reference/stage0/antt-project.json'
+      - 'rattle/reference/stage0/src/**'
+      - 'rattle/bootstrap/backend/**'
+      - 'rattle/bootstrap/mounts/**'
+      - 'rattle/bootstrap/steps.sh'
+      - 'rattle/bazel/rust.bzl'
+      - 'rattle/antt/port'
+      - 'rattle/compiler/backend/**'
+      - 'rattle/compiler/limits/**'
+      - 'rattle/compiler/syntax/src/**'
+      - 'rattle/third_party/**'
+      - 'rattle/logic/guarantees/**'
+      - 'rattle/logic/linux/**'
+      - 'rattle/library/std/**'
+      - 'x86-model/**'
       - 'tests/reference_receivers.antt'
       - 'tests/reference_expr2021.antt'
       - 'tests/reference_ident.antt'
@@ -27,7 +43,6 @@ on:
       - 'rattle/compiler/base/specs/**'
       - 'rattle/compiler/body/specs/**'
       - 'rattle/compiler/syntax/specs/**'
-      - 'rattle/third_party/rust/compiler/syntax/specs/**'
       - 'rattle/compiler/lemmas/**'
       - 'rattle/library/core/specs/**'
       - 'rattle/logic/semantics/**'
@@ -79,3 +94,9 @@ jobs:
       - name: Run upstream file and project report regressions
         working-directory: antt
         run: cargo test --locked -p antt --test antt_report --test cli_report_project
+      - name: Check Stage 0 name-table reconstruction without the elaboration cache
+        timeout-minutes: 18
+        run: |
+          bash rattle/reference/mounts/generate.sh --check
+          bash rattle/bootstrap/mounts/generate.sh
+          python -B -m unittest discover -s tests -p native_split.py -v

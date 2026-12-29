@@ -1375,3 +1375,13 @@ F227-N · native owns a local-only candidate for a composition lemma and checkin
 ## F226 follow-up · Bound survey requests before final assembly
 
 F226-L · retain the 900-request refusal and its serial retry. Start the same complete assembly from a separate copy with the existing 300-request survey size. Keep the layout settings, checker and 2,304 MiB cap unchanged. Reconstruct round membership independently and compare the final sorted inputs even when batch names differ.
+
+## F228 · Check Stage 0 split equalities in the native regression job
+
+F228-L · lead owns an isolated clean Linux checkout and the native workflow change. Regenerate bootstrap mounts, check Split with a fresh cache using the matching AnTT binary, then repeat on a local negative control with the wrong fourth projection. Check the candidate composition before publication. Keep host fixtures distinct from native proof checks. F228-N · native reviews required paths and possible missing mounts. F228-M · metrics reviews the bounded verification procedure.
+
+## F229 · Test the six-part import in a fresh reference run
+
+F229-L · lead owns the isolated Linux candidate and the evidence. Use F218's quartered finish and the F227 split of the last import projection on both large crates. Keep the original arguments, failure lists, checker budgets and mandatory joins. Use empty project and checker caches and a dedicated work directory at 2,048 MiB per worker. No new production mode until independent correctness, restart and failure controls pass.
+
+F229-N · native audits checks and generated terms. F229-M · metrics reviews resource accounting. F229-H · host designs independent negative fixtures. Keep the F218 comparison and F226 assembly separate.
