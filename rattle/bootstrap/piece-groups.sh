@@ -21,15 +21,21 @@ unpack_pieces() {
 # Serial groups share one process budget. The normalizer still evaluates
 # piece 0, including its completeness check, and every subsequent index.
 piece_groups() {
-  local total=$1 width=$2 start index end
-  for ((start = 0; start < total; start = end)); do
+  piece_group_range 0 "$1" "$2" "${JOB_MEMORY:-4}GiB"
+}
+
+# Rattle Community: a retained comparison can start at a later group.
+# The production assembler always requests the entire half-open range.
+piece_group_range() {
+  local first=$1 total=$2 width=$3 allowance=$4 start index end
+  for ((start = first; start < total; start = end)); do
     end=$((total - start < width ? total : start + width))
     {
       for ((index = start; index < end; index++)); do
         printf 'piece Whole Statics Layout %d ∷ ' "$index"
       done
       echo '[]'
-    } | room=${JOB_MEMORY:-4}GiB evaluate "PieceGroup$start" 'List (Option (List ℕ))' Whole Statics Layout
+    } | room="$allowance" evaluate "PieceGroup$start" 'List (Option (List ℕ))' Whole Statics Layout
     unpack_pieces "$start" "$((end - start))" || {
       echo "error: invalid pieces from $start to $((end - 1))" >&2
       return 1

@@ -1347,3 +1347,9 @@ F222-H · host owns an isolated candidate for tests/bootstrap_piece_replay.py. C
 ## F223 · Compare the original single-piece evaluator on the same retained layout
 
 F223-L · lead owns an isolated conditional Stage 1 trial. If the selected group reaches the checker monitor under the smaller setting, replay the individual piece expressions from the assembler with the same limit and retained dependencies. Check Target, Compiled, Count and all successful outputs. Compare any surviving partitions to the corresponding F120 pieces. Preserve every refusal and keep original work and public defaults unchanged. F223-B · bench reviews the boundary between direct pieces and an outer list of one piece. F223-N · native examines which failures, if any, could justify narrower retries without changing proof or evaluation budgets. Do not infer a full build result from selected groups.
+
+## F224 · Recover a refused assembly group using the original piece evaluator
+
+F224-L · lead owns the isolated assembly-limits.sh and piece-groups.sh candidates, driver fixtures and integration. F222 found a process refusal on pieces 36 through 39 at 2,304 MiB. Try an explicit auto selection for groups of four with a serial fallback to the original piece function. Keep numeric settings and the default unchanged. Preserve the first diagnostic, require exit 3 plus the current process monitor message, discard incomplete output and keep all limits. A failing piece or unexpected group result stops assembly. Test on copied F120 inputs before considering publication.
+
+F224-H · host owns an isolated tests/bootstrap_pieces.py candidate. Verify order, control cases, caps, registration and failure propagation. F224-B · bench reviews script contracts and the single-item tail. F224-N · native reviews the proof boundary and a targeted real-checker replay. Never modify the retained stage or checker settings to make a trial pass.

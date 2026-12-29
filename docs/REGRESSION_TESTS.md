@@ -389,8 +389,17 @@ source and warm cache into a temporary directory outside Stage 1. Allow
 several GiB of free space there. Keep every absolute project mount available,
 including dependencies outside the Rattle directory.
 
+Select one group with `--group START WIDTH`. START must be a nonnegative
+decimal index aligned to WIDTH and smaller than Count. A partial final
+group ends at Count. For example, `--group 36 4` checks pieces 36 through
+39 when available and reports an exclusive end. The optional trailing
+`--process-memory NMiB` or `--process-memory NGiB` applies to every checker
+call in any mode. Use 1 through 999999 without leading zeros. See the
+[retained comparison](../audits/F222.md) for examples including a refusal.
+A nonzero start skips the completeness check in piece zero.
+
 The replay checks Target and Compiled, recomputes Count and evaluates each
-requested group with one worker and a 4 GiB process limit. It compares Count
+requested group with one worker and a default 4 GiB process limit. It compares Count
 and the unpacked normal forms byte for byte. A successful run prints one TSV
 row per checker invocation (module, status, peak RSS in KiB and elapsed seconds)
 and finishes with `MATCH` and the coverage. The timings exclude setup and

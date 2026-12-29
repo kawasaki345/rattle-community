@@ -574,3 +574,7 @@ From 58def91a9, use matching interfaces and `bash tests/native_statement_ranges.
 ## F210–F212 and F215 handoff · 2026-12-29 UTC
 
 From 2dcc79c24, compare the [whole image measurements](../audits/F210.md) before changing a Rust profile. Run `python3 -B tests/bootstrap_mir_groups.py` when adjusting the [retry policy](../audits/F211.md). F218 and F222 remain separate trials. The installed compiler matches F213 with its own libraries. No exchange changes.
+
+## F222 and F223 handoff · 2026-12-29 UTC
+
+From 6788a699b use `bash tests/bootstrap_piece_replay.sh --group 38 2 --process-memory 2304MiB` on the trusted [retained inputs](../audits/F222.md). Replaying a group after piece zero cannot check completeness. F224 registers a separate recovery trial. No exchange changes.

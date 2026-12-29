@@ -13,6 +13,7 @@ PIECES = ("some (1 ∷ 2 ∷ [])", "some []", "some (0 ∷ [])",
 START = ["Target", "Compiled", "StepCount"]
 ANTT = r"""#!/bin/bash
 set -euo pipefail
+echo "$1" >> "$FIXTURE/invoked"
 action=$1
 shift
 [[ ${@: -2:1} == -j && ${!#} == 1 && $JOBS == 1 ]]
@@ -21,7 +22,7 @@ while (($#)); do
   case $1 in
     --step-limit) [[ $step == 0 && $2 == 400000000000 ]]; step=1; shift ;;
     --memory-limit) [[ $memory == 0 && $2 == 256GiB ]]; memory=1; shift ;;
-    --process-memory) [[ $cap == 0 && $2 == 4GiB ]]; cap=1; shift ;;
+    --process-memory) [[ $cap == 0 && $2 == "$EXPECTED_CAP" ]]; cap=1; shift ;;
     -j) [[ $# == 2 ]]; shift ;;
     --whole) [[ $whole == 0 ]]; whole=1 ;;
     value) [[ $value == 0 ]]; value=1 ;;
@@ -42,6 +43,8 @@ cmp antt-project.json "$stage/bootstrap.work/antt-project.json"
 seed=$ANTT_CACHE_DIR/seed
 if [[ $name == Target ]]; then
   [[ $(< "$seed") == warm && ! -e Count && ! -e Piece0 && ! -e PieceGroup0 ]]
+  cmp src/StepPieceGroup0.antt "$stage/bootstrap.work/src/StepPieceGroup0.antt"
+  cmp src/Lib.antt "$stage/bootstrap.work/src/Lib.antt"
   echo used > "$seed"
   echo >> src/Target.antt
 else
@@ -51,6 +54,7 @@ case $name in
   Target|Compiled) [[ $action == check && $whole$value == 00 ]] ;;
   StepCount|StepPieceGroup*)
     [[ $action == nf && $whole$value == 11 ]]
+    [[ $(grep -Fxc "pub mod $name" src/Lib.antt) == 1 ]]
     tail -n 1 "$module" | cmp - "$FIXTURE/$name.term"
     cat "$FIXTURE/$name.answer" ;;
   *) exit 17 ;;
@@ -72,7 +76,10 @@ class PieceReplay(unittest.TestCase):
         self.work = self.stage / "bootstrap.work"
         (self.work / "src").mkdir(parents=True)
         (self.work / "antt-project.json").write_text('{"name":"Build","src":"src"}\n')
-        (self.work / "src/Lib.antt").write_text("pub mod Target\npub mod Compiled\n")
+        (self.work / "src/Lib.antt").write_text(
+            "pub mod Target\npub mod Compiled\npub mod StepPieceGroup0\npub mod StepPieceGroup2\n")
+        for start in (0, 2):
+            (self.work / f"src/StepPieceGroup{start}.antt").write_text("value = stale\n")
         for name in ("Target", "Compiled"):
             (self.work / f"src/{name}.antt").write_text(f"-- {name}\n")
         (self.work / "Count").write_text("5\n")
@@ -91,22 +98,26 @@ class PieceReplay(unittest.TestCase):
 
     def groups(self, width):
         for start in range(0, len(PIECES), width):
-            name = f"StepPieceGroup{start}"
-            members = PIECES[start:start + width]
-            terms = "".join(f"piece Whole Statics Layout {start + offset} ∷ "
-                            for offset in range(len(members)))
-            (self.base / f"{name}.term").write_text(f"value = {terms}[]\n", encoding="utf-8")
-            answer = "".join(f"{piece} ∷ " for piece in members) + "[]\n"
-            (self.base / f"{name}.answer").write_text(answer, encoding="utf-8")
+            self.group(start, PIECES[start:start + width])
+
+    def group(self, start, members):
+        name = f"StepPieceGroup{start}"
+        terms = "".join(f"piece Whole Statics Layout {start + offset} ∷ "
+                        for offset in range(len(members)))
+        (self.base / f"{name}.term").write_text(f"value = {terms}[]\n", encoding="utf-8")
+        answer = "".join(f"{piece} ∷ " for piece in members) + "[]\n"
+        (self.base / f"{name}.answer").write_text(answer, encoding="utf-8")
 
     def snapshot(self):
         return {path: path.readlink() if path.is_symlink() else path.read_bytes() if path.is_file() else None
                 for path in self.root.rglob("*")}
 
-    def replay(self, *args, fail="", temp=None):
+    def replay(self, *args, fail="", temp=None, cap="4GiB"):
         before = self.snapshot()
         self.calls.write_text("")
-        env = dict(PATH=os.environ["PATH"], FIXTURE=str(self.base), FAIL=fail,
+        invoked = self.base / "invoked"
+        invoked.write_text("")
+        env = dict(PATH=os.environ["PATH"], FIXTURE=str(self.base), FAIL=fail, EXPECTED_CAP=cap,
                    RATTLE_ROOT=str(self.root), TMPDIR=str(temp or self.scratch), JOBS="8",
                    ANTT="/bin/false", TIME="/bin/false", room="128MiB", JOB_MEMORY="8",
                    RATTLE_BOOTSTRAP_SURVEY_BATCH="0", ANTT_CACHE_DIR=str(self.base / "outside"))
@@ -117,32 +128,104 @@ class PieceReplay(unittest.TestCase):
         self.assertFalse((self.base / "outside").exists())
         if result.returncode:
             self.assertNotIn("MATCH", result.stdout + result.stderr)
-        return result, self.calls.read_text().splitlines()
+        calls = self.calls.read_text().splitlines()
+        self.assertEqual(len(invoked.read_text().splitlines()), len(calls), result.stderr)
+        return result, calls
+
+    def assert_match(self, run, expected, coverage):
+        result, calls = run
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, expected)
+        header, *rows, final = result.stdout.splitlines()
+        self.assertEqual(header, "module\tstatus\tmax_rss_kib\tseconds")
+        self.assertEqual(final, f"MATCH {coverage}")
+        for name, row in zip(expected, rows, strict=True):
+            module, status, rss, seconds = row.split("\t")
+            self.assertEqual((module, status), (f"src/{name}.antt", "0"))
+            self.assertGreater(int(rss), 0)
+            self.assertGreaterEqual(float(seconds), 0)
 
     def test_prefix_and_full(self):
         for mode, width in product(("--first-group", "--all"), (2, 4)):
             with self.subTest(mode=mode, width=width):
                 self.groups(width)
-                result, calls = self.replay(mode, str(width))
-                self.assertEqual(result.returncode, 0, result.stderr)
                 count = width if mode == "--first-group" else len(PIECES)
                 expected = START + [f"StepPieceGroup{i}" for i in range(0, count, width)]
-                self.assertEqual(calls, expected)
-                header, *rows, final = result.stdout.splitlines()
-                self.assertEqual(header, "module\tstatus\tmax_rss_kib\tseconds")
-                self.assertEqual(final, f"MATCH {mode[2:]} {count}/{len(PIECES)}")
-                for name, row in zip(expected, rows, strict=True):
-                    module, status, rss, seconds = row.split("\t")
-                    self.assertEqual((module, status), (f"src/{name}.antt", "0"))
-                    self.assertGreater(int(rss), 0)
-                    self.assertGreaterEqual(float(seconds), 0)
+                coverage = f"{mode[2:]} {count}/{len(PIECES)}"
+                self.assert_match(self.replay(mode, str(width)), expected, coverage)
+                if width == 4:
+                    cap = "1MiB" if mode == "--all" else "999999GiB"
+                    run = self.replay(mode, str(width), "--process-memory", cap, cap=cap)
+                    self.assert_match(run, expected, coverage)
+
+    def test_one_group_and_partial_tail(self):
+        for start, width, cap in ((0, 4, None), (2, 2, "2176MiB"), (4, 2, None), (4, 4, "2GiB")):
+            with self.subTest(start=start, width=width, cap=cap):
+                self.groups(width)
+                args = ("--process-memory", cap) if cap else ()
+                run = self.replay("--group", str(start), str(width), *args, cap=cap or "4GiB")
+                self.assert_match(run, START + [f"StepPieceGroup{start}"], f"group {start}:{min(start + width, 5)}/5")
+
+    def test_last_group_near_signed_limit(self):
+        end = 2**63 - 1
+        start = end - 3
+        for path in (self.work / "Count", self.base / "StepCount.answer"):
+            path.write_text(f"{end}\n")
+        self.group(start, PIECES[:3])
+        for i, value in enumerate(PIECES[:3], start):
+            (self.work / f"Piece{i}").write_text(value + "\n", encoding="utf-8")
+        run = self.replay("--group", str(start), "4")
+        self.assert_match(run, START + [f"StepPieceGroup{start}"], f"group {start}:{end}/{end}")
+
+    def test_compare_only_selected_pieces_but_always_check_count(self):
+        self.groups(2)
+        args = ("--group", "2", "2")
+        (self.work / "Piece0").unlink()
+        (self.work / "Piece4").write_bytes(b"stale\n")
+        self.assert_match(self.replay(*args), START + ["StepPieceGroup2"], "group 2:4/5")
+        for name in ("Piece2", "Piece3"):
+            path = self.work / name
+            original = path.read_bytes()
+            path.write_bytes(b"some []\n")
+            result, calls = self.replay(*args)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertEqual(calls, START + ["StepPieceGroup2"])
+            path.write_bytes(original)
+        (self.base / "StepCount.answer").write_text("6\n")
+        result, calls = self.replay(*args)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, START)
 
     def test_usage(self):
         for args in ((), ("--all",), ("4",), ("--all", "1"), ("--all", "04"), ("--first-group", "3"),
-                     ("--first", "4"), ("4", "--all"), ("--all", "4", "extra")):
+                     ("--first", "4"), ("4", "--all"), ("--all", "4", "extra"),
+                     ("--group", "0"), ("--group", "2", "4"), ("--group", "2", "1"),
+                     ("--all", "4", "--process-memory"), ("--group", "0", "4", "--memory", "1GiB"),
+                     ("--all", "2", "--process-memory", "1GiB", "--process-memory", "2GiB")):
             with self.subTest(args=args):
                 result, calls = self.replay(*args)
                 self.assertEqual(result.returncode, 2)
+                self.assertEqual(calls, [])
+
+    def test_invalid_start_and_cap_before_checker(self):
+        for start in ("", "00", "02", "-2", "+2", "2 ", "1", "6", "2+2", "9223372036854775808"):
+            with self.subTest(start=start):
+                result, calls = self.replay("--group", start, "2")
+                self.assertEqual((result.returncode, calls), (2, []))
+        for cap in ("", "0MiB", "01GiB", "1000000MiB", "1GB", "4", "1.5GiB", "-1MiB", "2GiB "):
+            with self.subTest(cap=cap):
+                result, calls = self.replay("--group", "2", "2", "--process-memory", cap)
+                self.assertEqual((result.returncode, calls), (2, []))
+        (self.work / "Count").write_bytes(b"4\n")
+        result, calls = self.replay("--group", "4", "2")
+        self.assertEqual((result.returncode, calls), (2, []))
+
+    def test_group_needs_valid_retained_count(self):
+        for data in (b"", b"0\n", b"05\n", b"5", b"5\n\n", b"5\0\n", b"9223372036854775808\n"):
+            with self.subTest(count=data):
+                (self.work / "Count").write_bytes(data)
+                result, calls = self.replay("--group", "2", "2")
+                self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(calls, [])
 
     def test_temp_inside_stage(self):
@@ -183,6 +266,14 @@ class PieceReplay(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertEqual(calls, sequence[:index + 1])
                 self.assertIn(f"src/{name}.antt\t3\t", result.stderr)
+        self.groups(2)
+        name = "StepPieceGroup2"
+        result, calls = self.replay("--group", "2", "2", "--process-memory", "2176MiB",
+                                    fail=name, cap="2176MiB")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(calls, START + [name])
+        self.assertIn(f"src/{name}.antt\t3\t", result.stderr)
+        self.assertIn(f"failed {name}", result.stderr)
 
     def test_invalid_or_different_output(self):
         for name, answer in (("StepCount", "4\n"), ("StepCount", "0\n"),
