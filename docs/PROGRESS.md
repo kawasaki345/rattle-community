@@ -523,3 +523,7 @@ Added [native expansion tests](../audits/F220.md) and stricter test list validat
 ## F221 · 2026-12-29 UTC
 
 [Guarded the bootstrap compiler](../audits/F221.md) before replacing the previous stages. The new tests passed 44 scenarios including links, invalid inputs and caller-relative paths. The 22 job and 15 graph tests passed. Linux passed 211 + 49 tests, Windows skipped 40 + 1.
+
+## F206 · 2026-12-29 UTC
+
+[Verified the reference worker at 2,304 MiB](../audits/F206.md) without an external argument override. All 257 cases and 818 checker calls passed. All program pieces and verdicts matched F197. The highest child RSS was 2,347,304 KiB.

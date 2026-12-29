@@ -562,3 +562,7 @@ From 69c0284e6, run `bash tests/native_syntax.sh expansion` with a matching Linu
 ## F221 handoff · 2026-12-29 UTC
 
 From d104735ec, use `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_given.py` before changing driver path handling. The [fixture](../audits/F221.md) uses stand-ins. Keep the F218 jobs fixture changes when integrating that candidate. No exchange changes.
+
+## F206 handoff · 2026-12-29 UTC
+
+Use [the fresh reference result](../audits/F206.md) at 55ab7c6af as the fixed-rounds control for the lower setting. Compare `python3 -B -m app.bootstrap_pieces "$base/suite/work" "$base/suite/program"` on each stationary output. This evidence covers the reference tests only. No exchange changes.
