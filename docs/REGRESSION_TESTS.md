@@ -326,7 +326,9 @@ Run `bash tests/bootstrap_omissions.sh` to exercise the last checks before
 the reference driver publishes a program. A supplied list must cover every
 observed line with its multiplicity. Leaving a list unset disables that
 comparison. An empty file permits no entries. A failure to extract stubs or
-read either side of a comparison must stop the driver.
+read either side of a comparison must stop the driver. The driver also
+[requires one complete path for every stub](../audits/F202.md) before
+deduplicating paths. This check still runs with no supplied list.
 
 ### Comparing grouped pieces with retained Stage 1 results
 

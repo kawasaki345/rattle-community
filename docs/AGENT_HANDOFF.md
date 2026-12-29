@@ -518,3 +518,7 @@ Base 3747892b8. Use `python3 -B -m app.bootstrap_ranges WORK MANIFEST --group-wi
 ## F120 and F194 handoff · 2026-12-29 UTC
 
 Base 51361ac20. Check the saved combined log with `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 1 --exit-code 0` for this successful continuation only. Keep separate records for the ongoing F197 reference suite and F201 candidate proofs. Verify malformed stub projection and incomplete path lists in `bash tests/bootstrap_omissions.sh`. Leave all resource defaults and proof exchange settings unchanged.
+
+## F202 handoff · 2026-12-29 UTC
+
+Base 1e1214a1d. Run `bash tests/bootstrap_omissions.sh` on Linux. Keep the separate F197 results tied to their original checker wrapper. The F201 expansion checks and resolve theorem passed. Wait for resolve typing and repeat compilation. Check deferred parsing separately in F203. No change to exchange or proof policy.

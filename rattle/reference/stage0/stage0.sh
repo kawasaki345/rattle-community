@@ -417,12 +417,61 @@ echo "program_of $limits BuiltIn Definers $main (λ id. $lookup)" |
 "$here/../../bootstrap/assemble.sh" made
 
 # The functions that weren't compiled. One whose MIR faults would leave the theorem with nothing to say.
-stub_ids=$(sed -En 's/^function_item \(callee ([0-9]+) .*/\1/p' stubs)
-stub_list=$(list $stub_ids)
+# Project exactly one callee id per line. Preserve large nested ids as text.
+stub_count=$(wc -l < stubs)
+stub_ids=$(awk '
+  !/^function_item \(callee (0|[1-9][0-9]*) (C\.no_args|\(C\.next_arg .+ C\.no_args\)+)\)$/ { exit 1 }
+  {
+    # The generic arguments may themselves contain types and argument lists.
+    if ($0 ~ /callee.*callee/) exit 1
+    brackets = $0
+    gsub(/[^()]/, "", brackets)
+    depth = 0
+    for (i = 1; i <= length(brackets); i++) {
+      depth += (substr(brackets, i, 1) == "(" ? 1 : -1)
+      if (depth <= 0 && i < length(brackets)) exit 1
+    }
+    if (depth != 0) exit 1
+    print $3
+  }' stubs) || { echo 'error: cannot read stub callees' >&2; exit 1; }
+ids=()
+if [[ -n $stub_ids ]]; then mapfile -t ids <<< "$stub_ids"; fi
+if ((${#ids[@]} != stub_count)); then
+  echo 'error: incomplete stub list' >&2
+  exit 1
+fi
+stub_list=$(list "${ids[@]}")
 rm -f Uncompiled
 echo "paths_of Every ($stub_list)" | evaluate Uncompiled 'List (List ℕ)' Every
-tr -d '\n' < Uncompiled | awk -v RS='[]]' '{ path = ""; for (i = 1; i <= NF; i++) if (sub(/^\(*/, "", $i) && $i ~ /^[0-9]+$/) path = path sprintf("%c", $i + 0) }
-  path != "" { print path }' | sort -u > uncompiled
+
+# paths_of maps each id to one byte list. Count before sort -u because
+# distinct instantiations or closures can share the same printed path.
+awk -v count="$stub_count" '
+  function require(ok) {
+    if (!ok) { print "error: invalid Uncompiled path list" > "/dev/stderr"; exit 1 }
+  }
+  { gsub(/[()]/, " & "); for (j = 1; j <= NF; j++) word[++n] = $j }
+  END {
+    i = 1
+    wrapped = word[1] == "(" && (word[2] == "(" || word[2] == "[]")
+    if (wrapped) i++
+    for (row = 0; row < count; row++) {
+      require(word[i++] == "(")
+      path = ""
+      while (word[i] != "[]") {
+        byte = word[i++]
+        require(byte ~ /^[1-9][0-9]*$/ && byte + 0 <= 255 && byte != 10 && byte != 13)
+        require(word[i++] == "∷")
+        path = path sprintf("%c", byte)
+      }
+      i++
+      require(path != "" && word[i++] == ")" && word[i++] == "∷")
+      print path
+    }
+    require(word[i++] == "[]")
+    if (wrapped) require(word[i++] == ")")
+    require(i == n + 1)
+  }' Uncompiled | sort -u > uncompiled
 sed 's/^/not compiled: /' uncompiled >&2
 
 # unlisted LIST FILE: the lines of FILE that LIST lacks, or has less often.

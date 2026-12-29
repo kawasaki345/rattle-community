@@ -1253,3 +1253,7 @@ F201-L · lead owns a follow-up trial and regression cases for function declarat
 ## F202 · Keep every stub in the omission check
 
 F202-L · lead owns reference/stage0/stage0.sh, direct reproduction, retained data comparisons and documentation. Exercise a successful projection that silently omits a malformed stub and a successful evaluation with fewer paths than requested. Reject incomplete inputs before publishing the program. Keep the existing allowance for repeated paths, the no-stub case, generic callees and the checker's limits. F202-H · host owns extensions in a separate copy of tests/bootstrap_omissions.sh. F202-D · diagnostics checks the actual rendered forms and neighboring scripts read only. F202-M · metrics checks representative saved lists read only. Do not change any active or completed trial.
+
+## F203 · Separate parser recovery from the range check
+
+F203-L · lead owns a private comparison of F201 with the earlier F159 grammar trial. Test a deferred item containing a missing upper bound and a bare control-flow expression followed by a dot. Include parenthesized and complete controls, check both source modes, and distinguish failed parsing from a successful match. F203-D · diagnostics reviews expected Rust behavior and the boundary of this comparison. F203-N · native reviews the F159 proof inputs and build dependencies read only. Keep grammar and contract changes outside the public compiler.

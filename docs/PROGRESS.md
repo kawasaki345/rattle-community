@@ -479,3 +479,7 @@ The [union field correction](../audits/F189.md) passed 26 focused cases, 78 toke
 ## F120 and F194 · 2026-12-29 UTC
 
 The [continued bootstrap](../audits/F194.md) from bb45ac3cf passed the 286 native diagnostic cases after matching all 837 files and the installed compiler. The final driver and monitor both returned zero. Five MIR groups had recovered individually under the same 3,072 MiB checker limit. The peak observed Stage 2 rustc VmHWM was 5,094,804 KiB. Shared load, other settings and source changes preclude a causal comparison with F82.
+
+## F202 · 2026-12-29 UTC
+
+Fixed silent omissions in the [stub and path projections](../audits/F202.md). The prior driver published a simulated program in 25 negative cases. All are now refused. Five retained request and output pairs still match byte for byte. The full bootstrap in F194 predates this change.
