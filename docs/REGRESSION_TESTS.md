@@ -248,6 +248,12 @@ This sets `--process-memory` for each reference and assembly check and evaluatio
 
 An explicit size replaces AnTT's automatic estimate and can raise it. Choose a value below the available memory per process and leave headroom for other workloads. AnTT samples resident memory on Linux, so short peaks can exceed the setting. It exits 3 on an observed overrun. The driver can retry the job or report another nonzero status. No verdict follows. The per-task memory and step limits are unchanged.
 
+For a measured combination of worker counts, naming and translation splits,
+image settings and process limits, see [the F120 continuation](../audits/F194.md).
+It reached equal final trees with two workers at 3,072 MiB each, after one
+Stage 1 restart. Leave additional space for the separate Rust builds and
+other jobs. Use an isolated checkout because bootstrap.sh cleans the stages.
+
 ### Assembly batch limits
 
 The reference backend uses `BATCH` for the number of items and `BATCH_BYTES` for the byte threshold when forming layout batches. A single item can cross the threshold. Neither setting caps process memory. Empty and unset values default to 300 and 300000 respectively. Use positive decimal integers without leading zeros, at most 9223372036854775807.

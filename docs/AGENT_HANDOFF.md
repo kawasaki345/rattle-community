@@ -514,3 +514,7 @@ Base c9c00b509. Run `python3 -B tests/bootstrap_reference.py` and `python3 -B te
 ## F199 handoff · 2026-12-29 UTC
 
 Base 3747892b8. Use `python3 -B -m app.bootstrap_ranges WORK MANIFEST --group-width 4` after the writer stops. Omit the option for a mixed restart. F120 finished the resumed Stage 1 with 419 pieces and matching omissions. Check the continuation exit, samples and both final trees. F197 pauses during image compilation. F200 reproduced missed nested patterns in the combined candidate. Recheck expansion and resolve before publishing a compiler change. No exchange change.
+
+## F120 and F194 handoff · 2026-12-29 UTC
+
+Base 51361ac20. Check the saved combined log with `python3 -B -m app.bootstrap_evidence build.log rattle/build --stage1-restarts 1 --exit-code 0` for this successful continuation only. Keep separate records for the ongoing F197 reference suite and F201 candidate proofs. Verify malformed stub projection and incomplete path lists in `bash tests/bootstrap_omissions.sh`. Leave all resource defaults and proof exchange settings unchanged.

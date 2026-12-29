@@ -1245,3 +1245,11 @@ F199-L · lead owns the optional group check in app/bootstrap_ranges.py, retaine
 ## F200 · Locate the boundary of discarded pattern captures
 
 F200-L · lead owns an isolated set of additional main compiler and Rust probes, including the blanked attribute path, multiple range nodes, unvisited arms and nested match expressions. Add confirmed regression cases to the F164 suite and keep failures outside that change visible. F200-N · native reviews the fragment algorithm and contract implications of any additional fix. F200-D · diagnostics independently reviews the expected errors and grammar boundaries. Keep the installed compiler and active proof directories unchanged.
+
+## F201 · Inspect patterns inside deferred items and function bodies
+
+F201-L · lead owns a follow-up trial and regression cases for function declarations inside blocks. Reproduce the discarded nested function body after F200. Traverse only deferred, parsed syntax using the original token input and a bounded work list. Require progress, preserve opaque macro arguments, rebuild matching interfaces, compare repeated profile builds and rerun all affected checks. F201-N · native reviews the syntax reader, input slices, progress and intermediate proof bounds. F201-D · diagnostics reviews deeper valid and invalid cases. Both reviews are read only.
+
+## F202 · Keep every stub in the omission check
+
+F202-L · lead owns reference/stage0/stage0.sh, direct reproduction, retained data comparisons and documentation. Exercise a successful projection that silently omits a malformed stub and a successful evaluation with fewer paths than requested. Reject incomplete inputs before publishing the program. Keep the existing allowance for repeated paths, the no-stub case, generic callees and the checker's limits. F202-H · host owns extensions in a separate copy of tests/bootstrap_omissions.sh. F202-D · diagnostics checks the actual rendered forms and neighboring scripts read only. F202-M · metrics checks representative saved lists read only. Do not change any active or completed trial.

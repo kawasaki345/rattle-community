@@ -475,3 +475,7 @@ The [union field correction](../audits/F189.md) passed 26 focused cases, 78 toke
 ## F199 · 2026-12-29 UTC
 
 [Optional group inventory](../audits/F199.md) checks exact lists and registrations against the requested fresh layout. F120 matched 671 group modules and 36 singletons. F82 and the recovered nine-crate suite also matched their original widths. All three rejected width two. WSL passed ten inventory and nine driver tests. Windows skipped one symlink fixture.
+
+## F120 and F194 · 2026-12-29 UTC
+
+The [continued bootstrap](../audits/F194.md) from bb45ac3cf passed the 286 native diagnostic cases after matching all 837 files and the installed compiler. The final driver and monitor both returned zero. Five MIR groups had recovered individually under the same 3,072 MiB checker limit. The peak observed Stage 2 rustc VmHWM was 5,094,804 KiB. Shared load, other settings and source changes preclude a causal comparison with F82.
