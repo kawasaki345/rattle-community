@@ -16,6 +16,6 @@ if [[ -v RATTLE_BOOTSTRAP_SURVEY_BATCH ]]; then
   check_assembly_limit RATTLE_BOOTSTRAP_SURVEY_BATCH "$RATTLE_BOOTSTRAP_SURVEY_BATCH" 40
 fi
 case ${RATTLE_BOOTSTRAP_PIECE_GROUP-1} in
-  1|2|4) ;;
-  *) echo "error: RATTLE_BOOTSTRAP_PIECE_GROUP must be 1, 2, 4 or unset" >&2; exit 2 ;;
+  1|2|4|auto) ;;
+  *) echo "error: RATTLE_BOOTSTRAP_PIECE_GROUP must be 1, 2, 4, auto or unset" >&2; exit 2 ;;
 esac

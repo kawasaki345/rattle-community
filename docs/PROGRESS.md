@@ -539,3 +539,7 @@ Added [native expansion tests](../audits/F220.md) and stricter test list validat
 ## F222 and F223 · 2026-12-29 UTC
 
 Added a [targeted assembly replay](../audits/F222.md). The group starting at 36 reached the 2,304 MiB process monitor. Two pairs and all four scalar evaluations matched the original bytes at that same setting. Both Linux environments passed 13 replay and seven assembly tests.
+
+## F224 · 2026-12-29 UTC
+
+The [assembly retry](../audits/F224.md) is opt-in. The F120 replay of 36–39 retained the refusal and matched four scalar outputs under 2,304 MiB. The final three pieces matched without retries. Linux fixtures passed 10 + 13 + 22 + 11 + 16 plus evaluator checks. No default or theorem changed.

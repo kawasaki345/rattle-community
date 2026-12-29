@@ -24,18 +24,48 @@ piece_groups() {
   piece_group_range 0 "$1" "$2" "${JOB_MEMORY:-4}GiB"
 }
 
+piece_terms() {
+  local index
+  for ((index = $1; index < $2; index++)); do
+    printf 'piece Whole Statics Layout %d ∷ ' "$index"
+  done
+  echo '[]'
+}
+
 # Rattle Community: a retained comparison can start at a later group.
 # The production assembler always requests the entire half-open range.
 piece_group_range() {
-  local first=$1 total=$2 width=$3 allowance=$4 start index end
+  local first=$1 total=$2 width=$3 allowance=$4 start index end group status retry=0
+  if [[ $width == auto ]]; then width=4; retry=1; fi
   for ((start = first; start < total; start = end)); do
     end=$((total - start < width ? total : start + width))
-    {
-      for ((index = start; index < end; index++)); do
-        printf 'piece Whole Statics Layout %d ∷ ' "$index"
-      done
-      echo '[]'
-    } | room="$allowance" evaluate "PieceGroup$start" 'List (Option (List ℕ))' Whole Statics Layout
+    group=PieceGroup$start
+    if ((retry)); then
+      # Only the current checker can authorize a retry. Keep definition,
+      # registration and output validation outside its status handler.
+      piece_terms "$start" "$end" | define "Step$group" 'List (Option (List ℕ))' Whole Statics Layout
+      status=0
+      room="$allowance" run_nf "$group" || status=$?
+      if ((status)); then
+        if ! process_memory_refusal "$status" "$group.log"; then
+          cat "$group.log" >&2
+          exit 255
+        fi
+        rm -f "$group.out"
+        echo "assembly: $group reached the process memory limit, retrying individual pieces" >&2
+        # each can increase the budget. Use the original scalar evaluator
+        # once per index, serially and under the same process allowance.
+        for ((index = start; index < end; index++)); do
+          room="$allowance" piece "$index"
+        done
+        continue
+      fi
+      check_evaluation "$group.out"
+      mv "$group.out" "$group"
+    else
+      piece_terms "$start" "$end" |
+        room="$allowance" evaluate "$group" 'List (Option (List ℕ))' Whole Statics Layout
+    fi
     unpack_pieces "$start" "$((end - start))" || {
       echo "error: invalid pieces from $start to $((end - 1))" >&2
       return 1

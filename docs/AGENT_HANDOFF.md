@@ -578,3 +578,7 @@ From 2dcc79c24, compare the [whole image measurements](../audits/F210.md) before
 ## F222 and F223 handoff · 2026-12-29 UTC
 
 From 6788a699b use `bash tests/bootstrap_piece_replay.sh --group 38 2 --process-memory 2304MiB` on the trusted [retained inputs](../audits/F222.md). Replaying a group after piece zero cannot check completeness. F224 registers a separate recovery trial. No exchange changes.
+
+## F224 handoff · 2026-12-29 UTC
+
+Run `python3 -B -W error tests/bootstrap_pieces.py` and the other [F224 checks](../audits/F224.md#tests). For F225 run `RATTLE_BOOTSTRAP_PIECE_GROUP=auto bash "$RATTLE_ROOT/bootstrap/assemble.sh" ../program` only inside an isolated copy of the F206 suite work directory with the reference worker configured. Verify every call and compare the 27 pieces and 109 selectors. F218 remains a separate fresh reference run.

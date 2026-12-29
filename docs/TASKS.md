@@ -1353,3 +1353,9 @@ F223-L · lead owns an isolated conditional Stage 1 trial. If the selected group
 F224-L · lead owns the isolated assembly-limits.sh and piece-groups.sh candidates, driver fixtures and integration. F222 found a process refusal on pieces 36 through 39 at 2,304 MiB. Try an explicit auto selection for groups of four with a serial fallback to the original piece function. Keep numeric settings and the default unchanged. Preserve the first diagnostic, require exit 3 plus the current process monitor message, discard incomplete output and keep all limits. A failing piece or unexpected group result stops assembly. Test on copied F120 inputs before considering publication.
 
 F224-H · host owns an isolated tests/bootstrap_pieces.py candidate. Verify order, control cases, caps, registration and failure propagation. F224-B · bench reviews script contracts and the single-item tail. F224-N · native reviews the proof boundary and a targeted real-checker replay. Never modify the retained stage or checker settings to make a trial pass.
+
+## F225 · Measure complete assembly with the retry policy
+
+F225-L · lead owns the isolated Linux harness and audit. Reassemble a fresh copy of the F206 suite input with the published worker, the same checker, a copied dependency cache and a smaller process allowance. Verify all program selectors, piece bytes and executable against the retained control. Separate any refusal outside the group step from a successful recovery. Leave the original suite, defaults and proof budgets intact.
+
+F225-N · native independently reviews the harness and output boundaries. F225-B · bench reviews the process allowance and control selection. Acceptance and risk review the staged evidence.

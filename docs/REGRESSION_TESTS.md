@@ -331,11 +331,13 @@ cd rattle
 RATTLE_BOOTSTRAP_JOBS=2 RATTLE_BOOTSTRAP_SPLIT_MIR=1 RATTLE_BOOTSTRAP_PIECE_GROUP=4 ./bootstrap.sh
 ```
 
-Unset or 1 keeps the original scheduling. With 2 or 4, the assembly step requests that many consecutive pieces from one AnTT process at a time. The last group can be smaller. Each normal form includes the original terms in order, starting with piece zero. The process limit is `JOB_MEMORY` GiB (default 4), subject to a smaller configured AnTT cap from the bootstrap driver. A group shares the step and value limits of one normalization. If a group fails, the build stops. Retry with smaller groups or the default in a clean work directory.
+Unset or 1 keeps the original scheduling. With 2 or 4, the assembly step requests that many consecutive pieces from one AnTT process at a time. The last group can be smaller. Each normal form includes the original terms in order, starting with piece zero. The process limit is `JOB_MEMORY` GiB (default 4), subject to a smaller configured AnTT cap from the bootstrap driver. A group shares the step and value limits of one normalization. With a numeric setting, a failed group stops the build. Retry with smaller groups or the default in a clean work directory.
 
 The option trades higher memory per invocation for fewer simultaneous loads of the backend. It affects the final piece evaluations in reference assembly and executable rechecks. It does not change layout batches, the theorem check or the Cargo image build. A supplied compiler skips this step. A check-only recheck bypasses it too.
 
-Both schedules require a single positive piece count in canonical decimal form with a final newline and within the signed 64-bit shell range. A zero count would bypass the completeness check in piece zero.
+With `RATTLE_BOOTSTRAP_PIECE_GROUP=auto`, assembly first tries groups of four. Only exit 3 with the process monitor message in the current group log triggers a [serial retry](../audits/F224.md) of that group's individual pieces. The process allowance stays the same. Each evaluation gets its own step and value budget. The group log is kept. Other failures and failed individual retries stop the build.
+
+All schedules require a single positive piece count in canonical decimal form with a final newline and within the signed 64-bit shell range. A zero count would bypass the completeness check in piece zero.
 
 Run `python3 -B tests/bootstrap_pieces.py -v` at the repository root for a small Linux assembly fixture with an AnTT stand-in. This tests word order, exact group boundaries and failure handling. Both grouped and single pieces must use [complete decimal word lists](../audits/F196.md) with a final LF. Even a failed read or an overflowing word in a middle piece must prevent publication. It cannot establish proof or bootstrap success.
 

@@ -9,6 +9,9 @@ import unittest
 BOOTSTRAP = Path(__file__).resolve().parents[1] / "rattle/bootstrap"
 LIMITS = "--step-limit 400000000000 --memory-limit 256GiB"
 WORDS = ((1, 2), (), (0,), (2**64 - 1,), (0x0102030405060708,), (6,), (), (8,), (9,), (10,), (11,))
+REFUSAL = ("antt: out of room: this process holds {0} MiB of memory, over its limit of {0} MiB "
+           "(--process-memory SIZE; by default nine tenths of the machine's memory, or of the container's).")
+RETRY = "assembly: PieceGroup{} reached the process memory limit, retrying individual pieces"
 ANTT = r"""#!/bin/bash
 set -eu
 printf '%s\n' "$*" >> trace
@@ -18,20 +21,21 @@ module=${@: -2:1}
 name=${module#src/Step}
 name=${name%.antt}
 if [[ -v FORBID_PIECES && $name == Piece* ]]; then exit 17; fi
+if [[ $name == PieceGroup* || ( $name == Piece* && ${RATTLE_BOOTSTRAP_PIECE_GROUP:-} == auto ) ]]; then
+  # Make overlapping invocations observable even if a retry succeeds.
+  mkdir busy || { touch overlap; exit 17; }
+  trap 'rmdir busy' EXIT
+  sleep 0.03
+fi
 case "$name" in
   SurveyRuntime) echo '"code 1 8 8 0 main"' ;;
   SurveyMain) echo '[]' ;;
   Count) printf '%s\n' "$COUNT" ;;
-  PieceGroup*)
-    # Make overlapping invocations observable even if a retry succeeds.
-    mkdir busy || { touch overlap; exit 17; }
-    trap 'rmdir busy' EXIT
-    sleep 0.03
-    cat "answers/$name"
-    if [[ $name = "$FAIL" ]]; then echo 'normalization stopped' >&2; exit 3; fi ;;
   Piece*) cat "answers/$name" ;;
   *) exit 2 ;;
 esac
+if [[ " $REFUSE " == *" $name "* ]]; then echo "$MONITOR" >&2; exit "$REFUSAL_STATUS"; fi
+if [[ $name = "$FAIL" ]]; then echo 'normalization stopped' >&2; exit 3; fi
 """
 
 
@@ -70,9 +74,10 @@ class BootstrapPieces(unittest.TestCase):
             (self.answers / f"Piece{index}").write_text(piece(words) + "\n", encoding="utf-8")
 
     def assemble(self, size, count, memory=None, *, jobs=1, bad=None, fail="", invalid_count=None,
-                 grep_fault=None, bad_start=4):
+                 grep_fault=None, bad_start=4, refuse="", refusal_status=3):
         env = {"PATH": os.environ["PATH"], "ANTT": str(self.antt), "COUNT": str(count),
-               "JOBS": str(jobs), "FAIL": fail}
+               "JOBS": str(jobs), "FAIL": fail, "REFUSE": refuse, "REFUSAL_STATUS": str(refusal_status),
+               "MONITOR": REFUSAL.format((memory or 4) * 1024)}
         if grep_fault:
             env.update(PATH=f"{self.work}:{env['PATH']}", FAULT=grep_fault)
         if invalid_count is not None:
@@ -81,9 +86,10 @@ class BootstrapPieces(unittest.TestCase):
             env["RATTLE_BOOTSTRAP_PIECE_GROUP"] = str(size)
         if memory is not None:
             env["JOB_MEMORY"] = str(memory)
-        if size in (2, 4):
-            for start in range(0, count, size):
-                contents = group(map(piece, WORDS[start:min(start + size, count)]))
+        width = 4 if size == "auto" else size
+        if width in (2, 4):
+            for start in range(0, count, width):
+                contents = group(map(piece, WORDS[start:min(start + width, count)]))
                 if bad is not None and start == bad_start:
                     contents = bad
                 (self.answers / f"PieceGroup{start}").write_text(contents, encoding="utf-8")
@@ -94,7 +100,7 @@ class BootstrapPieces(unittest.TestCase):
     def test_order_limits_and_executable(self):
         for size, count, memory, jobs in (
             (None, 5, None, 1), (1, 5, None, 1), (2, 5, 2, 4), (4, 5, None, 4),
-            (4, 4, None, 1), (4, 1, None, 1), (2, 11, None, 4),
+            (4, 4, None, 1), (4, 1, None, 1), (2, 11, None, 4), ("auto", 5, None, 4),
         ):
             with self.subTest(size=size, count=count, memory=memory, jobs=jobs):
                 result = self.assemble(size, count, memory, jobs=jobs)
@@ -103,7 +109,7 @@ class BootstrapPieces(unittest.TestCase):
                 expected = [f"check {LIMITS} src/{name}.antt" for name in ("Target", "Compiled")]
                 expected.append(f"nf --whole {LIMITS} src/StepCount.antt value")
                 terms = {}
-                width = size or 1
+                width = 4 if size == "auto" else size or 1
                 for start in range(0, count, width):
                     name = f"Piece{start}"
                     term = f"piece Whole Statics Layout {start}"
@@ -127,6 +133,82 @@ class BootstrapPieces(unittest.TestCase):
                 executable = b"".join(n.to_bytes(8, "little") for words in WORDS[:count] for n in words)
                 self.assertEqual(self.output.read_bytes(), executable)
                 self.assertTrue(os.access(self.output, os.X_OK))
+
+    def assert_piece_calls(self, names, memory=4):
+        calls = [s for s in self.trace.read_text().splitlines() if "src/StepPiece" in s]
+        self.assertEqual(calls, [
+            f"nf --whole {LIMITS} --process-memory {memory}GiB src/Step{name}.antt value" for name in names
+        ])
+        registered = (self.work / "src/Lib.antt").read_text().splitlines()
+        self.assertCountEqual([s for s in registered if s.startswith("pub mod StepPiece")],
+                              [f"pub mod Step{name}" for name in names])
+        self.assertFalse((self.work / "overlap").exists())
+        for name in names:
+            if not name.startswith("PieceGroup"):
+                term = (self.work / f"src/Step{name}.antt").read_text(encoding="utf-8").splitlines()[-1]
+                self.assertEqual(term, f"value = piece Whole Statics Layout {name[5:]}")
+
+    def test_auto_retries_only_the_refused_group(self):
+        for start, memory in ((0, 4), (4, 2), (8, 4)):
+            with self.subTest(start=start):
+                name = f"PieceGroup{start}"
+                # Never use this plausible but incomplete prefix as a piece.
+                result = self.assemble("auto", 9, memory, jobs=4, refuse=name,
+                                       bad="some (999 ∷ []) ∷ ", bad_start=start)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                expected = ["PieceGroup0", "PieceGroup4", "PieceGroup8"]
+                pos = expected.index(name) + 1
+                expected[pos:pos] = [f"Piece{i}" for i in range(start, min(start + 4, 9))]
+                self.assert_piece_calls(expected, memory)
+                messages = [s for s in result.stderr.splitlines() if s.startswith("assembly: PieceGroup")]
+                self.assertEqual(messages, [RETRY.format(start)])
+                self.assertNotIn("retrying", result.stdout)
+                self.assertEqual((self.work / f"{name}.log").read_text(), REFUSAL.format(memory * 1024) + "\n")
+                self.assertFalse((self.work / f"{name}.out").exists())
+                self.assertFalse((self.work / name).exists())
+                for i in range(9):
+                    self.assertEqual((self.work / f"Piece{i}").read_bytes(), (self.answers / f"Piece{i}").read_bytes())
+                data = b"".join(n.to_bytes(8, "little") for words in WORDS[:9] for n in words)
+                self.assertEqual(self.output.read_bytes(), data)
+                self.assertTrue(os.access(self.output, os.X_OK))
+
+    def test_no_retry_on_other_errors_or_in_numeric_modes(self):
+        for size, options in (
+            ("auto", {"fail": "PieceGroup0"}),
+            ("auto", {"refuse": "PieceGroup0", "refusal_status": 17}),
+            ("auto", {"bad": "none ∷ []\n", "bad_start": 0}),
+            ("auto", {"bad": "none ∷ []\n", "bad_start": 0, "refuse": "PieceGroup0", "refusal_status": 0}),
+            (2, {"refuse": "PieceGroup0"}), (4, {"refuse": "PieceGroup0"}),
+        ):
+            with self.subTest(size=size, options=options):
+                self.output.write_bytes(b"old")
+                result = self.assemble(size, 5, **options)
+                self.assertNotEqual(result.returncode, 0)
+                self.assert_piece_calls(["PieceGroup0"])
+                self.assertNotIn("retrying", result.stderr)
+                self.assertFalse(self.output.exists())
+                if "refuse" in options and options.get("refusal_status") != 0:
+                    self.assertIn(REFUSAL.format(4096), result.stderr)
+                if "fail" in options:
+                    self.assertIn("normalization stopped", result.stderr)
+
+    def test_auto_stops_at_failed_individual(self):
+        for failure in ("memory", "malformed"):
+            with self.subTest(failure=failure):
+                refuse = "PieceGroup0"
+                if failure == "memory":
+                    refuse += " Piece1"
+                else:
+                    (self.answers / "Piece1").write_bytes(b"none\n")
+                self.output.write_bytes(b"old")
+                result = self.assemble("auto", 5, jobs=4, refuse=refuse)
+                self.assertNotEqual(result.returncode, 0)
+                self.assert_piece_calls(["PieceGroup0", "Piece0", "Piece1"])
+                self.assertEqual(result.stderr.splitlines().count(RETRY.format(0)), 1)
+                self.assertFalse(self.output.exists())
+                if failure == "memory":
+                    self.assertIn(REFUSAL.format(4096), result.stderr)
+                    self.assertFalse((self.work / "Piece1").exists())
 
     def test_registry_read_error_stops_before_proof_check(self):
         grep = self.work / "grep"
@@ -164,6 +246,14 @@ exec /usr/bin/grep "$@"
                 lines = registry.read_text().splitlines()
                 for entry in ("Target", "Compiled"):
                     self.assertEqual(lines.count(f"pub mod {entry}"), 1)
+
+        # A registration failure cannot be treated as a checker refusal.
+        result = self.assemble("auto", 5, grep_fault="StepPieceGroup0", refuse="PieceGroup0")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("StepPieceGroup0", result.stderr)
+        self.assertNotIn("retrying", result.stderr)
+        self.assert_piece_calls([])
+        self.assertFalse(self.output.exists())
 
     def test_reject_count_before_scheduling(self):
         # The original scheduler buffers all of seq before starting AnTT.

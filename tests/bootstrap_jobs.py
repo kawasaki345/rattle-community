@@ -90,7 +90,7 @@ class BootstrapJobs(unittest.TestCase):
         group = "RATTLE_BOOTSTRAP_PIECE_GROUP"
         survey = "RATTLE_BOOTSTRAP_SURVEY_BATCH"
         bad_settings = list(product(("BATCH", "BATCH_BYTES"), invalid))
-        bad_settings.extend((group, value) for value in ("", "3", "5", "02", "0x2", *invalid))
+        bad_settings.extend((group, value) for value in ("", "3", "5", "02", "0x2", "auto ", "AUTO", *invalid))
         bad_settings.extend((survey, value) for value in
                             ("", "1", "39", "040", "+40", " 40", "40 ", "40\n", "40+1", "0x40", *invalid))
         for args, (key, value) in product(entries, bad_settings):
@@ -107,7 +107,7 @@ class BootstrapJobs(unittest.TestCase):
         # Stop immediately after a successful preflight, before any assembly.
         with (self.root / "bootstrap/assembly-limits.sh").open("a") as limits:
             limits.write("\nexit 42\n")
-        valid = ({}, {group: "1"}, {group: "2"}, {group: "4"}, {"BATCH": "3"},
+        valid = ({}, {group: "1"}, {group: "2"}, {group: "4"}, {group: "auto"}, {"BATCH": "3"},
                  {survey: "40"}, {survey: "600", "BATCH": "3"}, {survey: "9223372036854775807"})
         for args, settings in product(entries, valid):
             with self.subTest(entry=args[0], settings=settings):
