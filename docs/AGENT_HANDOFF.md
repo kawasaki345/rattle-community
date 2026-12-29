@@ -602,3 +602,7 @@ Run `python3 -B -W error tests/bootstrap_pieces.py` and `python3 -B -W error -m 
 ## F231 handoff · 2026-12-29 UTC
 
 Run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_parts.py`. Use `python3 -B -m app.bootstrap_join --six` with [the documented arguments](REGRESSION_TESTS.md#comparing-saved-name-tables) on stopped outputs only. Keep the independent checker logs. The API does not certify the input source or a complete run. After F229 stops, compare its two imports directly as well as through the saved fourth parts.
+
+## F233 handoff · 2026-12-29 UTC
+
+On c5f8cf0be plus F233, run `python3 -B -m app.bootstrap_survey "$WORK"` on stopped assembly directories. Compare the smaller survey batches in F226 with F194, including every response and the program independently. Linux passed 230 host and 50 integration tests. The file exchange is unchanged. The reader alone checks neither the raw evaluations nor the process budget.

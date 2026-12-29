@@ -1401,3 +1401,9 @@ F231-H · host owns an isolated extension to test_bootstrap_parts.py. F231-N · 
 ## F232 · Give maintainers a tested memory guide
 
 F232-L · lead owns the README entry, memory guide and unreleased changelog. Distinguish the older resumed bootstrap, the retained assembly comparison, fresh reference programs and verdicts, native split checks and local compiler tests. Include commands and failure boundaries. Do not substitute a per-process setting for a machine requirement. F232-D · diagnostics reviews documented main compiler and reference changes against the public fixtures since F67. F232-M · metrics checks comparable limits and guardrails.
+
+## F233 · Check survey coverage after changing the batch size
+
+F233-L · lead owns app/bootstrap_survey.py, integration and real retained-work comparisons. Given a stationary trusted assembly directory, reconstruct each new sorted request list from the prior .lines files and check the numbered batches, final seen and absence of leftover rounds. Digest the round requests and response rows independent of batch boundaries. Do not run a checker, edit the work tree or claim the raw rows were proved. Exercise the two different batch sizes and the interrupted run from F226.
+
+F233-H · host owns isolated tests for the offline verifier. F233-B · bench reviews byte ordering, suffixes and bounded traversal. F233-M · metrics checks independent validation of the F226-only raw projections. Lead coordinates Linux and Windows checks before staging.

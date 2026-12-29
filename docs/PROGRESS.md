@@ -563,3 +563,7 @@ The [assembly retry](../audits/F224.md) is opt-in. The F120 replay of 36–39 re
 ## F231 · 2026-12-29 UTC
 
 [Direct six-part comparison](../audits/F231.md) matched the same 70,543,232 core bytes and 47,382,752 std bytes as the previous two-step comparison. Swapped halves and the unrelated std whole failed. The Python reader ran under a 64 MiB address-space limit. A repeat initially stopped at the harness's old directory check. We corrected the expected directory before repeating the measurements.
+
+## F233 · 2026-12-29 UTC
+
+Added a host check for [saved survey rounds](../audits/F233.md). Verified 89,119 requests from the retained Stage 1 and 4,831 from F218. The interrupted assembly returned status 2. Eight Linux cases exercise partition changes and failure controls.

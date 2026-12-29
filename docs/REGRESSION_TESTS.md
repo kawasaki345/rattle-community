@@ -332,6 +332,16 @@ layout merge reads every expected result, including empty files. A missing
 result must stop assembly. Run `python3 -B tests/bootstrap_survey.py` to
 check the [multi-round discovery cases](../audits/F195.md).
 
+### Checking the saved survey
+
+From the repository root, use a trusted assembly directory after the driver has stopped. For a retained reference suite, replace the directory below with its `work` subdirectory.
+
+```bash
+python3 -B -m app.bootstrap_survey rattle/build/stage1/bootstrap.work
+```
+
+The [survey reader](../audits/F233.md) checks each round of requests against the previous response files. It requires the original seed projections, numbered request files and corresponding `.lines` files, an empty `new` and an exact final `seen`. Compare the SHA-256 field across runs with the same inputs and different batch sizes. The number of batches may change. The report excludes paths and source rows. Status `complete` refers only to coverage of these saved requests. It cannot confirm a successful assembly, execution of a particular checker or proof of a result.
+
 ### Serial groups of backend pieces
 
 For a source bootstrap in a disposable checkout, try
