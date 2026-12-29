@@ -510,3 +510,7 @@ Base 7b8070c89. Run `python3 -B tests/bootstrap_survey.py` and `python3 -B tests
 ## F198 handoff · 2026-12-29 UTC
 
 Base c9c00b509. Run `python3 -B tests/bootstrap_reference.py` and `python3 -B tests/bootstrap_jobs.py` on Linux. Follow the [suite instructions](../rattle/reference/tests/README.md#limiting-checker-memory) for a separate native run. F197 still uses the pre-change observer. Verify its fresh suite separately from the recovered verdict comparison. F120 reached 419 pieces after one Stage 1 restart. Check the driver result and outstanding F164 proof actions. The exchange and verification policy are unchanged.
+
+## F199 handoff · 2026-12-29 UTC
+
+Base 3747892b8. Use `python3 -B -m app.bootstrap_ranges WORK MANIFEST --group-width 4` after the writer stops. Omit the option for a mixed restart. F120 finished the resumed Stage 1 with 419 pieces and matching omissions. Check the continuation exit, samples and both final trees. F197 pauses during image compilation. F200 reproduced missed nested patterns in the combined candidate. Recheck expansion and resolve before publishing a compiler change. No exchange change.

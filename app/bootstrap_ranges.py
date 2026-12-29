@@ -85,8 +85,34 @@ def _check_leaf(work: Path, header: bytes, name: str, start: int, end: int) -> N
         raise ValueError("translation differs from its module")
 
 
-def inspect_ranges(work: Path, manifest: Path) -> dict:
-    """Require all planned leaves. Grouping and retry history cannot be inferred."""
+def _check_groups(src: Path, header: bytes, cuts: list[int],
+                  starts: dict[int, str], width: int) -> set[str]:
+    """Reconstruct a fresh dispatch. Groups stop at crate boundaries."""
+    planned = set()
+    name = starts[0]
+    pending = []
+    for first, last in zip(cuts, cuts[1:]):
+        name = starts.get(first, name)
+        pending.append((first, last))
+        if len(pending) < width and last not in starts and last != cuts[-1]:
+            continue
+        if len(pending) > 1:
+            filename = f"StepTogether{pending[0][0]}.antt"
+            terms = "".join(f"translate_batch Seen_{name} {a} {b} ∷ " for a, b in pending)
+            step = (f"from Build.Seen_{name} use value as Seen_{name}\n"
+                    f"abbrev pub value : List Translated\nvalue = {terms}[]\n")
+            expected = header + step.encode()
+            if _read(src / filename, len(expected) + 1) != expected:
+                raise ValueError("group differs from the plan")
+            planned.add(filename)
+        pending.clear()
+    return planned
+
+
+def inspect_ranges(work: Path, manifest: Path, *, group_width: int | None = None) -> dict:
+    """Require all leaves and optionally the group modules of a fresh dispatch."""
+    if group_width is not None and (type(group_width) is not int or group_width not in (1, 2, 4)):
+        raise ValueError("invalid group width")
     src = work / "src"
     if _kind(work) != stat.S_IFDIR or _kind(src) != stat.S_IFDIR:
         raise ValueError("expected a project")
@@ -120,18 +146,24 @@ def inspect_ranges(work: Path, manifest: Path) -> dict:
     planned = {f"{prefix}Mir{i}.antt" for i in positions for prefix in ("", "Step")}
     if {f for f in files if re.fullmatch(r"Mir[0-9]+", f)} != {f"Mir{i}" for i in positions}:
         raise ValueError("unexpected raw range set")
+    prefixes = ("Mir", "StepMir")
+    if group_width is not None:
+        groups = _check_groups(src, header, cuts, starts, group_width)
+        planned.update(groups)
+        prefixes += ("Together", "StepTogether")
     actual = {p.name for p in src.iterdir()
-              if p.name.startswith(("Mir", "StepMir")) and p.name.endswith(".antt")}
+              if p.name.startswith(prefixes) and p.name.endswith(".antt")}
     if actual != planned:
         raise ValueError("unexpected module set")
     index = _read(src / "Lib.antt")
     if not index.endswith(b"\n"):
         raise ValueError("incomplete module index")
+    registered = tuple(prefix.encode() for prefix in prefixes)
     for row in index[:-1].split(b"\n"):
         if not re.fullmatch(rb"pub mod [^\s\x00]+", row):
             raise ValueError("invalid module index")
         module = row[8:]
-        if module.startswith((b"Mir", b"StepMir")):
+        if module.startswith(registered):
             filename = module.decode("ascii") + ".antt"
             if filename not in planned:
                 raise ValueError("extra registration")
@@ -142,18 +174,30 @@ def inspect_ranges(work: Path, manifest: Path) -> dict:
     for first, last in zip(cuts, cuts[1:]):
         name = starts.get(first, name)
         _check_leaf(work, header, name, first, last)
-    return {"schema": 1, "status": "consistent", "crates": len(starts),
-            "ranges": len(positions), "end": cuts[-1]}
+    result = {"schema": 1, "status": "consistent", "crates": len(starts),
+              "ranges": len(positions), "end": cuts[-1]}
+    if group_width is not None:
+        result.update(schema=2, group_width=group_width, groups=len(groups))
+    return result
 
 
 def main() -> int:
+    args = sys.argv[1:]
+    grouped = "--group-width" in args
     try:
-        work, manifest = sys.argv[1:]
+        if grouped:
+            work, manifest, option, value = args
+            if option != "--group-width" or value not in ("1", "2", "4") or args.count(option) != 1:
+                raise ValueError("expected WORK MANIFEST --group-width 1|2|4")
+            width = int(value)
+        else:
+            work, manifest = args
+            width = None
         if not work or not manifest:
             raise ValueError("empty argument")
-        report = json.dumps(inspect_ranges(Path(work), Path(manifest)))
+        report = json.dumps(inspect_ranges(Path(work), Path(manifest), group_width=width))
     except (OSError, ValueError, OverflowError):
-        print(json.dumps({"schema": 1, "status": "invalid"}))
+        print(json.dumps({"schema": 2 if grouped else 1, "status": "invalid"}))
         return 2
     print(report)
     return 0

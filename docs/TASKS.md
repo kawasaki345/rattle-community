@@ -1237,3 +1237,11 @@ F197-L · lead owns an isolated reference run from c9c00b509, including the publ
 ## F198 · Limit the checker in the reference suite
 
 F198-L · lead owns the opt-in RATTLE_REFERENCE_ANTT_MIB setting for reference/tests/run.sh, the shared process argument helper for bootstrap/steps.sh, bootstrap job fixture dependencies, native comparisons and documentation. Apply one worker and the cap to the theorem, naming, MIR, assembly and verdict calls. Preserve smaller per-call limits and all existing step and evaluator limits. Refuse invalid input before scratch creation. F198-H · host owns a separate copy of tests/bootstrap_reference.py with harness tests for default and bounded runs, subprocess propagation, failures, malformed settings and the selected checker. F198-D · diagnostics audits exported function and environment handling read only. F198-N · native reviews checker compatibility and test isolation read only. The F197 driver retains its original external wrapper.
+
+## F199 · Check the saved group plan against its leaves
+
+F199-L · lead owns the optional group check in app/bootstrap_ranges.py, retained data comparisons and documentation. Check the exact ordered lists and unique registrations that a fresh contiguous dispatch of width one, two or four would generate. Preserve the existing leaf report without the option. Do not infer actual execution, cache misses, refusals or checker validity from source files. F199-H · host owns grouped fixtures and CLI cases in a separate copy of tests/test_bootstrap_ranges.py. F199-D · diagnostics reviews the dispatch invariants and repeat behavior. F199-M · metrics checks group statistics independently on the stationary F120 data. Both reviews are read only.
+
+## F200 · Locate the boundary of discarded pattern captures
+
+F200-L · lead owns an isolated set of additional main compiler and Rust probes, including the blanked attribute path, multiple range nodes, unvisited arms and nested match expressions. Add confirmed regression cases to the F164 suite and keep failures outside that change visible. F200-N · native reviews the fragment algorithm and contract implications of any additional fix. F200-D · diagnostics independently reviews the expected errors and grammar boundaries. Keep the installed compiler and active proof directories unchanged.

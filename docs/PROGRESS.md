@@ -471,3 +471,7 @@ The [union field correction](../audits/F189.md) passed 26 focused cases, 78 toke
 ## F198 · 2026-12-29 UTC
 
 [Reference worker limits](../audits/F198.md) now cover serial and parallel calls, including verdicts, when requested. The harness and scheduling tests passed, as did the graph, recheck, native syntax fixtures, call table and bootstrap step checks. WSL also passed 170 host and 49 integration tests. Direct and wrapped AnTT agreed on the receiver probe and an unknown name. A 1 MiB negative control returned 3 with no value.
+
+## F199 · 2026-12-29 UTC
+
+[Optional group inventory](../audits/F199.md) checks exact lists and registrations against the requested fresh layout. F120 matched 671 group modules and 36 singletons. F82 and the recovered nine-crate suite also matched their original widths. All three rejected width two. WSL passed ten inventory and nine driver tests. Windows skipped one symlink fixture.

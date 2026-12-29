@@ -21,6 +21,13 @@ def named(count):
     return b"record {failures = []; count = %d; own = empty; indexes = no_items}\n" % count
 
 
+def together(crate, *cuts):
+    seen = f"Seen_{crate}"
+    terms = "".join(f"translate_batch {seen} {a} {b} ∷ " for a, b in zip(cuts, cuts[1:]))
+    return HEADER + (f"from Build.{seen} use value as {seen}\n"
+                     f"abbrev pub value : List Translated\nvalue = {terms}[]\n").encode()
+
+
 class RangeTests(unittest.TestCase):
     def setUp(self):
         temp = TemporaryDirectory()
@@ -31,15 +38,19 @@ class RangeTests(unittest.TestCase):
         self.src.mkdir(parents=True)
         self.manifest = self.root / "private-manifest"
         self.manifest.write_bytes(b"core private/lib.rt\napp other/lib.rt core\n")
-        (self.work / "Ends").write_bytes("(0 ∷ 3 ∷ 7 ∷ 9 ∷ [])\n".encode())
         (self.work / "Crate_core").write_bytes(named(0))
         (self.work / "Crate_app").write_bytes(named(7))
         self.every = self.src / "Every.antt"
         self.every.write_bytes(HEADER + b"from Build.Crate_core use value as Crate_core\n"
                                b"from Build.Crate_app use value as Crate_app\n")
         self.lib = self.src / "Lib.antt"
+        self.leaves([0, 3, 7, 9])
+
+    def leaves(self, cuts):
+        (self.work / "Ends").write_bytes(("(" + " ∷ ".join(map(str, cuts)) + " ∷ [])\n").encode())
         entries = [b"pub mod StepTogether0\n"]
-        for start, end, crate in ((0, 3, "core"), (3, 7, "core"), (7, 9, "app")):
+        for start, end in zip(cuts, cuts[1:]):
+            crate = "core" if start < 7 else "app"
             seen = f"Seen_{crate}"
             name = f"Mir{start}"
             dep = f"from Build.{seen} use value as {seen}\n".encode()
@@ -50,9 +61,55 @@ class RangeTests(unittest.TestCase):
             entries.append(f"pub mod Step{name}\npub mod {name}\n".encode())
         self.lib.write_bytes(b"".join(reversed(entries)))
 
-    def reject(self):
+    def reject(self, width=None):
         with self.assertRaises((ValueError, OSError)):
-            inspect_ranges(self.work, self.manifest)
+            inspect_ranges(self.work, self.manifest, group_width=width)
+
+    def test_groups_restart_at_each_crate_and_omit_singletons(self):
+        self.leaves([0, 3, 7, 9, 12, 15, 16, 19, 22, 28])
+        (self.src / "StepTogether0.antt").write_bytes(together("core", 0, 3, 7))
+        entries = self.lib.read_bytes() + b"pub mod StepTogether7\npub mod StepTogether16\n"
+        for width, groups in (
+            (4, [(7, 9, 12, 15, 16), (16, 19, 22, 28)]),
+            (2, [(7, 9, 12), (12, 15, 16), (16, 19, 22)]),
+        ):
+            with self.subTest(width=width):
+                for cuts in groups:
+                    (self.src / f"StepTogether{cuts[0]}.antt").write_bytes(together("app", *cuts))
+                self.lib.write_bytes(entries + (b"pub mod StepTogether12\n" if width == 2 else b""))
+                self.assertEqual(inspect_ranges(self.work, self.manifest, group_width=width), {
+                    **REPORT, "schema": 2, "ranges": 9, "end": 28, "group_width": width,
+                    "groups": len(groups) + 1,
+                })
+                self.reject(2 if width == 4 else 4)
+
+    def test_only_requested_groups_need_exact_sources_and_registrations(self):
+        self.assertEqual(inspect_ranges(self.work, self.manifest), REPORT)
+        for width in (1, 2, 4):
+            self.reject(width)
+        entries = self.lib.read_bytes()
+        line = b"pub mod StepTogether0\n"
+        self.lib.write_bytes(entries.replace(line, b""))
+        self.assertEqual(inspect_ranges(self.work, self.manifest, group_width=1),
+                         {**REPORT, "schema": 2, "group_width": 1, "groups": 0})
+        for width in (True, False, 0, 3, "1", 1.0):
+            self.reject(width)
+        step = self.src / "StepTogether0.antt"
+        valid = together("core", 0, 3, 7)
+        step.write_bytes(valid)
+        for index in (entries.replace(line, b""), entries + line, entries + b"pub mod StepTogether7\n"):
+            self.lib.write_bytes(index)
+            self.reject(4)
+        self.lib.write_bytes(entries)
+        self.reject(1)
+        for data in (valid[:-1], valid.replace(b"Build.Seen_core", b"Build.Seen_app"),
+                     together("core", 0, 3, 7, 9), together("core", 0, 3), together("core", 1, 3, 7),
+                     valid.replace(b"3 7", b"0 3").replace(b"0 3", b"3 7", 1)):
+            step.write_bytes(data)
+            self.reject(4)
+        step.write_bytes(valid)
+        (self.src / "StepTogether7.antt").write_bytes(together("app", 7, 9))
+        self.reject(4)
 
     def test_whole_and_split_with_overwritten_dispatch(self):
         self.assertEqual(inspect_ranges(self.work, self.manifest), REPORT)
@@ -157,12 +214,21 @@ class RangeTests(unittest.TestCase):
             return {p: (p.stat().st_mtime_ns, p.read_bytes() if p.is_file() else None)
                     for p in self.root.rglob("*")}
 
-        for code, expected in ((0, REPORT), (2, {"schema": 1, "status": "invalid"})):
-            if code:
+        option = ["--group-width", "4"]
+        invalid = {"schema": 2, "status": "invalid"}
+        (self.src / "StepTogether0.antt").write_bytes(together("core", 0, 3, 7))
+        for args, code, expected in (
+            ([], 0, REPORT),
+            (option, 0, {**REPORT, "schema": 2, "group_width": 4, "groups": 1}),
+            (["--group-width", "3"], 2, invalid), (option * 2, 2, invalid),
+            (["--group-width"], 2, invalid),
+            ([], 2, {"schema": 1, "status": "invalid"}), (option, 2, invalid),
+        ):
+            if not args and code:
                 (self.src / "StepMir7.antt").unlink()
             before = snapshot()
             result = subprocess.run(
-                [sys.executable, "-B", "-m", "app.bootstrap_ranges", self.work, self.manifest],
+                [sys.executable, "-B", "-m", "app.bootstrap_ranges", self.work, self.manifest, *args],
                 cwd=ROOT, capture_output=True, timeout=15,
             )
             self.assertEqual(result.returncode, code)

@@ -461,6 +461,8 @@ For a [retained reference test](../rattle/reference/tests/README.md#keeping-a-ru
 
 Exit 0 reports `consistent` with the crate count, range count and exclusive final endpoint. An unreadable, incomplete or inconsistent inventory returns 2 and reports `invalid`. Both JSON results use schema 1. The [inventory](../audits/F185.md) checks module structure. It cannot recover retries, identify the original compiler or tell whether verification succeeded.
 
+To check the structure of a fresh dispatch as well, append `--group-width 1`, `--group-width 2` or `--group-width 4` after both paths. Schema 2 adds `group_width` and `groups` on success. Only multi-range StepTogether modules count as groups. Width one requires none. A cache hit can split a group, so a mixed restart can fail this stricter check with valid leaves. See [the retained comparisons](../audits/F199.md).
+
 ### Planning MIR batches in smaller groups
 
 Before starting MIR translation, Stage 0 matches each crate's starting
