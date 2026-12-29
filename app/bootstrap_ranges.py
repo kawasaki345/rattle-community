@@ -44,28 +44,33 @@ def _cuts(data: bytes) -> list[int]:
     return cuts
 
 
-def _start(work: Path, name: str, files: set[str], limit: int, header: bytes) -> int:
-    whole = work / f"Crate_{name}"
-    halves = [work / f"{side}Crate_{name}" for side in ("Left", "Right")]
-    paths = [path for path in [whole, *halves] if path.name in files]
-    if paths != [whole] and paths != halves:
+def _start(work: Path, name: str, files: set[str], limit: int, header: bytes) -> tuple[int, int]:
+    whole = f"Crate_{name}"
+    halves = [side + whole for side in ("Left", "Right")]
+    quarters = [side + whole for side in ("Header", "First", "Second", "Third", "Fourth")]
+    parts = [part for part in [whole, *halves, *quarters] if part in files]
+    if parts not in ([whole], halves, quarters):
         raise ValueError("incomplete or ambiguous crate layout")
-    if paths == halves:
-        join = ("from RattleStage0.Split use left_table, right_table, join_table\n"
-                f"from Build.LeftCrate_{name} use value as LeftCrate_{name}\n"
-                f"from Build.RightCrate_{name} use value as RightCrate_{name}\n"
-                f"abbrev pub value : Named\nvalue = join_table LeftCrate_{name} RightCrate_{name}\n")
-        if _read(work / "src" / f"Crate_{name}.antt") != header + join.encode():
+    if len(parts) > 1:
+        if parts == halves:
+            projections, join = "left_table, right_table", "join_table"
+        else:
+            projections, join = "named_header, first_part, second_part, third_part, fourth_part", "join_parts"
+        source = f"from RattleStage0.Split use {projections}, {join}\n"
+        source += "".join(f"from Build.{part} use value as {part}\n" for part in parts)
+        source += f"abbrev pub value : Named\nvalue = {join} {' '.join(parts)}\n"
+        expected = header + source.encode()
+        if _read(work / "src" / f"{whole}.antt", len(expected) + 1) != expected:
             raise ValueError("inconsistent crate join")
     starts = set()
-    for path in paths:
-        match = _COUNT.match(_read(path, limit))
+    for part in parts:
+        match = _COUNT.match(_read(work / part, limit))
         if not match:
             raise ValueError("invalid crate header")
         starts.add(int(match[1]))
     if len(starts) != 1:
         raise ValueError("inconsistent split counts")
-    return starts.pop()
+    return starts.pop(), len(parts)
 
 
 def _check_leaf(work: Path, header: bytes, name: str, start: int, end: int) -> None:
@@ -144,13 +149,18 @@ def inspect_ranges(work: Path, manifest: Path, *, group_width: int | None = None
     files = {p.name for p in work.iterdir()}
     starts = {}
     names = set()
+    split_sizes = set()
     previous = -1
     for line in _read(manifest).splitlines():
         fields = line.split()
         if len(fields) < 2 or not re.fullmatch(rb"[A-Za-z_][A-Za-z_0-9]*", fields[0]):
             raise ValueError("invalid manifest entry")
         name = fields[0].decode("ascii")
-        start = _start(work, name, files, len(str(cuts[-1])) + 64, header)
+        start, size = _start(work, name, files, len(str(cuts[-1])) + 64, header)
+        if size > 1:
+            split_sizes.add(size)
+            if len(split_sizes) > 1:
+                raise ValueError("mixed crate finish layouts")
         if start not in positions or start <= previous or name in names:
             raise ValueError("invalid crate boundary")
         previous = start

@@ -147,6 +147,8 @@ Use `RATTLE_BOOTSTRAP_SPLIT_NAMES=rounds` to compute [import rounds](../rattle/r
 
 Select `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-rounds` to use the same import rounds with fixed projections for all large imports and finishes. Use a fresh WORK. Keep the pair of [mode markers](../rattle/reference/stage0/README.md#fixed-projections-with-import-rounds) on restart. This setting neither changes the checker limits nor guarantees that every later process fits. The [layout trial](../audits/F182.md) measures the cost of splitting both finishes up front. See [F206](../audits/F206.md) for a complete 257-case reference run with `RATTLE_REFERENCE_ANTT_MIB=2304` and [F155](../audits/F155.md) for automatic recovery after separate normalization and module check refusals.
 
+To split large finishes further, use `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-quarters` in a new WORK. This keeps the same import rounds and checks the finish header, all four table parts and the join. It leaves small crates whole. Keep the matching pair of mode directories. [F218](../audits/F218.md) compares the resulting program and verdicts at 2,176 MiB per checker with the 2,304 MiB run.
+
 In automatic mode keep both `split-names-auto/` and
 `src/.split-names-auto/` in WORK. The former contains a directory for
 each step that must stay split. When a whole module check triggers the

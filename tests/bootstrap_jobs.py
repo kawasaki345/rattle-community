@@ -259,7 +259,7 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
                    ["reference/stage0/stage0.sh", "--unproved", "crates", output])
 
         def check(key, value, expected, diagnostic=""):
-            env = {**self.env, "SKIPPED": "", "UNCOMPILED": ""}
+            env = {**self.env, "SKIPPED": "", "UNCOMPILED": "", "WORK": str(self.root / "work")}
             if value is not None:
                 env[key] = value
             for args in entries:
@@ -279,9 +279,12 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
         helper = self.root / "reference/stage0/split-names.sh"
         for value in (None, "0"):
             check(names, value, 17)
-        split_modes = ("1", "4", "auto", "rounds", "rounds4", "fixed-rounds")
+        split_modes = ("1", "4", "auto", "rounds", "rounds4", "fixed-rounds", "fixed-quarters")
         for value in split_modes:
             check(names, value, 2, " needs")
+        helper.mkdir()
+        check(names, "fixed-quarters", 2, " needs")
+        helper.rmdir()
         helper.touch()
         for value in split_modes:
             check(names, value, 2, " needs")
@@ -289,7 +292,9 @@ exec "$REAL_PYTHON" -I -B -c "import sys; sys.version_info = (3, $MINOR, 0); $4"
         for value in split_modes:
             check(names, value, 17)
         for value in ("AUTO", " auto", "auto ", "automatic", "round", "ROUNDS", "rounds ",
-                      "round4", "rounds04", "rounds4 ", "fixed", "fixed-round", "fixed-rounds "):
+                      "round4", "rounds04", "rounds4 ", "fixed", "fixed-round", "fixed-rounds ",
+                      "fixed-quarter", "fixed-quarters4", "FIXED-QUARTERS", " fixed-quarters",
+                      "fixed-quarters ", "fixed-quarters\n"):
             check(names, value, 2, " must")
         for value in ("", "2", "01", "yes", "-1", "1 "):
             check("RATTLE_BOOTSTRAP_SPLIT_MIR", value, 2, " must")

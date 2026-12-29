@@ -27,10 +27,11 @@ split_names=${RATTLE_BOOTSTRAP_SPLIT_NAMES:-0}
 if [[ $split_names != 0 ]]; then source "$here/split-names.sh"; fi
 automatic_names=0
 use_rounds=0
+fixed_names=0
 case $split_names in
   auto) automatic_names=1 ;;
   rounds|rounds4) automatic_names=1; use_rounds=1 ;;
-  fixed-rounds) use_rounds=1 ;;
+  fixed-rounds|fixed-quarters) use_rounds=1; fixed_names=1 ;;
 esac
 # The first large crate can start with the same step in modes 1 and 4.
 # Mark mode 4 before evaluating anything. Older workspaces have no marker.
@@ -44,19 +45,39 @@ if [[ -n ${WORK:-} ]]; then
   fi
   # The separate witness catches loss of the decision directory, including
   # when only the finish was split and the import looks like mode 0.
-  for mode in auto rounds rounds4 fixed-rounds; do
+  for mode in auto rounds rounds4 fixed-rounds fixed-quarters; do
     marker=split-names-$mode
     if [[ -e $WORK/$marker || -L $WORK/$marker || -e $WORK/src/.$marker || -L $WORK/src/.$marker ]]; then
       [[ $split_names == "$mode" && -d $WORK/$marker && ! -L $WORK/$marker &&
          -d $WORK/src/.$marker && ! -L $WORK/src/.$marker ]] || incompatible_names
     fi
   done
-  if [[ $split_names == fixed-rounds ]]; then
-    # This mode never chooses a layout per crate. Only a fresh project
-    # can start without its marker pair.
-    if [[ -d $WORK/split-names-fixed-rounds ]]; then
-      for file in "$WORK/split-names-fixed-rounds/"{Imported,Crate}_*; do
+  if ((fixed_names)); then
+    # Both fixed layouts require a fresh project to start without the
+    # marker pair. Neither accepts a per-crate decision.
+    if [[ -d $WORK/split-names-$split_names ]]; then
+      for file in "$WORK/split-names-$split_names/"{Imported,Crate}_*; do
         [[ ! -e $file && ! -L $file ]] || incompatible_names
+      done
+      # Whole imports are never part of a fixed layout. Whole finishes
+      # are valid for small crates only. A matching import or projection
+      # identifies a large crate even after an interrupted join.
+      for file in "$WORK/"{Imported,Crate}_* "$WORK/src/"StepCrate_*.antt; do
+        [[ -e $file || -L $file ]] || continue
+        name=${file##*/}
+        if [[ $name == StepCrate_*.antt ]]; then
+          name=${name#Step}
+          name=${name%.antt}
+        elif [[ $name == *.* ]]; then
+          continue  # Diagnostic logs and partial output are not raw results.
+        fi
+        [[ $name == Crate_* ]] || incompatible_names
+        crate=${name#Crate_}
+        for part in "$WORK/src/Imported_$crate.antt" \
+            "$WORK/"{Header,First,Second,Third,Fourth,Left,Right}{Imported,Crate}_"$crate" \
+            "$WORK/src/"{,Step}{Header,First,Second,Third,Fourth,Left,Right}{Imported,Crate}_"$crate.antt"; do
+          [[ ! -e $part && ! -L $part ]] || incompatible_names
+        done
       done
     else
       # Raw names and projections can survive even if src was lost.
@@ -67,6 +88,18 @@ if [[ -n ${WORK:-} ]]; then
         [[ ! -e $file && ! -L $file ]] || incompatible_names
       done
     fi
+  fi
+  # A stop can leave only the raw projection or its rendered module.
+  # A quartered finish is exclusive to fixed-quarters. That layout
+  # never produces half tables, even for the first import.
+  if [[ $split_names == fixed-quarters ]]; then
+    for file in "$WORK/"{,src/}{Left,Right}{Imported,Crate}_*; do
+      [[ ! -e $file && ! -L $file ]] || incompatible_names
+    done
+  else
+    for file in "$WORK/"{,src/}{Header,First,Second,Third,Fourth}Crate_*; do
+      [[ ! -e $file && ! -L $file ]] || incompatible_names
+    done
   fi
   for step_file in "$WORK/src/"{Step,}Round[0-9]*_*.antt; do
     [[ -e $step_file || -L $step_file ]] || continue
@@ -88,12 +121,14 @@ if [[ -n ${WORK:-} ]]; then
     if ((automatic_names)); then
       decision=$WORK/split-names-$split_names/$result
       [[ -d $decision && ! -L $decision ]] || incompatible_names
-    elif [[ $split_names == fixed-rounds ]]; then
-      [[ -d $WORK/split-names-fixed-rounds ]] || incompatible_names
+    elif ((fixed_names)); then
+      [[ -d $WORK/split-names-$split_names ]] || incompatible_names
     elif [[ $split_names != 1 && ! -d $WORK/split-names-4 ]]; then
       incompatible_names
     fi
-    if [[ $side == Left || $side == Right ]]; then
+    if [[ $split_names == fixed-quarters ]]; then
+      [[ $side != Left && $side != Right ]] || incompatible_names
+    elif [[ $side == Left || $side == Right ]]; then
       [[ $result == Crate_* || ( $split_names != rounds4 && $split_names != fixed-rounds ) ]] || incompatible_names
     else
       [[ $result == Imported_* && $split_names != 1 ]] || incompatible_names
@@ -302,7 +337,9 @@ while read -r name root dependencies || [ "$name" ]; do
       echo "import_crate $crate ($(list $parts))" | build_named "Imported_$name" $syntax $parts "${crates[@]}"
     fi
     echo "finish_crate $items Imported_$name" | build_named "Crate_$name" "Imported_$name" "${crates[@]}"
-    if (( ! automatic_names )) || [[ -d split-names-$split_names/Crate_$name ]]; then
+    if [[ $split_names == fixed-quarters ]]; then
+      named_results[$name]=HeaderCrate_$name
+    elif (( ! automatic_names )) || [[ -d split-names-$split_names/Crate_$name ]]; then
       named_results[$name]=LeftCrate_$name
     fi
   else

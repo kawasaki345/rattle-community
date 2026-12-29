@@ -1,6 +1,6 @@
 #!/bin/bash
 # Compare the plans on trusted stage 1 outputs without rebuilding the compiler.
-# Modified by Rattle Community to measure prewarming and compare group widths.
+# Modified by Rattle Community to measure prewarming and replay split crates and group widths.
 set -euo pipefail
 export LC_ALL=C
 
@@ -97,18 +97,33 @@ for module in "${crates[@]}" Every; do
   cp "$original/src/$module.antt" src/
   echo "pub mod $module" >> src/Lib.antt
   [[ $module = Crate_* ]] || continue
-  # A split crate joins two self-contained modules. Follow its imports
-  # rather than picking up unrelated files left in the work directory.
-  left="from Build.Left$module use value as Left$module"
-  right="from Build.Right$module use value as Right$module"
-  if halves=$(grep -Fx -e "$left" -e "$right" "src/$module.antt"); then
-    if [[ $halves != "$left"$'\n'"$right" && $halves != "$right"$'\n'"$left" ]]; then
-      echo "error: expected both split imports for $module" >&2
+  # Follow the generated join, ignoring unrelated retained files. Import
+  # declarations may be reordered, but the join arguments are positional.
+  if lines=$(grep -E '^(from Build\.|value = join_)' "src/$module.antt"); then
+    if [[ $lines == *"value = join_parts "* ]]; then
+      join=join_parts
+      parts=("Header$module" "First$module" "Second$module" "Third$module" "Fourth$module")
+    else
+      join=join_table
+      parts=("Left$module" "Right$module")
+    fi
+    actual=$(sort <<< "$lines")
+    expected=$({
+      for part in "${parts[@]}"; do echo "from Build.$part use value as $part"; done
+      echo "value = $join ${parts[*]}"
+    } | sort)
+    if [[ $actual != "$expected" ]]; then
+      echo "error: inconsistent split imports or join for $module" >&2
       exit 1
     fi
-    for half in "Left$module" "Right$module"; do
-      cp "$original/src/$half.antt" src/
-      echo "pub mod $half" >> src/Lib.antt
+    for part in "${parts[@]}"; do
+      file=$original/src/$part.antt
+      if [[ ! -f $file || ! -s $file ]]; then
+        echo "error: missing or empty split module $part" >&2
+        exit 1
+      fi
+      cp "$file" src/
+      echo "pub mod $part" >> src/Lib.antt
     done
   elif [[ $? != 1 ]]; then
     exit 1

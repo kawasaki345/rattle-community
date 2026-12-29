@@ -50,13 +50,20 @@ if [[ $action == check ]]; then
     exit 0
   fi
   cmp "$RATTLE_ROOT/build/stage1/bootstrap.work/src/Crate_lib1.antt" src/Crate_lib1.antt
-  if [[ -s src/Crate_lib1.antt ]]; then
-    for half in LeftCrate_lib1 RightCrate_lib1; do
-      cmp "$RATTLE_ROOT/build/stage1/bootstrap.work/src/$half.antt" "src/$half.antt"
-      [[ $(grep -Fxc "pub mod $half" src/Lib.antt) = 1 ]]
+  # Every imported part must be copied and registered exactly once.
+  # Retained files of other layouts and unrelated crates stay behind.
+  for prefix in Left Right Header First Second Third Fourth; do
+    for crate in lib1 lib2 lib3; do
+      part=${prefix}Crate_$crate
+      if [[ " $expected_parts " == *" $part "* ]]; then
+        cmp "$RATTLE_ROOT/build/stage1/bootstrap.work/src/$part.antt" "src/$part.antt"
+        [[ $(grep -Fxc "pub mod $part" src/Lib.antt) = 1 ]]
+      else
+        [[ ! -e src/$part.antt ]]
+        if grep -Fxq "pub mod $part" src/Lib.antt; then exit 1; fi
+      fi
     done
-  fi
-  [[ ! -e src/LeftCrate_lib2.antt && ! -e src/RightCrate_lib2.antt ]]
+  done
   echo seed > "$cache"
   if [[ $fault == empty ]]; then : > "$cache"; fi
   exit 0
@@ -77,6 +84,7 @@ fi
 if [[ $fault == "change-$call" ]]; then echo '(1 ∷ 3 ∷ [])'; else echo '(1 ∷ 2 ∷ [])'; fi
 SH
 chmod +x build/cargo/release/antt
+export expected_parts=
 
 run() {
   local problem=$1
@@ -234,6 +242,7 @@ value = join_table LeftCrate_lib1 RightCrate_lib1
 ANTT
 touch "$original"/src/{Left,Right}Crate_lib2.antt
 echo left > "$original/src/LeftCrate_lib1.antt"
+expected_parts="LeftCrate_lib1 RightCrate_lib1"
 echo right > "$original/src/RightCrate_lib1.antt"
 accepted both none 8 --prewarm crate
 rm "$original/src/RightCrate_lib1.antt"
@@ -243,6 +252,51 @@ rm "$original/src/LeftCrate_lib1.antt"
 rejected ok 0
 echo left > "$original/src/LeftCrate_lib1.antt"
 sed -i '/^from Build.Right/d' "$original/src/Crate_lib1.antt"
+rejected ok 0
+
+# Five-part finishes, halves and ordinary crates can share one project.
+quarters=(HeaderCrate_lib1 FirstCrate_lib1 SecondCrate_lib1 ThirdCrate_lib1 FourthCrate_lib1)
+for part in "${quarters[@]}"; do
+  echo "$part" > "$original/src/$part.antt"
+  echo "from Build.$part use value as $part"
+done > quarter-imports
+echo "value = join_parts ${quarters[*]}" > quarter-join
+cat quarter-imports quarter-join > joined
+crate=$original/src/Crate_lib1.antt
+cp joined "$crate"
+touch "$original"/src/{Header,First,Second,Third,Fourth}Crate_lib2.antt
+for part in RightCrate_lib3 LeftCrate_lib3; do
+  echo "$part" > "$original/src/$part.antt"
+  echo "from Build.$part use value as $part"
+done > "$original/src/Crate_lib3.antt"
+echo 'value = join_table LeftCrate_lib3 RightCrate_lib3' >> "$original/src/Crate_lib3.antt"
+expected_parts="${quarters[*]} LeftCrate_lib3 RightCrate_lib3"
+accepted both 2176MiB 8 --prewarm crate --process-memory 2176MiB
+accepted both none 8
+for part in "${quarters[@]}"; do
+  rm "$original/src/$part.antt"
+  rejected ok 0
+  echo "$part" > "$original/src/$part.antt"
+  sed "/^from Build\\.$part /d" joined > "$crate"
+  rejected ok 0
+  cp joined "$crate"
+done
+: > "$original/src/HeaderCrate_lib1.antt"
+rejected ok 0
+echo HeaderCrate_lib1 > "$original/src/HeaderCrate_lib1.antt"
+cat quarter-imports quarter-imports quarter-join > "$crate"
+rejected ok 0
+{ echo 'from Build.LeftCrate_lib1 use value as LeftCrate_lib1'; cat joined; } > "$crate"
+rejected ok 0
+sed 's/as FirstCrate_lib1/as FirstCrate_lib2/' joined > "$crate"
+rejected ok 0
+sed 's/FirstCrate_lib1 SecondCrate_lib1/SecondCrate_lib1 FirstCrate_lib1/' joined > "$crate"
+rejected ok 0
+cp quarter-join "$crate"
+rejected ok 0
+cp quarter-imports "$crate"
+rejected ok 0
+sed 's/join_parts/join_table/' joined > "$crate"
 rejected ok 0
 
 echo "Planner selection, process limits, cache isolation and failure handling passed."

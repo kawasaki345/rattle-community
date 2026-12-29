@@ -590,3 +590,7 @@ Run `python3 -B -W error tests/bootstrap_pieces.py`. For the larger Stage 1 tria
 ## F227 and F228 handoff · 2026-12-29 UTC
 
 Run `bash rattle/reference/mounts/generate.sh --check`, `bash rattle/bootstrap/mounts/generate.sh` and `python3 -B -m unittest discover -s tests -p native_split.py -v` with a Linux debug checker. F229 tests the extra projection on a fresh suite separately. The first local scheduling candidate rejects its own fourth-part check log on restart. Validate the corrected preflight on both successful and failed joins before considering a driver change. F218 and the smaller F226 survey remain separate trials.
+
+## F218 handoff · 2026-12-29 UTC
+
+Reproduce with the [F218 commands](../audits/F218.md#fresh-reference-run) in a new WORK. Keep both marker directories for a trusted restart. F229 separately evaluates six-part imports at 2,048 MiB. F226 is the larger retained Stage 1 assembly. Do not extrapolate the reference setting to a whole bootstrap. Check `python3 -B -m unittest discover -s tests -p test_bootstrap_ranges.py` after changing layout selection.

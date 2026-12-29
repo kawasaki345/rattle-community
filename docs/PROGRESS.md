@@ -551,3 +551,7 @@ The [assembly retry](../audits/F224.md) is opt-in. The F120 replay of 36–39 re
 ## F227 and F228 · 2026-12-29 UTC
 
 [An extra import split](../audits/F227.md) recovered the core fourth part in isolation at 2,048 MiB. The first attempt stopped at the process limit. The halves matched 17,841,899 bytes. Added the checked `join_six` composition and an uncached Stage 0 native regression. The old file failed the named check, a duplicated left half failed the proof, and the candidate passed with 29 declarations. The driver is unchanged.
+
+## F218 · 2026-12-29 UTC
+
+[The fresh reference suite](../audits/F218.md) passed 257 cases at 2,176 MiB per checker using fixed-quarters. One of 834 calls hit the process monitor and the four original requests succeeded individually. All 1,024 MIR results, program bytes and verdicts matched. Windows and Linux regressions are recorded separately. This changes no default.

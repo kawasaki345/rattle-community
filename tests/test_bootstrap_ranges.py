@@ -214,6 +214,13 @@ class RangeTests(unittest.TestCase):
                 self.assertEqual((result.returncode, result.stderr), (code, b""))
                 self.assertEqual(json.loads(result.stdout), expected)
 
+    def write_core_join(self):
+        (self.src / "Crate_core.antt").write_bytes(
+            HEADER + b"from RattleStage0.Split use left_table, right_table, join_table\n"
+            b"from Build.LeftCrate_core use value as LeftCrate_core\n"
+            b"from Build.RightCrate_core use value as RightCrate_core\n"
+            b"abbrev pub value : Named\nvalue = join_table LeftCrate_core RightCrate_core\n")
+
     def test_whole_and_split_with_overwritten_dispatch(self):
         self.assertEqual(inspect_ranges(self.work, self.manifest), REPORT)
         (self.work / "calls").write_bytes(b"later assembly job\n")
@@ -223,16 +230,64 @@ class RangeTests(unittest.TestCase):
         self.reject()
         right.write_bytes(named(0))
         self.reject()
-        (self.src / "Crate_core.antt").write_bytes(
-            HEADER + b"from RattleStage0.Split use left_table, right_table, join_table\n"
-            b"from Build.LeftCrate_core use value as LeftCrate_core\n"
-            b"from Build.RightCrate_core use value as RightCrate_core\n"
-            b"abbrev pub value : Named\nvalue = join_table LeftCrate_core RightCrate_core\n")
+        self.write_core_join()
         self.assertEqual(inspect_ranges(self.work, self.manifest), REPORT)
         right.write_bytes(named(3))
         self.reject()
         right.write_bytes(named(0))
         (self.work / "Crate_core").write_bytes(named(0))
+        self.reject()
+
+    def quarters(self, crate, count):
+        (self.work / f"Crate_{crate}").unlink()
+        names = [f"{side}Crate_{crate}" for side in ("Header", "First", "Second", "Third", "Fourth")]
+        for name in names:
+            (self.work / name).write_bytes(named(count))
+        join = ("from RattleStage0.Split use named_header, first_part, second_part, "
+                "third_part, fourth_part, join_parts\n")
+        join += "".join(f"from Build.{name} use value as {name}\n" for name in names)
+        join += "abbrev pub value : Named\nvalue = join_parts " + " ".join(names) + "\n"
+        (self.src / f"Crate_{crate}.antt").write_bytes(HEADER + join.encode())
+        return [self.work / name for name in names]
+
+    def test_quartered_finishes_require_all_counts_and_exact_join(self):
+        parts = self.quarters("app", 7)
+        self.assertEqual(inspect_ranges(self.work, self.manifest), REPORT)
+        for path in parts:
+            with self.subTest(part=path.name):
+                path.unlink()
+                self.reject()
+                for data in (named(3), named(7).replace(b"7;", b"07;"), named(7).replace(b"[]", b"[bad]")):
+                    path.write_bytes(data)
+                    self.reject()
+                path.write_bytes(named(7))
+        module = self.src / "Crate_app.antt"
+        valid = module.read_bytes()
+        for data in (valid[:-1], valid.replace(b"join_parts", b"join_table"),
+                     valid.replace(b"Build.FirstCrate", b"Build.SecondCrate"),
+                     valid.replace(b"ThirdCrate_app FourthCrate_app", b"FourthCrate_app ThirdCrate_app")):
+            with self.subTest(data=data[-128:]):
+                module.write_bytes(data)
+                self.reject()
+        module.write_bytes(valid)
+        self.quarters("core", 0)
+        self.pair_plan(7)
+        self.assertEqual(inspect_ranges(self.work, self.manifest, group_width=4, retry_pairs=True),
+                         {**PAIR_REPORT, "pair_groups": 2})
+
+    def test_mixed_finish_layouts(self):
+        (self.work / "HeaderCrate_core").write_bytes(named(0))
+        self.reject()
+        (self.work / "HeaderCrate_core").unlink()
+        self.quarters("app", 7)
+        for name in ("Crate_app", "LeftCrate_app", "RightCrate_app"):
+            with self.subTest(extra=name):
+                (self.work / name).write_bytes(named(7))
+                self.reject()
+                (self.work / name).unlink()
+        (self.work / "Crate_core").rename(self.work / "LeftCrate_core")
+        (self.work / "RightCrate_core").write_bytes(named(0))
+        self.write_core_join()
         self.reject()
 
     def test_invalid_endpoints_and_crate_boundaries(self):

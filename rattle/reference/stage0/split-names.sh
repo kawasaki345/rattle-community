@@ -139,10 +139,11 @@ split_named() {
   local symbols='left_table, right_table, join_table'
   shift
   term=$(cat)
-  # The first entry has no preceding crates. Both four-way round modes
-  # split its import into a header and quarters. Finishes stay in halves.
-  if [[ $name == Imported_* && ( $split_names == rounds4 || $split_names == fixed-rounds ||
-        ( $split_names =~ ^(4|auto|rounds)$ && ${#crates[@]} -gt 0 ) ) ]]; then
+  # Only fixed-quarters uses the header and four parts for a finish.
+  # On the first import, modes 4, auto and rounds still use halves.
+  if [[ $split_names == fixed-quarters ||
+        ( $name == Imported_* && ( $split_names == rounds4 || $split_names == fixed-rounds ||
+          ( $split_names =~ ^(4|auto|rounds)$ && ${#crates[@]} -gt 0 ) ) ) ]]; then
     sides=(Header First Second Third Fourth)
     suffix=part join=join_parts
     symbols='named_header, first_part, second_part, third_part, fourth_part, join_parts'

@@ -1385,3 +1385,9 @@ F228-L · lead owns an isolated clean Linux checkout and the native workflow cha
 F229-L · lead owns the isolated Linux candidate and the evidence. Use F218's quartered finish and the F227 split of the last import projection on both large crates. Keep the original arguments, failure lists, checker budgets and mandatory joins. Use empty project and checker caches and a dedicated work directory at 2,048 MiB per worker. No new production mode until independent correctness, restart and failure controls pass.
 
 F229-N · native audits checks and generated terms. F229-M · metrics reviews resource accounting. F229-H · host designs independent negative fixtures. Keep the F218 comparison and F226 assembly separate.
+
+## F230 · Make assembly retries visible in Stage 1 evidence
+
+F230-L · lead owns app/bootstrap_evidence.py and the schema description. F224 introduced a retry message that schema 3 cannot distinguish from a run without assembly recovery. Add opt-in --piece-events selecting schema 4 with the existing memory counters and piece_groups. Count complete, aligned messages only after the MIR plan and an in-range piece count in the same Stage 1 attempt. Keep schemas 1–3 unchanged. This counts visible announcements and cannot establish that recovery succeeded.
+
+F230-H · host owns an isolated test_bootstrap_evidence.py candidate. F230-M · metrics checks accounting against the real fixture and retained logs. F230-B · bench reviews malformed or truncated lines, restart scope and CLI compatibility. Lead integrates and tests on Linux and Windows.

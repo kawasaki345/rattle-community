@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: Apache-2.0
-# Stop after naming, at the first MIR planning request. No real checker is used.
+# Stop before translation. No real checker is used.
 set -euo pipefail
 export LC_ALL=C
 root=$(realpath "${RATTLE_ROOT:-$(dirname "$0")/../rattle}")
@@ -22,6 +22,10 @@ printf '%s\n' 'core core/lib.rt' 'std std/lib.rt core' 'other other/lib.rt core 
 
 cat > bin/head <<'SH'
 #!/bin/bash
+if [[ $FAULT = starts && -e reached && ${!#} = *Crate_* ]]; then
+  echo "${!#}" >> starts
+  if [[ ${!#} = Crate_app ]]; then touch injected; exit 17; fi
+fi
 if [[ $FAULT = read && ${!#} = Round2_std ]]; then
   /usr/bin/head "$@"
   touch injected
@@ -50,6 +54,7 @@ if [[ $1 = check ]]; then
     refuse
   fi
   if [[ $FAULT = check && $name = Round2_std ]]; then touch injected; refuse; fi
+  if [[ $FAULT = join && $name = Crate_core ]]; then touch injected; refuse; fi
   exit 0
 fi
 [[ $1 = nf ]]
@@ -64,12 +69,20 @@ case $name in
   Round1_std) cat > /dev/null; more=true ;;
   Round2_std|Round1_other) more=false ;;
   Round*) exit 19 ;;
-  Ends) touch reached; exit 17 ;;
+  Ends)
+    touch reached
+    if [[ $FAULT != starts ]]; then exit 17; fi
+    echo '(0 ∷ 7 ∷ 12 ∷ 15 ∷ 20 ∷ [])'
+    exit 0 ;;
   *_core) count=0 ;;
   *_std) count=7 ;;
   *_other) count=12 ;;
   Crate_app) count=15 ;;
   *) exit 19 ;;
+esac
+case $FAULT:$name in
+  malformed:HeaderCrate_core) touch injected; count=00 ;;
+  mismatch:FirstCrate_core) touch injected; count=1 ;;
 esac
 if [[ $name = Round2_std && $FAULT = @(nf|failed|bad|empty) ]]; then
   touch injected
@@ -101,15 +114,16 @@ drive() {
   : > "$dir/calls.names"
   rm -f "$dir"/{invoked,injected,reached}
   echo keep > app
-  if [[ $expected = reject ]]; then echo keep > "$dir/antt-project.json"; fi
+  if [[ $expected = reject || $expected = invalid ]]; then echo keep > "$dir/antt-project.json"; fi
   env -i PATH="$work/bin:$PATH" LC_ALL=C ANTT="$work/antt" JOBS=1 WORK="$work/$dir" \
     room=3072MiB FAULT="$fault" RATTLE_BOOTSTRAP_SPLIT_NAMES="$mode" \
     timeout -k 2 15 bash reference/stage0/stage0.sh --unproved crates app > "$dir/log" 2>&1 || status=$?
   actual=$(paste -sd' ' "$dir/calls.names")
-  if [[ $expected = reject ]]; then
+  if [[ $expected = reject || $expected = invalid ]]; then
     [[ $status = 2 && -f app && $(<app) = keep && ! -e $dir/invoked &&
        $(<"$dir/antt-project.json") = keep ]]
-    grep -Fq 'fresh WORK' "$dir/log"
+    if [[ $expected = reject ]]; then grep -Fq 'fresh WORK' "$dir/log"
+    else grep -Fq RATTLE_BOOTSTRAP_SPLIT_NAMES "$dir/log"; fi
     return
   fi
   if [[ $status = 0 || ( $status -ge 124 && $status != 255 ) || $actual != "$expected" ||
@@ -125,6 +139,31 @@ step() {
   local file=$1 term=$2 deps=$3
   [[ $(sed -n 's/^value = //p' "$file") = "${term%%\**}"*"${term#*\*}" ]]
   [[ $(sed -n 's/^from Build\.\([^ ]*\) use value as \1$/\1/p' "$file" | paste -sd' ') = "$deps" ]]
+}
+
+# A small crate and the rendered joins and their check logs are legitimate.
+# A whole raw result or a whole finish step alongside projections is not.
+check_fixed_layout() {
+  local dir=$1 mode=$2 entry path
+  [[ -d $dir/split-names-$mode && -d $dir/src/.split-names-$mode ]]
+  [[ -s $dir/Crate_app && -s $dir/src/StepCrate_app.antt ]]
+  for entry in Imported_core Crate_core; do
+    grep -q '^value = join_' "$dir/src/$entry.antt"
+    [[ -f $dir/$entry.check.log ]]
+  done
+  for entry in Imported_core Crate_core src/StepCrate_std.antt; do
+    path=$dir/$entry
+    [[ ! -e $path && ! -L $path ]]
+    if [[ $entry = src/* ]]; then cp "$dir/src/StepCrate_app.antt" "$path"
+    else cp "$dir/HeaderImported_core" "$path"; fi
+    drive "$dir" reject '' "$mode"
+    [[ -s $path ]]
+    rm "$path"
+    ln -s missing "$path"
+    drive "$dir" reject '' "$mode"
+    [[ -L $path ]]
+    rm "$path"
+  done
 }
 
 core='Imported_core check-Imported_core Crate_core check-Crate_core'
@@ -256,6 +295,7 @@ step "$src/StepLeftCrate_std.antt" 'left_table (finish_crate * Imported_std)' 'I
 step "$src/StepFirstImported_other.antt" 'first_part (import_from_rounds * ([]) (Round1_other ∷ []))' \
   'Syntax100_other Round1_other Crate_core Crate_std'
 cp "$src/Lib.antt" before
+check_fixed_layout fixed "$mode"
 drive fixed "${cached# } $two${cached//_core/_std} $later${cached//_core/_other} Ends" '' "$mode"
 cmp before "$src/Lib.antt"
 
@@ -297,4 +337,84 @@ for witness in "fixed/$marker" "$src/.$marker"; do
   drive fixed reject '' "$mode"
   mv parked "$witness"
 done
+
+# Fixed quarters use five projections for both large results. The small
+# crate still has a single raw result, and only later imports use rounds.
+mode=fixed-quarters
+marker=split-names-$mode
+imports="${projections//_std/_core} check-Imported_core"
+checked="$checks check-Imported_core"
+group="$imports${imports//Imported/Crate}"
+cached="$checked${checked//Imported/Crate}"
+tail="Part1_std $two${group//_core/_std} $later${group//_core/_other} Crate_app Ends"
+restart="${cached# } $two${cached//_core/_std} $later${cached//_core/_other} Ends"
+drive full "${group# } $tail" '' "$mode"
+src=full/src
+[[ -d full/$marker && -d $src/.$marker && ! -e full/$marker/Crate_std ]]
+[[ $(grep '^names: ' full/log | paste -sd' ') = 'names: core names: std names: other names: app' ]]
+step "$src/StepHeaderImported_core.antt" 'named_header (import_crate *)' Syntax100_core
+step "$src/StepFirstImported_std.antt" "first_part ($term)" "$deps"
+for side in Header First Second Third Fourth; do
+  projection=${side,,}_part
+  if [[ $side = Header ]]; then projection=named_header; fi
+  step "$src/Step${side}Crate_std.antt" "$projection (finish_crate * Imported_std)" 'Imported_std Crate_core'
+done
+for crate in core std other; do
+  names="${parts//Imported_core/Crate_$crate}"
+  step "$src/Crate_$crate.antt" 'join_parts *' "${names# }"
+  grep -Fxq "value = join_parts$names" "$src/Crate_$crate.antt"
+  [[ ! -e full/Crate_$crate && ! -e $src/StepCrate_$crate.antt ]]
+done
+cp "$src/Lib.antt" before
+check_fixed_layout full "$mode"
+drive full "$restart" '' "$mode"
+cmp before "$src/Lib.antt"
+
+# A rejected finish must stop before the next crate. Recheck all ten
+# saved projections and both joins before doing any new normalization.
+drive refused "${group# }" join "$mode"
+[[ -s refused/Crate_core.check.log && ! -e refused/Part1_std ]]
+drive refused "${cached# } $tail" '' "$mode"
+
+# A damaged header, a disagreement and a failed normalization each stop
+# before publication. On retry only successful parts may skip normalization.
+drive halted "${imports# } HeaderCrate_core" malformed "$mode"
+[[ ! -e halted/HeaderCrate_core ]]
+drive halted "${checked# } HeaderCrate_core check-HeaderCrate_core FirstCrate_core" mismatch "$mode"
+[[ ! -e halted/FirstCrate_core ]]
+drive halted "${checked# } check-HeaderCrate_core FirstCrate_core check-FirstCrate_core SecondCrate_core" \
+  limit-SecondCrate_core "$mode"
+[[ ! -e halted/SecondCrate_core && ! -e halted/src/Crate_core.antt ]]
+drive halted "${checked# } ${resume//Imported/Crate} check-Crate_core $tail" '' "$mode"
+
+for other in fixed-rounds rounds4 auto 0; do drive full reject '' "$other"; done
+for dir in fixed quarters old; do drive "$dir" reject '' "$mode"; done
+for other in fixed-quarter fixed-quarters4 'fixed-quarters '; do drive invalid invalid '' "$other"; done
+for orphan in HeaderCrate_core FourthCrate_std src/StepSecondCrate_core.antt; do
+  mkdir -p orphan/src
+  echo stale > "orphan/$orphan"
+  drive orphan reject '' "$mode"
+  [[ ! -e orphan/$marker && -s orphan/$orphan ]]
+  rm "orphan/$orphan"
+done
+for wrong in LeftCrate_core RightCrate_std src/LeftCrate_core.antt src/StepLeftCrate_core.antt \
+             src/StepRightImported_std.antt "$marker/Crate_core"; do
+  touch "full/$wrong"
+  drive full reject '' "$mode"
+  rm "full/$wrong"
+done
+for wrong in HeaderCrate_std src/FourthCrate_core.antt; do
+  touch "fixed/$wrong"
+  drive fixed reject '' fixed-rounds
+  rm "fixed/$wrong"
+done
+for witness in "full/$marker" "$src/.$marker"; do
+  mv "$witness" parked
+  drive full reject '' "$mode"
+  mv parked "$witness"
+done
+# The planner must read the finish headers, not another projection with
+# the same count. Stop at the last read, before the first translation.
+drive full "$restart" starts "$mode"
+[[ $(paste -sd' ' full/starts) = 'HeaderCrate_core HeaderCrate_std HeaderCrate_other Crate_app' ]]
 echo 'Stage 0 import round checks passed.'
