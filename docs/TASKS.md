@@ -1431,3 +1431,7 @@ F236-N · native owns a local composition candidate for splitting these subtrees
 F237-L · lead owns the streaming reader, integration and real-data validation. F236 can be checked in stages with saved intermediate results from F218 and F229. Add a direct comparison from the measured ten files to the F14 whole table. Keep the six- and seven-part readers compatible, including missing-root and index checks. No driver change.
 
 F237-H · host owns isolated coverage for empty ancestors, malformed projections, nested reconstruction and argument order. F237-N · native checks the order of substitutions against join_ten. F237-B · bench reviews the direct comparison and memory boundary.
+
+## F238 · Check the retained std import after its rounds
+
+F238-L · lead owns the isolated ten-part replay at 1,920 MiB from the F229 dependency prefix through Round3_std. Preserve import_from_rounds and all 81 direct dependencies. Require the original count of 19,509 and compare every intermediate and the full import. Keep import rounds outside the measurement. F238-M · metrics verifies comparability with F229 and F236. F238-N · native checks input membership and join assumptions. No change to the production schedule.

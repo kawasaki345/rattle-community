@@ -618,3 +618,7 @@ At af91c1bb2 plus this evidence, run `python3 -B -m app.bootstrap_survey "$WORK"
 ## F234–F237 handoff · 2026-12-29 UTC
 
 On 1950f375a plus these changes, use `python3 -B -W error tests/native_split.py` with the matching checker and generated mounts. The fresh report checked 44 declarations. The release and debug tests and both refusal controls passed. Linux passed 239 host and 50 integration tests. The six-part schedule remains the only one of these three offered by the driver. Next check the same isolated projections against std before considering any scheduling change. No file exchange changes.
+
+## F232 and F238 handoff · 2026-12-29 UTC
+
+At bddd2c3cd plus this documentation, start with [the guide](BOOTSTRAP_MEMORY.md). The std replay reused all three rounds. Its 26 calls checked the final import only. The respective core and std experiments are separate. The installed F213 compiler again passed 826 Linux cases, the 286-fixture diagnostic test and both link controls. Run `python3 -B -W error -m unittest discover -s tests` and `python3 -B -W error -m unittest discover -s integration/tests` for host coverage. The v1 file exchange remains unchanged. Before another long build, check free storage and use a disposable checkout. Compare a fresh uninterrupted source build with [F194](../audits/F194.md) when capacity permits.

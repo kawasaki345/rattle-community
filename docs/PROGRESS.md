@@ -579,3 +579,7 @@ The [complete Stage 1 reassembly](../audits/F226.md) at 2,304 MiB per checker ma
 ## F234–F237 · 2026-12-29 UTC
 
 Proved [first-quarter reconstruction](../audits/F234.md) and the [ten-part composition](../audits/F236.md). The first projection alone was refused at 1,920 MiB. All ten import normalizations and sixteen module checks then succeeded at that setting on retained syntax dependencies. Direct seven- and ten-part readers reproduced the 70,543,232-byte core import.
+
+## F232 and F238 · 2026-12-29 UTC
+
+Published a [memory guide](BOOTSTRAP_MEMORY.md) and refreshed the community changelog. Verified 94 relative links and anchors and syntax-checked nine shell blocks across the guide, root pages and related audits. A scratch copy initially lacked the Stage 0 imports file. With the matching file, the three inspection commands passed on F229 and the historical F194 comparison reproduced 837 matching files. The [retained std import](../audits/F238.md) at 1,920 MiB matched the full table after aligning project mounts.
