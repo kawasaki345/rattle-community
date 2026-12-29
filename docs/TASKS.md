@@ -1261,3 +1261,11 @@ F203-L · lead owns a private comparison of F201 with the earlier F159 grammar t
 ## F204 · Compare a joined name table without printing it again
 
 F204-L · lead owns app/bootstrap_join.py, retained comparisons and documentation. The F133 join passed checking but an extra normalization to print the complete core import refused at 2,816 MiB. Compare trusted, stationary two-part name tables with an existing whole normal form by streaming their printed bytes. Keep the checker, split decisions, build commands and budgets unchanged. Cover empty roots and children, repeated indexes, boundary-spanning markers, incomplete inputs and differing bytes. Report only counts, status and the digest on success. F204-H · host owns an isolated test suite in the workspace. F204-N · native reviews the rendering and comparison contract read only. F204-M · metrics independently inspects retained inputs and resource measurements read only. This check cannot replace normalization, type checking or the join theorem.
+
+## F205 · Bound scratch space for the remaining grouping trials
+
+F205-L · lead owns the isolated F188 recovery queue. The four completed trials passed reinspection. Before admitting the remaining twelve, replace the two idle schedulers with a queue that uses a fresh temporary copy of the seed for each run. Keep the original source and seed, every new request, result, log and call record. Compare all retained results again before accepting a run. Do not share writable checker caches or overlap the image measurements.
+
+## F206 · Check the published process limit in a fresh reference suite
+
+F206-L · lead owns the isolated Linux run from 55ab7c6af with RATTLE_REFERENCE_ANTT_MIB set directly to 2,304 MiB. Reuse the F197 release checker and configuration but start without cached evaluations, generated source or program results. Record the final arguments and observe each process without adding a worker or memory option. Check selectors, verdicts, program bytes, omitted cases, grouped plans and refusal history against the F197 results. Schedule separately from the image measurements. F206-N · native reviews the independent argument observer. F206-H · host reviews comparison coverage read only. No release or default changes.

@@ -526,3 +526,7 @@ Base 1e1214a1d. Run `bash tests/bootstrap_omissions.sh` on Linux. Keep the separ
 ## F133 and F204 handoff · 2026-12-29 UTC
 
 Base 2bc679974. Run `python3 -B -m app.bootstrap_join WHOLE LEFT RIGHT` for a trusted two-part output. Use `tests/bootstrap_named.py` when fresh normalization is required. F155 hit both import normalization and finish checking limits for core. Verify the split recovery separately. F201 repeat builds and the 312 main compiler cases passed. Resolve typing is still queued. The F203 syntax replay used different contracts. No exchange changes.
+
+## F155, F190 and F197 handoff · 2026-12-29 UTC
+
+Keep the interrupted rounds4 suite and the successful fixed-rounds run distinct. Recheck the [F197 command](../audits/F197.md) against the published worker with an empty cache. Require an independent argument trace, every selector and verdict, exact group and program comparisons, and the full process history. Use one temporary seed copy at a time for the remaining grouped MIR comparisons.

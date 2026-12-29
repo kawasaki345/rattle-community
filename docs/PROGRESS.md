@@ -487,3 +487,7 @@ Fixed silent omissions in the [stub and path projections](../audits/F202.md). Th
 ## F133 and F204 · 2026-12-29 UTC
 
 Added [streaming comparison of two-way Named projections](../audits/F204.md). The F133 restart passed all 143 checker calls but an additional whole import print exceeded the process setting. With the existing F14 results, all eleven byte comparisons passed under a 64 MiB Python address limit. Production checks and budgets are unchanged.
+
+## F155, F190 and F197 · 2026-12-29 UTC
+
+[F197](../audits/F197.md) passed 109 programs and 148 verdicts from empty evaluation state using fixed projections, one worker and an external 2,304 MiB per-process setting. All 818 checker calls succeeded. Corrected a post-run file inventory that counted seven group logs as pieces. The executable and answers matched the earlier separate recoveries. [F155](../audits/F155.md) showed automatic fallback in two different phases at 2,944 MiB.
