@@ -8,12 +8,12 @@ esac
 check_split_names() {
   case ${RATTLE_BOOTSTRAP_SPLIT_NAMES-0} in
     0) return 0 ;;
-    1|4|auto|rounds|rounds4|fixed-rounds|fixed-quarters|fixed-six)
+    1|4|auto|rounds|rounds4|fixed-rounds|fixed-quarters|fixed-six|fixed-ten)
       if [[ -f $1/split-names.sh && -s $1/split-names.sh && -r $1/split-names.sh ]]; then
         return 0
       fi
       echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES needs split-names.sh' >&2 ;;
-    *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES must be 0, 1, 4, auto, rounds, rounds4, fixed-rounds, fixed-quarters or fixed-six' >&2 ;;
+    *) echo 'error: RATTLE_BOOTSTRAP_SPLIT_NAMES must be 0, 1, 4, auto, rounds, rounds4, fixed-rounds, fixed-quarters, fixed-six or fixed-ten' >&2 ;;
   esac
   return 2
 }

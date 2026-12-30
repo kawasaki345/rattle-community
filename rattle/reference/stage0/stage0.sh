@@ -31,7 +31,7 @@ fixed_names=0
 case $split_names in
   auto) automatic_names=1 ;;
   rounds|rounds4) automatic_names=1; use_rounds=1 ;;
-  fixed-rounds|fixed-quarters|fixed-six) use_rounds=1; fixed_names=1 ;;
+  fixed-rounds|fixed-quarters|fixed-six|fixed-ten) use_rounds=1; fixed_names=1 ;;
 esac
 # The first large crate can start with the same step in modes 1 and 4.
 # Mark mode 4 before evaluating anything. Older workspaces have no marker.
@@ -45,7 +45,7 @@ if [[ -n ${WORK:-} ]]; then
   fi
   # The separate witness catches loss of the decision directory, including
   # when only the finish was split and the import looks like mode 0.
-  for mode in auto rounds rounds4 fixed-rounds fixed-quarters fixed-six; do
+  for mode in auto rounds rounds4 fixed-rounds fixed-quarters fixed-six fixed-ten; do
     marker=split-names-$mode
     if [[ -e $WORK/$marker || -L $WORK/$marker || -e $WORK/src/.$marker || -L $WORK/src/.$marker ]]; then
       [[ $split_names == "$mode" && -d $WORK/$marker && ! -L $WORK/$marker &&
@@ -74,6 +74,8 @@ if [[ -n ${WORK:-} ]]; then
         [[ $name == Crate_* ]] || incompatible_names
         crate=${name#Crate_}
         for part in "$WORK/src/Imported_$crate.antt" \
+            "$WORK/"{,Step}{{Head,Tail}{First,Third,LeftFourth},{Left,Right}Second}Imported_"$crate"{,.new} \
+            "$WORK/src/"{,Step}{{Head,Tail}{First,Third,LeftFourth},{Left,Right}Second}Imported_"$crate.antt" \
             "$WORK/"{Header,First,Second,Third,Fourth,LeftFourth,RightFourth,Left,Right}{Imported,Crate}_"$crate" \
             "$WORK/src/"{,Step}{Header,First,Second,Third,Fourth,LeftFourth,RightFourth,Left,Right}{Imported,Crate}_"$crate.antt"; do
           [[ ! -e $part && ! -L $part ]] || incompatible_names
@@ -89,27 +91,36 @@ if [[ -n ${WORK:-} ]]; then
       done
     fi
   fi
-  # A stop can leave only the raw projection or its rendered module.
-  # Only fixed-six splits the fourth import projection. Its reconstructed
-  # module has no whole step or raw result. Finishes stay in quarters.
-  for file in "$WORK/"{,src/,src/Step}{Left,Right}Fourth{Imported,Crate}_*; do
+  # The two finer layouts share RightFourth. LeftFourth is a leaf in
+  # fixed-six and a join in fixed-ten. Neither splits a finish further.
+  for file in "$WORK/"{,src/}*{Imported,Crate}_*; do
     [[ -e $file || -L $file ]] || continue
-    [[ $split_names == fixed-six && -f $file && ! -L $file ]] || incompatible_names
-    [[ ${file##*/} =~ ^(Step)?(Left|Right)FourthImported_ ]] || incompatible_names
+    name=${file##*/}
+    [[ ${name#Step} =~ ^([a-zA-Z]*)(Imported|Crate)_ ]] || continue
+    side=${BASH_REMATCH[1]} kind=${BASH_REMATCH[2]}
+    case $side in
+      HeadFirst|TailFirst|LeftSecond|RightSecond|HeadThird|TailThird|HeadLeftFourth|TailLeftFourth)
+        [[ $split_names == fixed-ten ]] || incompatible_names ;;
+      LeftFourth|RightFourth)
+        [[ $split_names == fixed-six || $split_names == fixed-ten ]] || incompatible_names ;;
+      ''|Header|First|Second|Third|Fourth)
+        [[ $kind == Imported && ( $split_names == fixed-ten ||
+           $split_names == fixed-six && $side == Fourth ) ]] || continue ;;
+      *) continue ;;
+    esac
+    [[ $kind == Imported && -d $WORK/split-names-$split_names && -f $file && ! -L $file ]] ||
+      incompatible_names
+    # Joins are rewritten and checked on restart. Only the rendered module,
+    # define's temporary file and a prior check log can survive, never a
+    # normalization step or its raw result.
+    case $split_names:$side in
+      fixed-six:Fourth|fixed-ten:|fixed-ten:First|fixed-ten:Second|fixed-ten:Third|fixed-ten:LeftFourth|fixed-ten:Fourth)
+        [[ $name != Step* && ( $file == "$WORK/src/"*.antt ||
+           $file == "$WORK/$name" && ( $name == *.new || $name == *.check.log ) ) ]] || incompatible_names ;;
+    esac
   done
-  if [[ $split_names == fixed-six ]]; then
-    for file in "$WORK/"{,src/Step}FourthImported_*; do
-      # The inner join is rewritten and checked on every attempt. A stop
-      # can leave define's temporary module or a previous check log.
-      if [[ ( $file == "$WORK/"FourthImported_*.new || $file == "$WORK/"FourthImported_*.check.log ) &&
-            -f $file && ! -L $file ]]; then
-        continue
-      fi
-      [[ ! -e $file && ! -L $file ]] || incompatible_names
-    done
-  fi
   # These layouts never produce half tables, even for the first import.
-  if [[ $split_names == fixed-quarters || $split_names == fixed-six ]]; then
+  if [[ $split_names == fixed-quarters || $split_names == fixed-six || $split_names == fixed-ten ]]; then
     for file in "$WORK/"{,src/}{Left,Right}{Imported,Crate}_*; do
       [[ ! -e $file && ! -L $file ]] || incompatible_names
     done
@@ -143,7 +154,7 @@ if [[ -n ${WORK:-} ]]; then
     elif [[ $split_names != 1 && ! -d $WORK/split-names-4 ]]; then
       incompatible_names
     fi
-    if [[ $split_names == fixed-quarters || $split_names == fixed-six ]]; then
+    if [[ $split_names == fixed-quarters || $split_names == fixed-six || $split_names == fixed-ten ]]; then
       [[ $side != Left && $side != Right ]] || incompatible_names
     elif [[ $side == Left || $side == Right ]]; then
       [[ $result == Crate_* || ( $split_names != rounds4 && $split_names != fixed-rounds ) ]] || incompatible_names
@@ -354,7 +365,7 @@ while read -r name root dependencies || [ "$name" ]; do
       echo "import_crate $crate ($(list $parts))" | build_named "Imported_$name" $syntax $parts "${crates[@]}"
     fi
     echo "finish_crate $items Imported_$name" | build_named "Crate_$name" "Imported_$name" "${crates[@]}"
-    if [[ $split_names == fixed-quarters || $split_names == fixed-six ]]; then
+    if [[ $split_names == fixed-quarters || $split_names == fixed-six || $split_names == fixed-ten ]]; then
       named_results[$name]=HeaderCrate_$name
     elif (( ! automatic_names )) || [[ -d split-names-$split_names/Crate_$name ]]; then
       named_results[$name]=LeftCrate_$name

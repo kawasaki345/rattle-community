@@ -151,6 +151,8 @@ To split large finishes further, use `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-quarter
 
 For a large fourth import part, use `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-six` with a fresh WORK. This keeps the quartered finishes and splits the fourth import part into two checked projections. Preserve the [mode directories](../rattle/reference/stage0/README.md#fixed-projections-with-import-rounds) and the original inputs together. The [2,048 MiB trial](../audits/F229.md) covers the reference suite only.
 
+To test finer projections throughout a large import, select `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-ten` in a fresh WORK. See the [join order and restart requirements](../rattle/reference/stage0/README.md#fixed-projections-with-import-rounds). Run `bash tests/bootstrap_rounds.sh` for controlled restart and refusal cases.
+
 In automatic mode keep both `split-names-auto/` and
 `src/.split-names-auto/` in WORK. The former contains a directory for
 each step that must stay split. When a whole module check triggers the
@@ -255,12 +257,21 @@ python3 -B -m app.bootstrap_join --ten "$BASE/Imported_core" \
   "$WORK/HeadLeftFourthImported_core" "$WORK/TailLeftFourthImported_core" "$WORK/RightFourthImported_core"
 ```
 
-Both commands compare existing print forms. The driver does not generate seven- or ten-part layouts.
+The driver can generate the ten-part layout with fixed-ten. The seven-part comparison is for saved experiments.
 
 Exit 0 returns schema 1 with status `equal`, the byte count and SHA-256 of
 the matching result. A mismatch, unsupported format or read failure returns
 2 with status `invalid`. Keep the original checker verdicts. This command
 cannot reconstruct missing evaluations or validate a cache.
+
+When neither run saved the whole result, compare two trusted, stationary WORK directories. For example, use two reference runs with identical inputs and different split schedules.
+
+```bash
+python3 -B -m app.bootstrap_tables "$LEFT_WORK" "$RIGHT_WORK" Imported_core
+python3 -B -m app.bootstrap_tables "$LEFT_WORK" "$RIGHT_WORK" Crate_std
+```
+
+Use `Imported_NAME` for the import or `Crate_NAME` for the finish. Each directory must have one complete set of raw files with matching case. The reader recognizes a whole file or 2, 5, 6, 7 or 10 projections by name. It compares the reconstructed streams directly, including indexes and final bytes. The success report adds `left_parts` and `right_parts` to the schema above. A mixture of layouts, a missing file or different bytes returns 2. Check that both manifests use the same crate and dependency order before interpreting a difference. See [the cross-layout tests](../audits/F241.md).
 
 ### Grouping consecutive MIR translations
 

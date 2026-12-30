@@ -583,3 +583,7 @@ Proved [first-quarter reconstruction](../audits/F234.md) and the [ten-part compo
 ## F232 and F238 · 2026-12-29 UTC
 
 Published a [memory guide](BOOTSTRAP_MEMORY.md) and refreshed the community changelog. Verified 94 relative links and anchors and syntax-checked nine shell blocks across the guide, root pages and related audits. A scratch copy initially lacked the Stage 0 imports file. With the matching file, the three inspection commands passed on F229 and the historical F194 comparison reproduced 837 matching files. The [retained std import](../audits/F238.md) at 1,920 MiB matched the full table after aligning project mounts.
+
+## F239 and F241 · 2026-12-30 UTC
+
+Integrated [fixed-ten imports](../audits/F239.md) and [cross-layout comparison](../audits/F241.md). A fresh reference run at 1,920 MiB passed 257 cases after one grouped MIR refusal. All 11 name tables and the executable matched F229. Linux passed 418 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 246 host and 50 integration tests with 42 and one skipped respectively. F240 is a separate source build.

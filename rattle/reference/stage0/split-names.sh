@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Rattle Community to support ten checked import projections.
 # Every projection normalizes the same expression. Preserve failures
 # in each projection and reconstruct in AnTT.
 
@@ -133,15 +134,23 @@ auto_named() {
   split_named "$name" "$@" <<< "$term"
 }
 
+# Rebuild and check each join, including when every input was cached.
+join_named() {
+  local name=$1 operation=$2
+  shift 2
+  echo "$operation $*" | define "$name" Named "$@"
+  check_named_module "$name"
+}
+
 split_named() {
   local name=$1 side part projection term current raw count= expression
   local sides=(Left Right) parts=() suffix=table join=join_table
   local symbols='left_table, right_table, join_table'
   shift
   term=$(cat)
-  # Both fixed-quarters and fixed-six use the header and four parts for a finish.
+  # The deeper fixed layouts also use a header and four parts for a finish.
   # On the first import, modes 4, auto and rounds still use halves.
-  if [[ $split_names == fixed-quarters || $split_names == fixed-six ||
+  if [[ $split_names == fixed-quarters || $split_names == fixed-six || $split_names == fixed-ten ||
         ( $name == Imported_* && ( $split_names == rounds4 || $split_names == fixed-rounds ||
           ( $split_names =~ ^(4|auto|rounds)$ && ${#crates[@]} -gt 0 ) ) ) ]]; then
     sides=(Header First Second Third Fourth)
@@ -150,6 +159,10 @@ split_named() {
     if [[ $split_names == fixed-six && $name == Imported_* ]]; then
       sides=(Header First Second Third LeftFourth RightFourth)
       symbols+=', left_table, right_table, join_table'
+    elif [[ $split_names == fixed-ten && $name == Imported_* ]]; then
+      sides=(Header HeadFirst TailFirst LeftSecond RightSecond HeadThird TailThird
+             HeadLeftFourth TailLeftFourth RightFourth)
+      symbols+=', first_head, first_tail, join_first, left_table, right_table, join_table, join_left'
     fi
   fi
   { cat "$imports"; echo "from RattleStage0.Split use $symbols"; } > split.imports
@@ -159,11 +172,16 @@ split_named() {
     expression=$term
     case $side in
       Header) projection=named_header ;;
-      LeftFourth|RightFourth)
-        projection=${side%Fourth}
-        projection=${projection,,}_table
-        expression="fourth_part ($term)"
-        ;;
+      HeadFirst) projection=first_head ;;
+      TailFirst) projection=first_tail ;;
+      LeftSecond) projection=left_table; expression="second_part ($term)" ;;
+      RightSecond) projection=right_table; expression="second_part ($term)" ;;
+      HeadThird) projection=first_part; expression="right_table ($term)" ;;
+      TailThird) projection=second_part; expression="right_table ($term)" ;;
+      HeadLeftFourth) projection=first_part; expression="fourth_part ($term)" ;;
+      TailLeftFourth) projection=second_part; expression="fourth_part ($term)" ;;
+      LeftFourth) projection=left_table; expression="fourth_part ($term)" ;;
+      RightFourth) projection=right_table; expression="fourth_part ($term)" ;;
       *) projection=${side,,}_$suffix ;;
     esac
     # Only a complete projection with the expected count may be reused.
@@ -182,14 +200,18 @@ split_named() {
     if [[ $raw != "$part" ]]; then mv "$raw" "$part"; fi
     count=$current
     publish_named "$part"
-    if [[ $side == LeftFourth ]]; then continue; fi
-    if [[ $side == RightFourth ]]; then
-      part=Fourth$name
-      echo "join_table Left$part Right$part" | define "$part" Named "Left$part" "Right$part"
-      check_named_module "$part"
-    fi
     parts+=("$part")
   done
-  echo "$join ${parts[*]}" | define "$name" Named "${parts[@]}"
-  check_named_module "$name"
+  # Follow join_ten from the leaves up. Its last two joins match join_six.
+  if [[ $name == Imported_* && ( $split_names == fixed-six || $split_names == fixed-ten ) ]]; then
+    if [[ $split_names == fixed-ten ]]; then
+      join_named "First$name" join_first {Head,Tail}First"$name"
+      join_named "Second$name" join_table {Left,Right}Second"$name"
+      join_named "Third$name" join_left {Head,Tail}Third"$name"
+      join_named "LeftFourth$name" join_left {Head,Tail}LeftFourth"$name"
+    fi
+    join_named "Fourth$name" join_table {Left,Right}Fourth"$name"
+    parts=({Header,First,Second,Third,Fourth}"$name")
+  fi
+  join_named "$name" "$join" "${parts[@]}"
 }

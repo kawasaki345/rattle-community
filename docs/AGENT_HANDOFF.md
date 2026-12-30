@@ -622,3 +622,7 @@ On 1950f375a plus these changes, use `python3 -B -W error tests/native_split.py`
 ## F232 and F238 handoff · 2026-12-29 UTC
 
 At bddd2c3cd plus this documentation, start with [the guide](BOOTSTRAP_MEMORY.md). The std replay reused all three rounds. Its 26 calls checked the final import only. The respective core and std experiments are separate. The installed F213 compiler again passed 826 Linux cases, the 286-fixture diagnostic test and both link controls. Run `python3 -B -W error -m unittest discover -s tests` and `python3 -B -W error -m unittest discover -s integration/tests` for host coverage. The v1 file exchange remains unchanged. Before another long build, check free storage and use a disposable checkout. Compare a fresh uninterrupted source build with [F194](../audits/F194.md) when capacity permits.
+
+## F239 and F241 handoff · 2026-12-30 UTC
+
+On 043231e9c plus the integrated Stage 0 changes, reproduce [F239](../audits/F239.md) from the [memory guide](BOOTSTRAP_MEMORY.md). Compare stopped runs with `python3 -B -m app.bootstrap_tables "$LEFT_WORK" "$RIGHT_WORK" Imported_core`. The full reference suite and all 11 table comparisons passed. The [std counterexample](../audits/F241.md) uses different manifests. Keep the separate F240 source run intact and inspect its actual driver status with `python3 -B -m app.bootstrap_evidence "$log" rattle/build --exit-code "$rc" --piece-events`. No changes to the proof exchange.

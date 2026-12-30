@@ -96,7 +96,7 @@ if [[ $name = Round2_std && $FAULT = @(nf|failed|bad|empty) ]]; then
 fi
 if [[ $name = Round* ]]; then
   echo "record {failures = []; more = $more; brought = []}"
-elif [[ $name = Imported_std && $FAULT = final ]]; then
+elif [[ ( $name = Imported_std && $FAULT = final ) || $FAULT = "failed-$name" ]]; then
   touch injected
   echo 'record {failures = 1 ∷ []; count = 7; own = empty}'
 elif [[ $FAULT = "limit-$name" ]]; then
@@ -507,4 +507,121 @@ for witness in "six/$marker" "$src/.$marker"; do
   drive six reject '' "$mode"
   mv parked "$witness"
 done
+
+# Fixed ten preserves the exact inputs of each fixed-six import. All ten
+# projections must be checked before the first of the six joins.
+mode=fixed-ten
+marker=split-names-$mode
+leaves=(Header HeadFirst TailFirst LeftSecond RightSecond HeadThird TailThird
+        HeadLeftFourth TailLeftFourth RightFourth)
+fresh= recheck=
+for side in "${leaves[@]}"; do
+  fresh+=" ${side}Imported_core check-${side}Imported_core"
+  recheck+=" check-${side}Imported_core"
+done
+joins='check-FirstImported_core check-SecondImported_core check-ThirdImported_core'
+joins+=' check-LeftFourthImported_core check-FourthImported_core check-Imported_core'
+group="${fresh# } $joins${imports//Imported/Crate}"
+cached="${recheck# } $joins${checked//Imported/Crate}"
+tail="Part1_std $two ${group//_core/_std} $later ${group//_core/_other} Crate_app Ends"
+restart="$cached $two ${cached//_core/_std} $later ${cached//_core/_other} Ends"
+drive ten "$group $tail" '' "$mode"
+src=ten/src
+ten_join() {
+  local name=$1 op=$2
+  shift 2
+  [[ ! -e ten/$name && ! -e $src/Step$name.antt && -f ten/$name.check.log ]]
+  step "$src/$name.antt" "$op *" "$*"
+  grep -Fxq "value = $op $*" "$src/$name.antt"
+}
+for crate in core std other; do
+  name=Imported_$crate
+  ref=six/src/StepFirst$name.antt
+  input=$(sed -n 's/^value = first_part (\(.*\))$/\1/p' "$ref")
+  dependencies=$(grep '^from Build\.' "$ref")
+  [[ -n $input ]]
+  expressions=("named_header ($input)" "first_head ($input)" "first_tail ($input)"
+               "left_table (second_part ($input))" "right_table (second_part ($input))"
+               "first_part (right_table ($input))" "second_part (right_table ($input))"
+               "first_part (fourth_part ($input))" "second_part (fourth_part ($input))"
+               "right_table (fourth_part ($input))")
+  for i in "${!leaves[@]}"; do
+    file=$src/Step${leaves[i]}$name.antt
+    [[ $(sed -n 's/^value = //p' "$file") = "${expressions[i]}" ]]
+    [[ $(grep '^from Build\.' "$file") = "$dependencies" ]]
+  done
+  ten_join First$name join_first {Head,Tail}First$name
+  ten_join Second$name join_table {Left,Right}Second$name
+  ten_join Third$name join_left {Head,Tail}Third$name
+  ten_join LeftFourth$name join_left {Head,Tail}LeftFourth$name
+  ten_join Fourth$name join_table {Left,Right}Fourth$name
+  ten_join "$name" join_parts {Header,First,Second,Third,Fourth}$name
+  for file in Step{Header,First,Second,Third,Fourth}Crate_$crate.antt Crate_$crate.antt; do
+    cmp "six/src/$file" "$src/$file"
+  done
+done
+cp "$src/Lib.antt" before
+check_fixed_layout ten "$mode"
+echo partial > ten/LeftFourthImported_core.new
+drive ten "$restart" starts "$mode"
+[[ ! -e ten/LeftFourthImported_core.new ]]
+[[ $(paste -sd' ' ten/starts) = 'HeaderCrate_core HeaderCrate_std HeaderCrate_other Crate_app' ]]
+cmp before "$src/Lib.antt"
+
+# Retry only the failed normalization. A refusal checking a leaf or a join
+# must not start later joins, a finish or the next crate.
+last=RightFourthImported_core
+initial=${fresh% check-*}
+prefix=${recheck% check-*}
+drive recover "${initial# }" "limit-$last" "$mode"
+for fault in mismatch "failed-$last"; do
+  [[ ! -e recover/$last && ! -e recover/src/FirstImported_core.antt ]]
+  drive recover "${prefix# } $last" "$fault" "$mode"
+done
+[[ ! -e recover/$last ]]
+drive recover "${prefix# } $last check-$last" "check-$last" "$mode"
+[[ ! -e recover/src/FirstImported_core.antt ]]
+drive recover "${recheck# } ${joins%% check-LeftFourth*}" check-ThirdImported_core "$mode"
+[[ ! -e recover/src/LeftFourthImported_core.antt ]]
+drive recover "${recheck# } $joins" check-Imported_core "$mode"
+[[ ! -e recover/HeaderCrate_core ]]
+drive recover "${recheck# } $joins${imports//Imported/Crate} $tail" '' "$mode"
+
+for other in 0 1 4 auto rounds rounds4 fixed-rounds fixed-quarters fixed-six; do
+  drive ten reject '' "$other"
+done
+for dir in fixed full six; do drive "$dir" reject '' "$mode"; done
+for wrong in StepHeadFirstImported_core.new TailLeftFourthImported_core.out LeftFourthImported_core.new; do
+  ln -s missing "ten/$wrong"
+  drive ten reject '' "$mode"
+  rm "ten/$wrong"
+done
+for witness in "ten/$marker" "$src/.$marker"; do
+  mv "$witness" parked
+  drive ten reject '' "$mode"
+  mv parked "$witness"
+done
+for wrong in FirstImported_core SecondImported_std.out src/StepThirdImported_core.antt \
+             LeftFourthImported_std src/StepFourthImported_other.antt HeadFirstCrate_core \
+             src/StepTailLeftFourthCrate_std.antt "$marker/Imported_std"; do
+  touch "ten/$wrong"
+  drive ten reject '' "$mode"
+  rm "ten/$wrong"
+done
+for held in HeadFirstImported_core src/TailThirdImported_std.antt src/StepLeftSecondImported_std.antt \
+            LeftFourthImported_core.check.log; do
+  mv "ten/$held" parked
+  ln -s "$(realpath parked)" "ten/$held"
+  drive ten reject '' "$mode"
+  rm "ten/$held"
+  mv parked "ten/$held"
+done
+for wrong in TailFirstImported_core src/StepRightSecondImported_std.antt src/HeadThirdImported_core.antt; do
+  ln -s missing "six/$wrong"
+  drive six reject '' fixed-six
+  rm "six/$wrong"
+done
+mkdir lost
+cp ten/TailLeftFourthImported_core lost/
+for other in fixed-ten fixed-six 0; do drive lost reject '' "$other"; done
 echo 'Stage 0 import round checks passed.'

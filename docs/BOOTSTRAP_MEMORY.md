@@ -13,7 +13,8 @@ Each number below is the requested process allowance for **one AnTT checker**. P
 | [Fresh reference suite](../audits/F206.md) | 2,304 | Fixed import projections and two finish halves. All 257 cases passed. |
 | [Fresh reference suite](../audits/F218.md) | 2,176 | Quartered finishes. One grouped MIR request needed individual retries. All 257 cases passed. |
 | [Fresh reference suite](../audits/F229.md) | 2,048 | Split the fourth import part in two. All 257 cases passed. |
-| Isolated [core](../audits/F236.md) and [std](../audits/F238.md) imports | 1,920 | Ten projections and six joins per import in separate trials with retained dependencies. The driver does not select this layout. |
+| Isolated [core](../audits/F236.md) and [std](../audits/F238.md) imports | 1,920 | Ten projections and six joins per import in separate trials with retained dependencies. |
+| [Fresh reference suite](../audits/F239.md) | 1,920 | Fixed-ten imports with all three std rounds. All 257 cases passed after one grouped MIR retry. |
 | [Reassembly of the F206 reference program](../audits/F225.md) | 1,792 | Warm cache, 27 matching pieces and 109 program selectors. The verdicts and earlier phases were outside this run. |
 
 These are observations on particular inputs. A new checkout may need more memory. The lower settings have yet to be demonstrated across all five compiler stages.
@@ -49,6 +50,8 @@ python3 -B -m app.bootstrap_ranges "$base/suite/work" "$base/suite/crates" --gro
 python3 -B -m app.bootstrap_survey "$base/suite/work"
 python3 -B -m app.bootstrap_pieces "$base/suite/work" "$base/suite/program"
 ```
+
+For the [1,920 MiB run](../audits/F239.md), change the two assignments above to `RATTLE_REFERENCE_ANTT_MIB=1920` and `RATTLE_BOOTSTRAP_SPLIT_NAMES=fixed-ten`. Use new cache and suite directories. The first std round had the largest successful checker peak, so allow for variation across builds.
 
 Check the runner exit and the failures file. The three host checks cover MIR ranges, projected survey rows and piece bytes. They cannot establish proof validity or replace the 109 executions and 148 verdicts. Use a new work directory when changing sources, tools or the [split mode](../rattle/reference/stage0/README.md#fixed-projections-with-import-rounds). The [AnTT equality](../audits/F227.md) concerns projections of the same input. It cannot authenticate saved files.
 

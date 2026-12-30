@@ -1435,3 +1435,19 @@ F237-H · host owns isolated coverage for empty ancestors, malformed projections
 ## F238 · Check the retained std import after its rounds
 
 F238-L · lead owns the isolated ten-part replay at 1,920 MiB from the F229 dependency prefix through Round3_std. Preserve import_from_rounds and all 81 direct dependencies. Require the original count of 19,509 and compare every intermediate and the full import. Keep import rounds outside the measurement. F238-M · metrics verifies comparability with F229 and F236. F238-N · native checks input membership and join assumptions. No change to the production schedule.
+
+## F239 · Integrate the ten-part import schedule
+
+Revision 1, based on 043231e9c. F239-L (lead) owns stage0.sh, group-ends.sh, integration, audit and resource limits. Use fixed-ten only on opt-in, preserve rounds, finishes, small imports and legacy modes. Require preflight rejection of mixed layouts, successful restart and fresh reference output comparisons where capacity permits. Keep source bootstrap claims separate.
+
+F239-N (native) owns split-names.sh. Use the exact F236 and F238 projections, preserve every input, validate and check ten leaves then six joins. F239-H (host) owns tests/bootstrap_rounds.sh and tests/bootstrap_jobs.py. Test exact expressions and order, argument handling, restart, linked and stale outputs and unchanged legacy paths. F239-M (metrics) checks disk and checker constraints from earlier trial scripts. F239-B (bench) independently checks the inventory of generated names and restart conflicts. F239-A (acceptance) and F239-R (risk) review the integrated candidate separately.
+
+## F240 · Run an uninterrupted source bootstrap with finer imports
+
+Revision 1. Lead owns an isolated Linux checkout of the F239 candidate, fresh Cargo targets and prover cache, a host disk guard and the five-stage run. Target 2,560 MiB per Stage 1 checker with fixed-ten, four-way MIR, auto piece recovery and 300-request surveys. Require an unbroken driver log, matching omissions, Stage 4 and 5 comparisons, installed-copy checks within the disposable tree and compiler tests. Record interruptions as such. Preserve prior installations. Metrics and native independently review resource observations and invocation boundaries. Acceptance and risk review the evidence before publication.
+
+## F241 · Compare saved name tables across split layouts
+
+Revision 1. Lead owns app/bootstrap_tables.py, reading two stationary directories for the same Imported_NAME or Crate_NAME. Compare canonical byte streams directly with no whole-table temporary file. Reuse the existing join reader and recognize only one complete layout per side from the supported raw names. Return the schema, status, size, digest and two part counts. Do not claim provenance, type checking or completion of a build.
+
+F241-H (host) owns tests/test_bootstrap_tables.py. Exercise all supported layouts, both directions, uneven chunk boundaries, inconsistent indexes, missing and mixed parts, invalid target names, links, CLI status and no writes. F241-B (bench) independently checks real layout membership and memory bounds. Lead compares stopped F194, F229 and F239 workloads as available. Acceptance and risk review the integrated tree separately.

@@ -5,7 +5,7 @@
 ### Source builds and memory
 
 - Use the [memory guide](docs/BOOTSTRAP_MEMORY.md) to choose worker settings, reproduce a reference run and distinguish a checker refusal from a failure in another stage.
-- Resolve large crates with [fixed import and finish projections](rattle/reference/stage0/README.md#fixed-projections-with-import-rounds). The [six-part run](audits/F229.md) completed 257 reference cases at 2,048 MiB per checker. The ten-part experiments cover [core](audits/F236.md) and [std](audits/F238.md) imports in isolation.
+- Resolve large crates with [fixed import and finish projections](rattle/reference/stage0/README.md#fixed-projections-with-import-rounds). The [ten-part run](audits/F239.md) completed 257 reference cases at 1,920 MiB per checker. Compare [two saved layouts](audits/F241.md) directly without storing either whole table.
 - Set `RATTLE_BOOTSTRAP_PIECE_GROUP=auto` for [bounded piece retries](audits/F224.md). A smaller [survey batch](audits/F226.md) can help when the same request list fails again in serial.
 - Compare [saved tables](docs/REGRESSION_TESTS.md#comparing-saved-name-tables), [survey requests](audits/F233.md) and [decoded pieces](audits/F214.md) without executing the program. Opt into [schema 4](audits/F230.md) to count assembly retry announcements.
 
