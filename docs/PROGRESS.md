@@ -587,3 +587,7 @@ Published a [memory guide](BOOTSTRAP_MEMORY.md) and refreshed the community chan
 ## F239 and F241 · 2026-12-30 UTC
 
 Integrated [fixed-ten imports](../audits/F239.md) and [cross-layout comparison](../audits/F241.md). A fresh reference run at 1,920 MiB passed 257 cases after one grouped MIR refusal. All 11 name tables and the executable matched F229. Linux passed 418 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 246 host and 50 integration tests with 42 and one skipped respectively. F240 is a separate source build.
+
+## F242 · 2026-12-30 UTC
+
+The [signal-aware evidence reader](../audits/F242.md) records a directly observed terminating signal without treating it as a shell exit code. Linux self-signaling fixtures and all 24 log tests passed. The historical F194 comparison still returned schema 4 with one restart and 837 files per stage.

@@ -626,3 +626,7 @@ At bddd2c3cd plus this documentation, start with [the guide](BOOTSTRAP_MEMORY.md
 ## F239 and F241 handoff · 2026-12-30 UTC
 
 On 043231e9c plus the integrated Stage 0 changes, reproduce [F239](../audits/F239.md) from the [memory guide](BOOTSTRAP_MEMORY.md). Compare stopped runs with `python3 -B -m app.bootstrap_tables "$LEFT_WORK" "$RIGHT_WORK" Imported_core`. The full reference suite and all 11 table comparisons passed. The [std counterexample](../audits/F241.md) uses different manifests. Keep the separate F240 source run intact and inspect its actual driver status with `python3 -B -m app.bootstrap_evidence "$log" rattle/build --exit-code "$rc" --piece-events`. No changes to the proof exchange.
+
+## F242 handoff · 2026-12-30 UTC
+
+After eab5d5992, run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_evidence.py`. Use the [driver status instructions](../audits/F242.md) for a stopped build. A negative Python return code for a directly observed Linux driver supplies the positive signal number, while a normal shell exit still uses `--exit-code`. Preserve the original status, observer records and logs. F240 remains a separate experiment. The proof exchange is unchanged.

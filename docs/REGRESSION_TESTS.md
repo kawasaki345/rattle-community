@@ -551,6 +551,14 @@ python3 -B -m app.bootstrap_evidence build.log rattle/build --exit-code "$status
 
 During the build omit `--exit-code` to read the last complete stage marker and reference workload counts. Exit 2 with status incomplete is expected until a driver status is supplied. Never infer the exit code from saved artifacts.
 
+For a Linux driver that a process supervisor directly observed terminating by signal, supply the positive signal number once with `--driver-signal`. For example, a Python subprocess return code of `-15` for the driver itself gives the following command.
+
+```bash
+python3 -B -m app.bootstrap_evidence build.log rattle/build --driver-signal 15 --piece-events
+```
+
+Use only one outcome option. Keep a shell status such as 143 as `--exit-code 143`. The status of a wrapper or checker cannot establish how the driver exited. With `--driver-signal` the [schema 5 report](../audits/F242.md) carries the signal, a null `driver_exit` and status `failed` for a readable, consistent log. The reader returns 1 and never checks the installed compiler in this case. All existing restart and event options still apply.
+
 The reader accepts one trusted driver log with lines up to 1 MiB. It ignores unrelated diagnostics. A nonzero driver status produces failed and exit 1 for a readable, consistent log. A zero status requires the six ordered stage markers, the final equality message and the installed binary's digest. The tool compares stages 4 and 5 recursively, including empty directories, then checks the installed compiler. It never runs the binaries. Only matching artifacts and a matching log yield equal and exit 0. Invalid evidence yields exit 2. Use stable, trusted local paths and no links in the compared trees. The result does not identify the source revision, validate the log's provenance or certify any theorem.
 
 #### Inspecting a resumed Stage 1 log

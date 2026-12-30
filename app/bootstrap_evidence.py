@@ -93,11 +93,16 @@ def _workload_line(line, result, names):
 
 def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                   stage1_restarts: int | None = None, memory_events: bool = False,
-                  piece_events: bool = False) -> dict:
+                  piece_events: bool = False, driver_signal: int | None = None) -> dict:
     if type(memory_events) is not bool or type(piece_events) is not bool:
         raise ValueError("invalid memory event option")
     if exit_code is not None and (type(exit_code) is not int or not 0 <= exit_code <= 255):
         raise ValueError("invalid driver status")
+    if driver_signal is not None:
+        if type(driver_signal) is not int or not 1 <= driver_signal <= 64:
+            raise ValueError("invalid Linux driver signal")
+        if exit_code is not None:
+            raise ValueError("conflicting driver statuses")
     if not stat.S_ISREG(log.lstat().st_mode):
         raise ValueError("expected regular log")
     result = {
@@ -117,6 +122,8 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
     if piece_events:
         result["schema"] = 4
         result["memory_events"]["piece_groups"] = 0
+    if driver_signal is not None:
+        result.update(schema=5, driver_signal=driver_signal)
     repeats = 0
     workload = None
     names = hashlib.sha256() if resumed else None
@@ -171,10 +178,11 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
 
     if resumed and repeats != stage1_restarts:
         raise ValueError("restart count mismatch")
-    if exit_code is None:
-        return result
-    if exit_code:
+    # Only a confirmed normal exit of zero may reach the tree comparison.
+    if driver_signal is not None or exit_code:
         result["status"] = "failed"
+        return result
+    if exit_code is None:
         return result
     if digest is None:
         raise ValueError("missing final comparison or digest")
@@ -188,8 +196,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("log", type=Path)
     parser.add_argument("build", type=Path)
-    parser.add_argument("--exit-code", type=int, action="append",
-                        help="actual final driver status, specify once or omit if unknown")
+    outcome = parser.add_mutually_exclusive_group()
+    outcome.add_argument("--exit-code", type=int, action="append",
+                         help="actual driver exit code, specify once or omit if unknown")
+    outcome.add_argument("--driver-signal", type=int, action="append",
+                         help="observed terminating Linux signal number (1–64), specify once")
     parser.add_argument("--stage1-restarts", type=int, action="append",
                         help="exact number of Stage 1 restarts after MIR planning")
     parser.add_argument("--memory-events", action="count", default=0,
@@ -203,18 +214,25 @@ def main():
         parser.error("--memory-events may only be specified once")
     if args.exit_code and len(args.exit_code) != 1:
         parser.error("--exit-code may only be specified once")
+    if args.driver_signal and len(args.driver_signal) != 1:
+        parser.error("--driver-signal may only be specified once")
     if args.stage1_restarts and len(args.stage1_restarts) != 1:
         parser.error("--stage1-restarts may only be specified once")
     restarts = args.stage1_restarts[0] if args.stage1_restarts else None
     try:
         result = inspect_build(args.log, args.build, args.exit_code[0] if args.exit_code else None,
+                               driver_signal=args.driver_signal[0] if args.driver_signal else None,
                                stage1_restarts=restarts, memory_events=bool(args.memory_events),
                                piece_events=bool(args.piece_events))
     except (OSError, ValueError, RecursionError):
         schema = 2 if restarts is not None else 1
         if args.memory_events:
             schema = 3
-        result = {"schema": 4 if args.piece_events else schema, "status": "invalid"}
+        if args.piece_events:
+            schema = 4
+        if args.driver_signal:
+            schema = 5
+        result = {"schema": schema, "status": "invalid"}
     print(json.dumps(result))
     return {"equal": 0, "resumed_equal": 0, "failed": 1}.get(result["status"], 2)
 

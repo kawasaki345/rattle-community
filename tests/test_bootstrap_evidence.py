@@ -454,3 +454,66 @@ class EvidenceTests(unittest.TestCase):
         invalid = self.invoke("--piece-events", "--memory-events", "--exit-code=0")
         self.assertEqual(invalid.returncode, 2)
         self.assertEqual(json.loads(invalid.stdout), {"schema": 4, "status": "invalid"})
+
+    def test_driver_signal_cannot_confirm_a_complete_log_or_stale_tree(self):
+        failed = inspect_build(self.log, self.build, 137)
+        self.assertEqual(failed, {
+            "schema": 1, "status": "failed", "driver_exit": 137, "stage": 5,
+            "syntax_batches": 2, "named_crates": 2, "mir_batches": 12,
+            "matched_files": None, "compiler_sha256": None,
+        })
+        for number in (1, 15, 64):
+            self.assertEqual(inspect_build(self.log, self.build, driver_signal=number), {
+                **failed, "schema": 5, "driver_exit": None, "driver_signal": number,
+            })
+        (self.build / "rattle").write_bytes(b"stale")
+        result = self.invoke("--driver-signal", "15")
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), {
+            **failed, "schema": 5, "driver_exit": None, "driver_signal": 15,
+        })
+
+    def test_driver_signal_requires_one_valid_outcome(self):
+        with self.assertRaises(ValueError):
+            inspect_build(self.log, self.build, -15)
+        for number in (False, True, -15, 0, 65, 15.0, "15"):
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, driver_signal=number)
+        for code in (0, 137):
+            with self.subTest(code=code), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, code, driver_signal=15)
+        for args in (
+            ("--driver-signal=15", "--driver-signal", "15"),
+            ("--driver-signal=15", "--exit-code=0"),
+            ("--exit-code=137", "--driver-signal=9"),
+        ):
+            with self.subTest(args=args):
+                result = self.invoke(*args)
+                self.assertEqual(result.returncode, 2)
+                self.assertFalse(result.stdout)
+        for option in ("--driver-signal=0", "--driver-signal=65", "--exit-code=-15"):
+            self.assertEqual(self.invoke(option).returncode, 2)
+
+    def test_driver_signal_preserves_partial_progress_and_strict_restarts(self):
+        first = START + ATTEMPT + b"code: 5 pieces\n" + PIECE % b"4"
+        second = ATTEMPT + b"code: 5 pieces\n" + (PIECE % b"0")[:-1]
+        self.log.write_bytes(first + second)
+        options = dict(driver_signal=9, stage1_restarts=1, piece_events=True)
+        args = ("--driver-signal=9", "--stage1-restarts=1", "--piece-events")
+        expected = {
+            "schema": 5, "status": "failed", "driver_exit": None, "driver_signal": 9,
+            "stage": 1, "stage1_restarts": 1, "syntax_batches": 2, "named_crates": 2,
+            "mir_batches": 12, "matched_files": None, "compiler_sha256": None,
+            "memory_events": {"imports": 0, "finishes": 0, "mir_groups": 0, "piece_groups": 1},
+        }
+        self.assertEqual(inspect_build(self.log, self.root / "absent", **options), expected)
+        result = self.invoke(*args)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(json.loads(result.stdout), expected)
+        for data in (first, first + second.replace(b"private_module", b"different_module")):
+            self.log.write_bytes(data)
+            with self.subTest(data=data), self.assertRaises(ValueError):
+                inspect_build(self.log, self.build, **options)
+            result = self.invoke(*args)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(json.loads(result.stdout), {"schema": 5, "status": "invalid"})

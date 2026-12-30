@@ -68,7 +68,7 @@ rc=0
 python3 -B -m app.bootstrap_evidence "$log" rattle/build --exit-code "$rc" --piece-events
 ```
 
-Keep the actual driver status. Only use `--stage1-restarts 1` for a trusted combined log with one such restart. The option parses evidence and cannot resume a build. Retry counts are visible announcements. Check each outcome and the final trees independently.
+Keep the actual driver status. Only use `--stage1-restarts 1` for a trusted combined log with one such restart. The option parses evidence and cannot resume a build. Retry counts are visible announcements. Check each outcome and the final trees independently. If a supervisor directly observed [signal termination](../audits/F242.md), use `--driver-signal` with the positive signal number in place of `--exit-code`.
 
 ## Respond to a memory refusal
 
