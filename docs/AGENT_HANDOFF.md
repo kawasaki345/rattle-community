@@ -630,3 +630,11 @@ On 043231e9c plus the integrated Stage 0 changes, reproduce [F239](../audits/F23
 ## F242 handoff · 2026-12-30 UTC
 
 After eab5d5992, run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_evidence.py`. Use the [driver status instructions](../audits/F242.md) for a stopped build. A negative Python return code for a directly observed Linux driver supplies the positive signal number, while a normal shell exit still uses `--exit-code`. Preserve the original status, observer records and logs. F240 remains a separate experiment. The proof exchange is unchanged.
+
+## F243 and F244 handoff · 2026-12-30 UTC
+
+On e6086df2d with [small naming recovery](../audits/F244.md), run `bash tests/bootstrap_rounds.sh` and the [memory guide](BOOTSTRAP_MEMORY.md) reference suite in fresh directories. Inspect `names retry:` messages separately from the split counters. The mir replay included a matching source prefix and dependency caches. No lower bound for a full build follows from it. Keep the F240 source run and its logs separate. The proof exchange is unchanged.
+
+## F240 handoff · 2026-12-30 UTC
+
+Preserve the stopped build. For a new uninterrupted trial use the [F240 invocation](../audits/F240.md#inputs-and-scope) in a fresh checkout with its own cache and enough wall time. Check the actual driver status, omissions, Stage 4 and 5 trees, installed copy and compiler tests. The typeck import replay never entered MIR planning. Do not pass this interruption to the post-MIR restart reader.

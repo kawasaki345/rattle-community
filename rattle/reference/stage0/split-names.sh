@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# Modified by Rattle Community to support ten checked import projections.
+# Modified by Rattle Community to support checked projections and small-crate recovery.
 # Every projection normalizes the same expression. Preserve failures
 # in each projection and reconstruct in AnTT.
 
@@ -15,7 +15,7 @@ check_named_module() {
 # Materialize a whole record, an import round or a checked projection from its raw value.
 render_named() {
   local name=$1
-  sed 's/ {s = [^{}]*}//g' "$name" | with_strings > "$name.rendered"
+  sed 's/ {s = [^{}]*}//g' "${3:-$name}" | with_strings > "$name.rendered"
   define "$name" "${2:-Named}" < "$name.rendered"
   rm -f "$name.rendered"
 }
@@ -40,16 +40,19 @@ named_count() {
 # Recompute every round in order, including on restart. Only the final
 # import and finish use the automatic whole or split decision.
 rounds_import() {
-  local name=$1 body=$2 part term prefix more file
+  run_rounds build_named "Imported_$1" "$@"
+}
+
+run_rounds() {
+  local publish=$1 result=$2 name=$3 body=$4 part term prefix more
   local rounds=()
-  shift 2
+  shift 4
+  [[ ! -L rounds.imports && ( ! -e rounds.imports || -f rounds.imports ) ]] || incompatible_names
   { cat "$imports"; echo "from RattleStage0 use Round, import_round, import_from_rounds"; } > rounds.imports
   local imports=$PWD/rounds.imports
   while :; do
     part=Round$((${#rounds[@]} + 1))_$name
-    for file in "src/Step$part.antt" "src/$part.antt" "$part.out" "$part"; do
-      [[ ! -L $file && ( ! -e $file || -f $file ) ]] || incompatible_names
-    done
+    named_files "$part"
     term="import_round $body ($(list "${rounds[@]}"))"
     define "Step$part" Round "$@" "${rounds[@]}" "${crates[@]}" <<< "$term"
     run_nf "$part" || { cat "$part.log" >&2; exit 255; }
@@ -66,7 +69,71 @@ rounds_import() {
     [[ $more == true ]] || break
   done
   term="import_from_rounds $body ($(list "${rounds[@]}"))"
-  build_named "Imported_$name" "$@" "${rounds[@]}" "${crates[@]}" <<< "$term"
+  "$publish" "$result" "$@" "${rounds[@]}" "${crates[@]}" <<< "$term"
+}
+
+# Do not follow an old link while regenerating a round or a small result.
+named_files() {
+  local file
+  for file in "src/Step$1.antt" "src/$1.antt" "$1"{,.new,.out,.log,.check.log,.rendered} "Step$1.new"; do
+    [[ ! -L $file && ( ! -e $file || -f $file ) ]] || incompatible_names
+  done
+}
+
+# A short source can still have an expensive import. Recompute the whole
+# intermediate on every recovery. Never take bindings from a previous try.
+small_import() {
+  local name=$1
+  shift
+  define "Step$name" Named "$@"
+  run_nf "$name" || { cat "$name.log" >&2; exit 255; }
+  check_evaluation "$name.out"
+  named_count "$name.out" > /dev/null
+  mv -T "$name.out" "$name"
+  publish_named "$name"
+}
+
+small_named() {
+  local name=$1 earlier=$2 body=$3 result=Crate_$1 brought=Brought_$1 finish=Finish_$1 status=0
+  shift 3
+  named_files "$result"
+  if [[ -e $result ]]; then
+    step "$result" Named "$@" "${crates[@]}" <<< "name_crate $body"
+    return
+  fi
+  define "Step$result" Named "$@" "${crates[@]}" <<< "name_crate $body"
+  run_nf "$result" || status=$?
+  if ((status == 0)); then
+    check_evaluation "$result.out"
+    # A previous failed recovery can leave a registered but unchecked source.
+    # Replace it before exposing any raw value that step could reuse.
+    render_named "$result" Named "$result.out"
+    mv -T "$result.out" "$result"
+    return
+  fi
+  if ! process_memory_refusal "$status" "$result.log"; then
+    cat "$result.log" >&2
+    exit 255
+  fi
+
+  # Keep the initial diagnostic and use separate step names. A failed or
+  # interrupted check must not leave a reusable raw Crate result.
+  echo "names retry: $result reached the process memory limit, retrying with import rounds" >&2
+  named_files "$brought"
+  named_files "$finish"
+  run_rounds small_import "$brought" "$name" "$body" "$@"
+  define "Step$finish" Named "$brought" "${crates[@]}" <<< "finish_crate $earlier $brought"
+  run_nf "$finish" || { cat "$finish.log" >&2; exit 255; }
+  check_evaluation "$finish.out"
+  local first last
+  first=$(named_count "$brought")
+  last=$(named_count "$finish.out")
+  if [[ $first != "$last" ]]; then
+    echo "error: inconsistent counts for $result" >&2
+    return 1
+  fi
+  publish_named "$result" Named "$finish.out"
+  mv -T "$finish.out" "$result"
 }
 
 # Import rounds and ordinary imports use the same layout selection.

@@ -357,7 +357,11 @@ while read -r name root dependencies || [ "$name" ]; do
   size=$(cat "pieces/$name".* | wc -c)
   named_results[$name]=Crate_$name
   if ((size < 400000)); then
-    echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
+    if [[ $split_names == fixed-ten ]] && ((${#crates[@]})); then
+      small_named "$name" "$items" "$crate ($(list $parts))" $syntax $parts < /dev/null
+    else
+      echo "name_crate $crate ($(list $parts))" | step "Crate_$name" Named $syntax $parts "${crates[@]}"
+    fi
   elif [[ $split_names != 0 ]]; then
     if ((use_rounds && ${#crates[@]})); then
       rounds_import "$name" "$crate ($(list $parts))" $syntax $parts < /dev/null

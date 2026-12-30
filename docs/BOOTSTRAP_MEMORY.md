@@ -9,12 +9,14 @@ Each number below is the requested process allowance for **one AnTT checker**. P
 | Workload | MiB | Evidence |
 | --- | ---: | --- |
 | [Source bootstrap on an earlier revision](../audits/F194.md) | 3,072 | Resumed once during Stage 1. All 837 files in Stages 4 and 5 matched. The container allowed 12 GiB plus 3 GiB swap. A rustc sample exceeded 5,000,000 KiB. |
-| [Reassembly of that Stage 1](../audits/F226.md) | 2,304 | Copied dependencies and existing translation modules. The smaller survey batches and one piece-group retry reproduced all 419 pieces and the executable. |
+| [Source build with fixed-ten](../audits/F240.md) | 2,560 | Time guard stopped the build during typeck after 67 completed crates. The cgroup recorded zero OOM events. No compiler comparison. |
+| [Reassembly of the F194 Stage 1](../audits/F226.md) | 2,304 | Copied dependencies and existing translation modules. The smaller survey batches and one piece-group retry reproduced all 419 pieces and the executable. |
 | [Fresh reference suite](../audits/F206.md) | 2,304 | Fixed import projections and two finish halves. All 257 cases passed. |
 | [Fresh reference suite](../audits/F218.md) | 2,176 | Quartered finishes. One grouped MIR request needed individual retries. All 257 cases passed. |
 | [Fresh reference suite](../audits/F229.md) | 2,048 | Split the fourth import part in two. All 257 cases passed. |
 | Isolated [core](../audits/F236.md) and [std](../audits/F238.md) imports | 1,920 | Ten projections and six joins per import in separate trials with retained dependencies. |
 | [Fresh reference suite](../audits/F239.md) | 1,920 | Fixed-ten imports with all three std rounds. All 257 cases passed after one grouped MIR retry. |
+| [Compiler mir crate naming](../audits/F244.md) | 1,920 | Two direct attempts exceeded the process limit. Both recovered with import rounds on retained dependencies and reproduced the original bytes. |
 | [Reassembly of the F206 reference program](../audits/F225.md) | 1,792 | Warm cache, 27 matching pieces and 109 program selectors. The verdicts and earlier phases were outside this run. |
 
 These are observations on particular inputs. A new checkout may need more memory. The lower settings have yet to be demonstrated across all five compiler stages.

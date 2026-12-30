@@ -591,3 +591,11 @@ Integrated [fixed-ten imports](../audits/F239.md) and [cross-layout comparison](
 ## F242 · 2026-12-30 UTC
 
 The [signal-aware evidence reader](../audits/F242.md) records a directly observed terminating signal without treating it as a shell exit code. Linux self-signaling fixtures and all 24 log tests passed. The historical F194 comparison still returned schema 4 with one restart and 837 files per stage.
+
+## F243 and F244 · 2026-12-30 UTC
+
+Reproduced a [small crate refusal](../audits/F243.md) below the source size threshold. Added [fixed-ten recovery](../audits/F244.md) for this path. Two independent replays at 1,920 MiB matched the original mir result after two import rounds. The 2,560 MiB control succeeded directly. Linux passed 421 Python tests, 15 shell suites and the parallel runner self-test. The concurrent F240 source build used the earlier driver.
+
+## F240 · 2026-12-30 UTC
+
+The [source build](../audits/F240.md) reached typeck before the time guard stopped it. The two checker limits in F239 and F240 apply to different workloads. In a separate copy, the interrupted typeck import matched a whole control across 19,830,516 bytes. The original stage inventory was unchanged. A full uninterrupted compiler build remains open.

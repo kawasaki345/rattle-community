@@ -1455,3 +1455,11 @@ F241-H (host) owns tests/test_bootstrap_tables.py. Exercise all supported layout
 ## F242 · Report a bootstrap driver terminated by a signal
 
 Revision 1. Lead owns app/bootstrap_evidence.py, CLI documentation and integration. Preserve the 0–255 exit-code contract. Accept one explicit Linux driver signal, without an exit code, and report failed status without checking build artifacts. Never infer a signal from a shell status. Retain partial progress and optional memory counters. Host owns tests/test_bootstrap_evidence.py coverage for boundaries, conflicting flags, stale artifacts, truncation, malformed logs and restart checks. Metrics independently checks the clock gap and termination evidence from the local run. Acceptance and risk review the integrated result before publication.
+
+## F243 · Replay a small crate with a large naming peak
+
+Revision 1. Lead owns an isolated replay of the F240 compiler input at Crate_mir. Match the existing raw bytes at 2,560 MiB, try the direct call at 1,920 MiB and compare a separate round-based import and finish at the same lower allowance. Use copies of the dependency prefix with no cached target, check every new module and preserve failures. Bench reviews measurement scope and native reviews the decomposition. Acceptance and risk review the evidence before publication. Leave the production schedule unchanged.
+
+## F244 · Recover a refused small naming step in fixed-ten
+
+Revision 1. Lead owns stage0.sh, split-names.sh, documentation and native comparison. In fixed-ten only, keep the ordinary small-crate attempt. A non-first small crate may retry only after exit 3 with the current process-memory diagnostic. Recompute rounds, a whole Brought_NAME import and a whole Finish_NAME result. Check before publishing Crate_NAME, with unchanged checker settings. No recursive retry or layout change. F243 demonstrated the separate transformations. Host owns tests/bootstrap_rounds.sh for refusal, success, restart and negative controls. Native reviews the recovery and restart boundary. Bench reviews native measurements. Acceptance and risk independently audit before publication.

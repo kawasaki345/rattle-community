@@ -41,7 +41,7 @@ if [[ $1 = check && ( ${!#} = */Theorem.antt || ${!#} = src/Syntax* ) ]]; then e
 [[ " $* " = *' --process-memory 3072MiB '* ]]
 refuse() {
   echo 'antt: out of room: this process holds 3073 MiB of memory, over its limit of 3072 MiB (--process-memory SIZE; ...)' >&2
-  exit 3
+  exit "${1:-3}"
 }
 if [[ $1 = check ]]; then
   [[ -s ${!#} ]]
@@ -55,7 +55,7 @@ if [[ $1 = check ]]; then
   fi
   if [[ $FAULT = check && $name = Round2_std ]]; then touch injected; refuse; fi
   if [[ $FAULT = join && $name = Crate_core ]]; then touch injected; refuse; fi
-  if [[ $FAULT = "check-$name" ]]; then touch injected; refuse; fi
+  if [[ ${FAULT#small-} = "check-$name" ]]; then touch injected; refuse; fi
   exit 0
 fi
 [[ $1 = nf ]]
@@ -64,11 +64,20 @@ name=${name#src/Step}
 name=${name%.antt}
 if [[ $name = Syntax100_* ]]; then echo '[]'; exit 0; fi
 echo "$name" >> calls.names
+if [[ $name = Crate_app && $FAULT = small-* ]]; then
+  touch injected
+  echo partial
+  if [[ $FAULT = small-other ]]; then exit 3; fi
+  if [[ $FAULT = small-status ]]; then refuse 17; fi
+  refuse
+fi
+if [[ $FAULT = "small-$name" ]]; then echo partial; refuse; fi
 case $name in
   Part1_std) echo 'record {failures = []; unread = none}'; exit 0 ;;
   # A wrapper can consume standard input before invoking the checker.
   Round1_std) cat > /dev/null; more=true ;;
-  Round2_std|Round1_other) more=false ;;
+  Round1_app) more=true ;;
+  Round2_app|Round2_std|Round1_other) more=false ;;
   Round*) exit 19 ;;
   Ends)
     touch reached
@@ -78,10 +87,12 @@ case $name in
   *_core) count=0 ;;
   *_std) count=7 ;;
   *_other) count=12 ;;
-  Crate_app) count=15 ;;
+  Crate_app|Finish_app) count=15 ;;
+  Brought_app) echo 'record {failures = []; count = 15; own = empty}'; exit 0 ;;
   *) exit 19 ;;
 esac
 case $FAULT:$name in
+  small-count:Finish_app) count=16 ;;
   malformed:HeaderCrate_core) touch injected; count=00 ;;
   mismatch:FirstCrate_core|mismatch:RightFourthImported_core) touch injected; count=1 ;;
 esac
@@ -120,6 +131,7 @@ drive() {
     room=3072MiB FAULT="$fault" RATTLE_BOOTSTRAP_SPLIT_NAMES="$mode" \
     timeout -k 2 15 bash reference/stage0/stage0.sh --unproved crates app > "$dir/log" 2>&1 || status=$?
   actual=$(paste -sd' ' "$dir/calls.names")
+  if [[ $fault = small-link ]]; then [[ $status = 2 ]]; fi
   if [[ $expected = reject || $expected = invalid ]]; then
     [[ $status = 2 && -f app && $(<app) = keep && ! -e $dir/invoked &&
        $(<"$dir/antt-project.json") = keep ]]
@@ -624,4 +636,58 @@ done
 mkdir lost
 cp ten/TailLeftFourthImported_core lost/
 for other in fixed-ten fixed-six 0; do drive lost reject '' "$other"; done
+
+# Two small crates isolate the fixed-ten recovery without replaying the large joins.
+echo '// core' > core/lib.rt
+printf '%s\n' 'core core/lib.rt' 'app appsrc/lib.rt core' > crates
+drive direct 'Crate_core Crate_app Ends' '' fixed-ten
+drive small 'Crate_core' limit-Crate_core fixed-ten
+drive small 'Crate_core Crate_app' small-status fixed-ten
+# A stale diagnostic from exit 17 cannot turn a later silent exit 3 into a retry.
+drive small Crate_app small-other fixed-ten
+for mode in fixed-six rounds; do
+  drive "small-$mode" 'Crate_core Crate_app' small-retry "$mode"
+done
+
+recovery='Crate_app Round1_app check-Round1_app Round2_app check-Round2_app'
+recovery+=' Brought_app check-Brought_app Finish_app check-Crate_app'
+for failure in Round2_app Brought_app check-Brought_app Finish_app check-Crate_app; do
+  drive small "${recovery%% "$failure"*} $failure" "small-$failure" fixed-ten
+  [[ ! -e small/Crate_app ]]
+done
+# A successful direct retry must replace the failed check's rendered value.
+echo stale > small/src/Crate_app.antt
+cat > bin/mv <<'SH'
+#!/bin/bash
+if [[ $FAULT = render && $1 = Crate_app.new ]]; then touch injected; exit 17; fi
+exec /usr/bin/mv "$@"
+SH
+chmod +x bin/mv
+drive small Crate_app render fixed-ten
+[[ ! -e small/Crate_app && $(<small/src/Crate_app.antt) = stale ]]
+drive small 'Crate_app Ends' '' fixed-ten
+cmp direct/src/Crate_app.antt small/src/Crate_app.antt
+[[ $(grep -Fxc 'pub mod Crate_app' small/src/Lib.antt) = 1 ]]
+rm small/Crate_app
+drive small "${recovery% check-*}" small-count fixed-ten
+[[ ! -e small/Crate_app ]]
+ln -sf missing small/Brought_app
+drive small Crate_app small-link fixed-ten
+[[ -L small/Brought_app && ! -e small/Crate_app && ! -e small/missing ]]
+rm small/Brought_app
+echo keep > sentinel
+ln -sf ../sentinel small/rounds.imports
+drive small Crate_app small-link fixed-ten
+[[ -L small/rounds.imports && ! -e small/Crate_app && $(<sentinel) = keep ]]
+rm small/rounds.imports
+drive small "$recovery Ends" small-retry fixed-ten
+cmp direct/Crate_app small/Crate_app
+[[ ! -e small/Finish_app && ! -e small/Imported_app ]]
+step small/src/StepBrought_app.antt 'import_from_rounds * ([]) (Round1_app ∷ Round2_app ∷ [])' \
+  'Syntax100_app Round1_app Round2_app Crate_core'
+step small/src/StepFinish_app.antt 'finish_crate * Brought_app' 'Brought_app Crate_core'
+cp small/src/Lib.antt before
+drive small Ends starts fixed-ten
+[[ $(paste -sd' ' small/starts) = 'Crate_core Crate_app' ]]
+cmp before small/src/Lib.antt
 echo 'Stage 0 import round checks passed.'
