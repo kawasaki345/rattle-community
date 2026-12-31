@@ -603,3 +603,7 @@ The [source build](../audits/F240.md) reached typeck before the time guard stopp
 ## F246 · 2026-12-31 UTC
 
 Added [small-crate retry counts](../audits/F246.md) as an opt-in report. Linux passed 425 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 253 host and 50 integration tests with 42 and one skipped. The historical signal report still identified the interrupted stage and the older resumed build still matched 837 files. F245 is a separate source run using the preceding reader.
+
+## F247 · 2026-12-31 UTC
+
+The [optional survey plan check](../audits/F247.md) distinguished two partitions of 89,119 requests with matching digests. Four complete inputs passed. Five controls returned invalid status. Linux passed 429 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 257 host and 50 integration tests with 42 and one skipped. F245 has entered Stage 1. Its result is still open.

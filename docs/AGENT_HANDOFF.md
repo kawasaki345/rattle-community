@@ -642,3 +642,7 @@ Preserve the stopped build. For a new uninterrupted trial use the [F240 invocati
 ## F246 handoff · 2026-12-31 UTC
 
 On 8e2e92f4a plus the [new reader](../audits/F246.md), run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_small.py`. For a stopped run use `python3 -B -m app.bootstrap_evidence "$log" "$build" --small-events` and include the actual driver outcome when known. Check the final tables and retry logs independently. F245 started with 8e2e92f4a in a fresh workspace. Preserve it and the older stopped build. The proof exchange is unchanged.
+
+## F247 handoff · 2026-12-31 UTC
+
+At 46fd5d1f4 plus this change, run `python3 -B -W error -m unittest discover -s tests -p 'test_bootstrap_survey*.py'`. For F245 use `python3 -B -m app.bootstrap_survey "$WORK" --jobs 2 --batch-limit 300` on the stationary assembly directory. Check raw projections and registrations separately. Preserve the original inputs and observer records. No changes to the proof exchange.

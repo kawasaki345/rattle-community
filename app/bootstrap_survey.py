@@ -4,6 +4,7 @@ from hashlib import sha256
 from itertools import product, zip_longest
 import json
 from pathlib import Path
+import re
 import stat
 from string import ascii_lowercase
 import sys
@@ -33,8 +34,13 @@ def _suffixes() -> Iterator[str]:
         prefix += "z"
 
 
-def check_survey(work: Path) -> dict:
-    """Check round coverage and hash ordered rows independently of batch sizes."""
+def check_survey(work: Path, *, jobs: int | None = None, batch_limit: int | None = None) -> dict:
+    """Check coverage and optionally the requested split, keeping the digest independent of it."""
+    if jobs is not None or batch_limit is not None:
+        if type(jobs) is not int or not 1 <= jobs <= 9999:
+            raise ValueError("invalid survey jobs")
+        if type(batch_limit) is not int or not 40 <= batch_limit <= 9223372036854775807:
+            raise ValueError("invalid survey batch limit")
     if _kind(work) != stat.S_IFDIR:
         raise ValueError("expected an assembly directory")
     names = {p.name for p in work.iterdir()}
@@ -68,9 +74,14 @@ def check_survey(work: Path) -> dict:
         digest.update(name.encode() + b"\0")
         responses(name)
 
-    rounds = batches = 0
+    rounds = batches = max_batch = 0
     while todo:
         digest.update(b"\0requests\0")
+        remaining = len(todo)
+        # Match the per-round split in assemble.sh before consuming requests.
+        width = None
+        if jobs is not None and batch_limit is not None:
+            width = min(batch_limit, max(40, (remaining + jobs - 1) // jobs))
         expected_rows = iter(sorted(todo))
         seen.update(todo)
         todo.clear()
@@ -81,15 +92,19 @@ def check_survey(work: Path) -> dict:
             if name not in pending_files:
                 raise ValueError("missing request batch")
             pending_files.remove(name)
-            empty = True
+            size = 0
             for row in _rows(work / name):
                 if row != next_row:
                     raise ValueError("unexpected survey request")
                 digest.update(row + b"\n")
                 next_row = next(expected_rows, None)
-                empty = False
-            if empty:
+                size += 1
+            if not size:
                 raise ValueError("empty request batch")
+            if width is not None and size != min(width, remaining):
+                raise ValueError("unexpected survey batch size")
+            remaining -= size
+            max_batch = max(max_batch, size)
             responses_due.append("Survey" + name + ".lines")
             if next_row is None:
                 break
@@ -103,18 +118,32 @@ def check_survey(work: Path) -> dict:
         raise ValueError("unconsumed survey batches or requests")
     if any(a != b for a, b in zip_longest(sorted(seen), _rows(work / "seen"))):
         raise ValueError("unexpected final request set")
-    return {"schema": 1, "status": "complete", "rounds": rounds, "batches": batches,
-            "requests": len(seen), "sha256": digest.hexdigest()}
+    result = {"schema": 1, "status": "complete", "rounds": rounds, "batches": batches,
+              "requests": len(seen), "sha256": digest.hexdigest()}
+    if jobs is not None:
+        result.update(schema=2, jobs=jobs, batch_limit=batch_limit, max_batch=max_batch)
+    return result
 
 
 def main() -> int:
+    args = sys.argv[1:]
+    planned = "--jobs" in args or "--batch-limit" in args
     try:
-        work, = sys.argv[1:]
+        jobs = batch_limit = None
+        if planned:
+            work, first, count, second, limit = args
+            if (first != "--jobs" or second != "--batch-limit" or work in (first, second)
+                    or not re.fullmatch(r"[1-9][0-9]{0,3}", count)
+                    or not re.fullmatch(r"[1-9][0-9]{0,18}", limit)):
+                raise ValueError("invalid survey plan")
+            jobs, batch_limit = int(count), int(limit)
+        else:
+            work, = args
         if not work:
             raise ValueError("empty work path")
-        result = check_survey(Path(work))
+        result = check_survey(Path(work), jobs=jobs, batch_limit=batch_limit)
     except (MemoryError, OSError, ValueError, OverflowError):
-        print(json.dumps({"schema": 1, "status": "invalid"}))
+        print(json.dumps({"schema": 2 if planned else 1, "status": "invalid"}))
         return 2
     print(json.dumps(result))
     return 0

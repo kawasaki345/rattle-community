@@ -376,6 +376,16 @@ python3 -B -m app.bootstrap_survey rattle/build/stage1/bootstrap.work
 
 The [survey reader](../audits/F233.md) checks each round of requests against the previous response files. It requires the original seed projections, numbered request files and corresponding `.lines` files, an empty `new` and an exact final `seen`. Compare the SHA-256 field across runs with the same inputs and different batch sizes. The number of batches may change. The report excludes paths and source rows. Status `complete` refers only to coverage of these saved requests. It cannot confirm a successful assembly, execution of a particular checker or proof of a result.
 
+To also check the [batch plan](../audits/F247.md), supply the effective reference worker count and the survey limit in this order. For example, a source bootstrap with two reference workers and a 300-request limit uses
+
+```bash
+python3 -B -m app.bootstrap_survey rattle/build/stage1/bootstrap.work --jobs 2 --batch-limit 300
+```
+
+Use the count from `reference jobs` in the source build log. For a standalone reference suite use the effective `JOBS` passed to assembly. Pass the value of `RATTLE_BOOTSTRAP_SURVEY_BATCH`, or the effective `BATCH` if that override was absent. This mode accepts 1–9,999 jobs and limits from 40 to 9,223,372,036,854,775,807, in decimal without leading zeros. For a smaller inherited `BATCH`, use the coverage-only mode.
+
+Schema 2 includes `jobs`, `batch_limit` and `max_batch` (largest observed file in rows, zero for no requests). It checks the exact partition of each round and keeps the original digest. Different settings can produce identical partitions. The report checks compatibility with supplied settings and cannot identify the original environment.
+
 ### Serial groups of backend pieces
 
 For a source bootstrap in a disposable checkout, try
@@ -587,7 +597,7 @@ Use `--piece-events` to select schema 4 with those three counters plus `memory_e
 
 Use `--small-events` for schema 6 with all four counters and `memory_events.small_crates`. The corresponding API keyword is `small_events=True`. This option takes precedence over the earlier event schemas and also preserves a supplied driver signal. The count covers [small-crate recovery announcements](../audits/F246.md) in Stage 1 after a positive syntax batch count and before the MIR plan. At most one exact retry counts per matching crate announcement. Repeated announcements can count again, including across declared restarts. The reader counts messages visible in the log. It cannot establish whether the crate was eligible or whether recovery succeeded.
 
-These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. [Parallel MIR retries](../audits/F192.md) now reach the main log through the progress pipe. Older drivers can leave them only in the worker log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting both flags keeps schema 1 or 2.
+These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. [Parallel MIR retries](../audits/F192.md) now reach the main log through the progress pipe. Older drivers can leave them only in the worker log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting all event options and `--driver-signal` keeps schema 1 or 2.
 
 #### Checking program bytes against saved pieces
 
