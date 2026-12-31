@@ -585,6 +585,8 @@ This option selects schema 3 and adds `memory_events` to a readable report. Its 
 
 Use `--piece-events` to select schema 4 with those three counters plus `memory_events.piece_groups`. This counts [auto assembly retry announcements](../audits/F230.md) in Stage 1. The group must start at a multiple of four below the current positive piece count, after this attempt's MIR plan. A short tail counts as one group. The counter accumulates across Stage 1 restarts. The current piece count does not carry over. Passing `--memory-events` as well still selects schema 4.
 
+Use `--small-events` for schema 6 with all four counters and `memory_events.small_crates`. The corresponding API keyword is `small_events=True`. This option takes precedence over the earlier event schemas and also preserves a supplied driver signal. The count covers [small-crate recovery announcements](../audits/F246.md) in Stage 1 after a positive syntax batch count and before the MIR plan. At most one exact retry counts per matching crate announcement. Repeated announcements can count again, including across declared restarts. The reader counts messages visible in the log. It cannot establish whether the crate was eligible or whether recovery succeeded.
+
 These are [messages in the supplied log](../audits/F174.md). A previously selected split can be reused silently. [Parallel MIR retries](../audits/F192.md) now reach the main log through the progress pipe. Older drivers can leave them only in the worker log. A message cannot establish which check hit the limit, whether recovery succeeded or whether the operating system killed a process. Omitting both flags keeps schema 1 or 2.
 
 #### Checking program bytes against saved pieces

@@ -599,3 +599,7 @@ Reproduced a [small crate refusal](../audits/F243.md) below the source size thre
 ## F240 · 2026-12-30 UTC
 
 The [source build](../audits/F240.md) reached typeck before the time guard stopped it. The two checker limits in F239 and F240 apply to different workloads. In a separate copy, the interrupted typeck import matched a whole control across 19,830,516 bytes. The original stage inventory was unchanged. A full uninterrupted compiler build remains open.
+
+## F246 · 2026-12-31 UTC
+
+Added [small-crate retry counts](../audits/F246.md) as an opt-in report. Linux passed 425 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 253 host and 50 integration tests with 42 and one skipped. The historical signal report still identified the interrupted stage and the older resumed build still matched 837 files. F245 is a separate source run using the preceding reader.

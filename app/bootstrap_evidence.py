@@ -23,6 +23,10 @@ _MIR_RETRY = re.compile(
     rb"|MIR: Together(?:0|[1-9][0-9]*) reached the process memory limit, retrying in pairs"
 )
 _SPLIT = re.compile(rb"splitting (Imported|Crate)_([A-Za-z_]\w*) after reaching the process memory limit")
+_SMALL_RETRY = re.compile(
+    rb"names retry: Crate_([A-Za-z_]\w*) reached the process memory limit, "
+    rb"retrying with import rounds"
+)
 _PIECES = re.compile(rb"code: ([1-9][0-9]{0,18}) pieces")
 _PIECE_RETRY = re.compile(
     rb"assembly: PieceGroup(0|[1-9][0-9]{0,18}) reached the process memory limit, "
@@ -56,6 +60,21 @@ def _count_split(line, result, crate):
         key = "imports" if match[1] == b"Imported" else "finishes"
         result["memory_events"][key] += 1
     return crate
+
+
+def _count_small(line, result, pending):
+    """Consume at most one retry per announcement, independent of split counters."""
+    if not result["syntax_batches"] or result["mir_batches"] is not None:
+        return None
+    if line.startswith((b"syntax:", b"MIR:")):
+        return None
+    if line.startswith(b"names:"):
+        return line[7:] if line.startswith(b"names: ") else None
+    match = _SMALL_RETRY.fullmatch(line)
+    if match and match[1] == pending:
+        result["memory_events"]["small_crates"] += 1
+        return None
+    return pending
 
 
 def _workload_line(line, result, names):
@@ -93,8 +112,9 @@ def _workload_line(line, result, names):
 
 def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                   stage1_restarts: int | None = None, memory_events: bool = False,
-                  piece_events: bool = False, driver_signal: int | None = None) -> dict:
-    if type(memory_events) is not bool or type(piece_events) is not bool:
+                  piece_events: bool = False, driver_signal: int | None = None,
+                  small_events: bool = False) -> dict:
+    if not all(type(option) is bool for option in (memory_events, piece_events, small_events)):
         raise ValueError("invalid memory event option")
     if exit_code is not None and (type(exit_code) is not int or not 0 <= exit_code <= 255):
         raise ValueError("invalid driver status")
@@ -117,6 +137,7 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
         result.update(schema=2, stage1_restarts=stage1_restarts)
     crate = None
     pieces = 0
+    piece_events = piece_events or small_events
     if memory_events or piece_events:
         result.update(schema=3, memory_events={"imports": 0, "finishes": 0, "mir_groups": 0})
     if piece_events:
@@ -124,6 +145,10 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
         result["memory_events"]["piece_groups"] = 0
     if driver_signal is not None:
         result.update(schema=5, driver_signal=driver_signal)
+    if small_events:
+        result["schema"] = 6
+        result["memory_events"]["small_crates"] = 0
+    pending = None
     repeats = 0
     workload = None
     names = hashlib.sha256() if resumed else None
@@ -158,6 +183,7 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                             raise ValueError("unexpected restart")
                         result.update(syntax_batches=None, named_crates=0, mir_batches=None)
                         crate = None
+                        pending = None
                         pieces = 0
                         names = hashlib.sha256()
                         continue
@@ -171,6 +197,8 @@ def inspect_build(log: Path, build: Path, exit_code: int | None = None, *,
                     crate = _count_split(line, result, crate)
                 if piece_events:
                     pieces = _count_assembly(line, result, pieces)
+                if small_events:
+                    pending = _count_small(line, result, pending)
                 if current is not None:
                     if workload is not None and workload != current:
                         raise ValueError("different Stage 1 workload")
@@ -207,7 +235,11 @@ def main():
                         help="count visible Stage 1 memory fallback messages across attempts")
     parser.add_argument("--piece-events", action="count", default=0,
                         help="include memory events and Stage 1 assembly group retry messages")
+    parser.add_argument("--small-events", action="count", default=0,
+                        help="include piece events and announced small-crate retries")
     args = parser.parse_args()
+    if args.small_events > 1:
+        parser.error("--small-events may only be specified once")
     if args.piece_events > 1:
         parser.error("--piece-events may only be specified once")
     if args.memory_events > 1:
@@ -223,7 +255,7 @@ def main():
         result = inspect_build(args.log, args.build, args.exit_code[0] if args.exit_code else None,
                                driver_signal=args.driver_signal[0] if args.driver_signal else None,
                                stage1_restarts=restarts, memory_events=bool(args.memory_events),
-                               piece_events=bool(args.piece_events))
+                               piece_events=bool(args.piece_events), small_events=bool(args.small_events))
     except (OSError, ValueError, RecursionError):
         schema = 2 if restarts is not None else 1
         if args.memory_events:
@@ -232,6 +264,8 @@ def main():
             schema = 4
         if args.driver_signal:
             schema = 5
+        if args.small_events:
+            schema = 6
         result = {"schema": schema, "status": "invalid"}
     print(json.dumps(result))
     return {"equal": 0, "resumed_equal": 0, "failed": 1}.get(result["status"], 2)

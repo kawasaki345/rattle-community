@@ -638,3 +638,7 @@ On e6086df2d with [small naming recovery](../audits/F244.md), run `bash tests/bo
 ## F240 handoff · 2026-12-30 UTC
 
 Preserve the stopped build. For a new uninterrupted trial use the [F240 invocation](../audits/F240.md#inputs-and-scope) in a fresh checkout with its own cache and enough wall time. Check the actual driver status, omissions, Stage 4 and 5 trees, installed copy and compiler tests. The typeck import replay never entered MIR planning. Do not pass this interruption to the post-MIR restart reader.
+
+## F246 handoff · 2026-12-31 UTC
+
+On 8e2e92f4a plus the [new reader](../audits/F246.md), run `python3 -B -W error -m unittest discover -s tests -p test_bootstrap_small.py`. For a stopped run use `python3 -B -m app.bootstrap_evidence "$log" "$build" --small-events` and include the actual driver outcome when known. Check the final tables and retry logs independently. F245 started with 8e2e92f4a in a fresh workspace. Preserve it and the older stopped build. The proof exchange is unchanged.
