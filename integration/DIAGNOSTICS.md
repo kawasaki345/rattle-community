@@ -76,11 +76,18 @@ Categories depend on exact heading patterns. The placeholders `T`, `U` and
 
 | Category | Recognized headings |
 | --- | --- |
-| `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing, calls on non-callable values and unsatisfied trait requirements described below |
+| `type` | `` expected `T`, found `U` ``, `this needs a type annotation`, inconsistent bindings across alternatives, numbers that do not fit, inapplicable operators, invalid casts, dereferences, indexing, the three slice errors below, calls on non-callable values and unsatisfied trait requirements described below |
 | `parse` | Chained comparisons, unclosed braces, unknown token starts, forbidden source characters, missing item terminators, missing or unknown macro fragment specifiers, duplicate macro variable bindings, missing upper bounds in macro range patterns, missing matcher repetition operators, mistyped rule arrows and the exact errors expecting a colon, closing brace or end of body |
 | `scope` | `this name could mean more than one thing`, `` `NAME` could mean more than one thing ``, ``nothing named `NAME` is in scope``, ``no macro named `NAME` is in scope`` and missing contract imports for `get_elem?`, `replicate`, `set`, `map`, `none`, `some` and `suc` |
 | `limit` | A complete message reporting a definite configurable budget overrun, including any advice |
 | `other` | Every other heading in a valid report |
+
+The [slice checks](../audits/F248.md) identify three type checker errors. A
+slice pattern can target a value that is neither an array nor a slice. A
+pattern can also try to take an unsized rest by value, or an expression can
+use a slice value without borrowing it. The similar resolution message about
+a reference or `Box` stays `other`. The category change affects existing
+reports. The v1 fields and position rules are unchanged.
 
 The compiler adapter recognizes 14 exact [budget messages](../rattle/compiler/limits/src/effort.rt).
 For example, [computed_array](../rattle/tests/errors/limits/computed_array.stderr)

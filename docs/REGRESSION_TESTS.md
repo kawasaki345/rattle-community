@@ -704,6 +704,10 @@ These compile and execute unproved test harnesses. The short selection lists
 every excluded parser case. See [the expansion results](../audits/F220.md)
 and [the full parser's memory requirements](../audits/F148.md).
 
+### Check slice diagnostics
+
+From the repository root with a trusted Linux compiler and matching Stage 5 interfaces, run `bash tests/native_slices.sh`. This checks the [three slice type errors](../audits/F248.md), their primary spans and the [v1 categories](../integration/DIAGNOSTICS.md) in both file modes. Accepted controls must produce nonempty objects. The test uses the same compiler overrides as the fragment tests.
+
 ### Check macro fragment diagnostics
 
 From the repository root, use a trusted Linux build and its matching interfaces.

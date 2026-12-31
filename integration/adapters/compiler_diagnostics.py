@@ -57,6 +57,9 @@ _TYPE = re.compile(
     r"|this number doesn't fit in `[^`]+`"
     r"|this operator doesn't apply to `[^`]+`"
     r"|`[^`]+` can't be (?:cast to `[^`]+`|dereferenced|indexed|called)"
+    r"|`[^`]+` isn't an array or a slice"
+    r"|a slice's elements can be matched one by one, or borrowed with `name @ \.\.`"
+    r"|this has no size, so it has to be borrowed"
     rf"|{_UNSATISFIED}(?:, since {_UNSATISFIED})?"
     # compiler/cli/src/messages/compile.rt always adds advice for a field lacking Drop.
     r"|the field `[^`]+` of `[^`]+` doesn't implement "

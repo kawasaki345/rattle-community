@@ -102,6 +102,39 @@ class CompilerDiagnosticTests(unittest.TestCase):
             with self.subTest(fixture=fixture):
                 self.assert_projection((ERRORS / fixture).read_text(encoding="utf-8"), expected)
 
+    def test_slice_type_fixtures(self):
+        for fixture, typed_lines, positions in (
+            ("indices.stderr", {26, 27, 43, 51}, [
+                (26, 15), (27, 16), (31, 16), (35, 5), (39, 5),
+                (43, 6), (47, 18), (51, 8), (54, 1),
+            ]),
+            ("patterns.stderr", {13}, [
+                (7, 11), (13, 17), (17, 14), (22, 9), (29, 27), (37, 22),
+                (44, 33), (51, 24), (57, 12), (64, 9), (71, 9), (78, 41),
+                (85, 9), (101, 12), (104, 49), (110, 5),
+            ]),
+        ):
+            with self.subTest(fixture=fixture):
+                expected = [diagnostic("type" if line in typed_lines else "other", line, column)
+                            for line, column in positions]
+                self.assert_projection((ERRORS / fixture).read_text(encoding="utf-8"), expected)
+
+    def test_slice_type_headings_and_atomic_cli(self):
+        elements = "`HiddenType<u8>` isn't an array or a slice"
+        pattern = "a slice's elements can be matched one by one, or borrowed with `name @ ..`"
+        size = "this has no size, so it has to be borrowed"
+        text = report(block(elements, 4, 9), block(pattern, 13, 17), block(size, 26, 15))
+        expected = [diagnostic("type", 4, 9), diagnostic("type", 13, 17), diagnostic("type", 26, 15)]
+        self.assert_atomic_projection(text, expected, text.replace(":26:15", ":26:0"))
+        nearby = (
+            "`` isn't an array or a slice", "u8 isn't an array or a slice",
+            "`u8` or `bool` isn't an array or a slice", elements + " here",
+            pattern.replace("..", "ab"), pattern[:-1], pattern + " here",
+            size[:-1], size + " here",
+            "this has no size, so it has to be behind a reference, or in a type such as `Box`",
+        )
+        self.assert_projection(report(*(block(h) for h in nearby)), [diagnostic("other", 7, 3)] * len(nearby))
+
     def test_trait_requirement_fixtures(self):
         for fixture, expected in (
             ("dialect/causes.stderr", [

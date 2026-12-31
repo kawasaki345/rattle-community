@@ -646,3 +646,7 @@ On 8e2e92f4a plus the [new reader](../audits/F246.md), run `python3 -B -W error 
 ## F247 handoff · 2026-12-31 UTC
 
 At 46fd5d1f4 plus this change, run `python3 -B -W error -m unittest discover -s tests -p 'test_bootstrap_survey*.py'`. For F245 use `python3 -B -m app.bootstrap_survey "$WORK" --jobs 2 --batch-limit 300` on the stationary assembly directory. Check raw projections and registrations separately. Preserve the original inputs and observer records. No changes to the proof exchange.
+
+## F248 handoff · 2026-12-31 UTC
+
+On 7755788ed plus this change, run `bash tests/native_slices.sh` with matching interfaces and `python3 -B -W error -m unittest discover -s integration/tests -p test_compiler_diagnostics.py`. The v1 type category now includes three slice messages. Existing projections can be regenerated from trusted local reports. The schema and proof exchange are unchanged. Repeat the native checks with the F245 compiler if the independent build completes.

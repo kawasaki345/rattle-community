@@ -607,3 +607,7 @@ Added [small-crate retry counts](../audits/F246.md) as an opt-in report. Linux p
 ## F247 · 2026-12-31 UTC
 
 The [optional survey plan check](../audits/F247.md) distinguished two partitions of 89,119 requests with matching digests. Four complete inputs passed. Five controls returned invalid status. Linux passed 429 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 257 host and 50 integration tests with 42 and one skipped. F245 has entered Stage 1. Its result is still open.
+
+## F248 · 2026-12-31 UTC
+
+The [slice type projection](../audits/F248.md) now recognizes three complete compiler messages. The installed F213 compiler passed the 12 new cases, 826 earlier cases and all 286 diagnostic fixtures. Only three of 999 primary records in the fixtures changed category. Linux passed 431 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 257 host and 52 integration tests with 42 and one skipped.
