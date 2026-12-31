@@ -615,3 +615,7 @@ The [slice type projection](../audits/F248.md) now recognizes three complete com
 ## F249 · 2026-12-31 UTC
 
 The [raw survey check](../audits/F249.md) matched 524 saved AnTT results across four complete workspaces. In a disposable copy, changing the first answer and its projection preserved coverage but failed the new check. Linux passed 438 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 264 host and 52 integration tests with 43 and one skipped.
+
+## F250 · 2026-12-31 UTC
+
+[Stage 1](../audits/F250.md) of F245 produced a 111,112,192-byte compiler at 2,560 MiB per reference checker. Rechecked the recovered typeck import, all 2,680 MIR ranges, 329 raw survey batch files and two raw seeds, 419 pieces and both omission inventories. The driver entered Stage 2. One wall-clock jump occurred during assembly. Final equality and compiler tests remain separate checks.

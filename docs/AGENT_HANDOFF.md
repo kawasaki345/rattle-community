@@ -654,3 +654,7 @@ On 7755788ed plus this change, run `bash tests/native_slices.sh` with matching i
 ## F249 handoff · 2026-12-31 UTC
 
 At 8f1937904 plus the [new option](../audits/F249.md), run `python3 -B -W error -m unittest discover -s tests -p 'test_bootstrap_survey*.py'`. Once F245 assembly has stopped writing, use `python3 -B -m app.bootstrap_survey "$WORK" --jobs 2 --batch-limit 300 --raw-results`. Cross-check step sources separately. Retain the raw files for future comparisons. No changes to the proof exchange.
+
+## F250 handoff · 2026-12-31 UTC
+
+The [Stage 1 evidence](../audits/F250.md) uses inputs at 8e2e92f4a and readers through 385ab458d. Once the F245 driver exits, run `python3 -B -m app.bootstrap_evidence "$log" "$build" --exit-code "$rc" --small-events` for a normal exit, or use the [signal option](../audits/F242.md) for a directly observed driver signal. Check stages, installation and tests separately. Preserve both the new workspace and earlier installations. No proof exchange changes.

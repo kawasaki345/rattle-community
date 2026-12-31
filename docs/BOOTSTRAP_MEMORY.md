@@ -10,6 +10,7 @@ Each number below is the requested process allowance for **one AnTT checker**. P
 | --- | ---: | --- |
 | [Source bootstrap on an earlier revision](../audits/F194.md) | 3,072 | Resumed once during Stage 1. All 837 files in Stages 4 and 5 matched. The container allowed 12 GiB plus 3 GiB swap. A rustc sample exceeded 5,000,000 KiB. |
 | [Source build with fixed-ten](../audits/F240.md) | 2,560 | Time guard stopped the build during typeck after 67 completed crates. The cgroup recorded zero OOM events. No compiler comparison. |
+| [First compiler from fresh sources](../audits/F250.md) | 2,560 | Matched all 2,680 MIR ranges, 331 raw survey results, 419 pieces and both omission lists. Stage 2 started. |
 | [Reassembly of the F194 Stage 1](../audits/F226.md) | 2,304 | Copied dependencies and existing translation modules. The smaller survey batches and one piece-group retry reproduced all 419 pieces and the executable. |
 | [Fresh reference suite](../audits/F206.md) | 2,304 | Fixed import projections and two finish halves. All 257 cases passed. |
 | [Fresh reference suite](../audits/F218.md) | 2,176 | Quartered finishes. One grouped MIR request needed individual retries. All 257 cases passed. |
