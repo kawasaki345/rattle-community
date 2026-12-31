@@ -49,7 +49,7 @@ mkdir "$base/cache"
   RATTLE_BOOTSTRAP_SURVEY_BATCH=900 reference/tests/run.sh
 )
 python3 -B -m app.bootstrap_ranges "$base/suite/work" "$base/suite/crates" --group-width 4
-python3 -B -m app.bootstrap_survey "$base/suite/work" --jobs 1 --batch-limit 900
+python3 -B -m app.bootstrap_survey "$base/suite/work" --jobs 1 --batch-limit 900 --raw-results
 python3 -B -m app.bootstrap_pieces "$base/suite/work" "$base/suite/program"
 ```
 

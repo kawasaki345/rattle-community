@@ -611,3 +611,7 @@ The [optional survey plan check](../audits/F247.md) distinguished two partitions
 ## F248 · 2026-12-31 UTC
 
 The [slice type projection](../audits/F248.md) now recognizes three complete compiler messages. The installed F213 compiler passed the 12 new cases, 826 earlier cases and all 286 diagnostic fixtures. Only three of 999 primary records in the fixtures changed category. Linux passed 431 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 257 host and 52 integration tests with 42 and one skipped.
+
+## F249 · 2026-12-31 UTC
+
+The [raw survey check](../audits/F249.md) matched 524 saved AnTT results across four complete workspaces. In a disposable copy, changing the first answer and its projection preserved coverage but failed the new check. Linux passed 438 Python tests, 15 shell suites and the parallel runner self-test. Windows ran 264 host and 52 integration tests with 43 and one skipped.

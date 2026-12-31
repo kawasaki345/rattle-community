@@ -386,6 +386,12 @@ Use the count from `reference jobs` in the source build log. For a standalone re
 
 Schema 2 includes `jobs`, `batch_limit` and `max_batch` (largest observed file in rows, zero for no requests). It checks the exact partition of each round and keeps the original digest. Different settings can produce identical partitions. The report checks compatibility with supplied settings and cannot identify the original environment.
 
+### Comparing raw answers with survey requests
+
+Append `--raw-results` to either survey command above, or pass `raw_results=True` in Python. Keep the raw `SurveyMain`, `SurveyRuntime` and numbered `Survey_*` results as well as their projections. This [optional comparison](../audits/F249.md) checks the current unescaped AnTT list format, the answer for each request and every line of the saved projection. A different printer format requires separate review. The reader loads one raw evaluation at a time in addition to the request sets.
+
+Schema 3 adds `raw_files` (the numbered results plus the two seeds) and keeps any supplied batch plan. Invalid input returns exit 2 and only the schema and status. The digest still describes the ordered projected rows and requests. A well-formed `missing` item can pass the comparison and still prevent assembly.
+
 ### Serial groups of backend pieces
 
 For a source bootstrap in a disposable checkout, try
